@@ -1,0 +1,12 @@
+[Unit]
+Description=Caja negra cada madrugada
+
+# La segunda pasada solo hace algo si la primera se cortó o quedó algo por subir: cada fuente se
+# pide una vez al día.
+[Timer]
+OnCalendar=*-*-* 04:10:00
+OnCalendar=*-*-* 08:10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

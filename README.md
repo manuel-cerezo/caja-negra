@@ -1688,6 +1688,12 @@ Los JSON generados de `public/data/` y `src/data/` salen siempre con saltos de l
 también en Windows con `core.autocrlf=true` (`.gitattributes`): algunos tests comparan el
 fichero publicado byte a byte con lo que escribe su script.
 
+### La caja negra
+
+`caja-negra/` graba cada noche durante un mes lo que responden 50 fuentes públicas, para ver después qué
+cifras ya publicadas cambian (OD-96). La web no la usa y no forma parte del build: se instala aparte, en un servidor.
+Ver su [README](caja-negra/README.md).
+
 ### Comprobaciones antes de subir (hook `pre-push`)
 
 `.githooks/pre-push` ejecuta `npm run check` (lint y tests) y `npm run build` antes de
