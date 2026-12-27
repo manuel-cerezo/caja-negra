@@ -1,4 +1,3 @@
-// @vitest-environment node
 // La caja negra (OD-96) contra un servidor local: aquí no se pide nada a ninguna web.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -6,7 +5,6 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmS
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { estado } from "./estado.mjs";
@@ -320,7 +318,7 @@ describe("la orden", () => {
     rutas["/a"] = "uno";
     const lista = join(datos, "lista.mjs");
     writeFileSync(lista, `export const FUENTES = [{ id: "a", tipo: "csv", url: "${base}/a" }];\nexport const CONFIG = { pausa: 0, pausaWeb: 0, desde: "2000-01-01", hasta: "2999-01-01" };`);
-    const orden = (que) => new Promise((listo, mal) => execFile(process.execPath, [fileURLToPath(new URL("caja-negra.mjs", import.meta.url)), que], { env: { ...process.env, CAJA_NEGRA_DATOS: join(datos, "d"), CAJA_NEGRA_FUENTES: lista, CAJA_NEGRA_CLAVE: join(datos, "nada") } }, (error, salida) => (error ? mal(error) : listo(salida))));
+    const orden = (que) => new Promise((listo, mal) => execFile(process.execPath, [join(import.meta.dirname, "caja-negra.mjs"), que], { env: { ...process.env, CAJA_NEGRA_DATOS: join(datos, "d"), CAJA_NEGRA_FUENTES: lista, CAJA_NEGRA_CLAVE: join(datos, "nada") } }, (error, salida) => (error ? mal(error) : listo(salida))));
     expect(await orden("grabar")).toMatch(/1 con cambios, 0 iguales, 0 huecos[\s\S]*aún no hay clave/);
     expect(await orden("grabar")).toMatch(/Nada que grabar/);
     expect(await orden("comprobar")).toMatch(/1 ficheros revisados, 0 mal/);
