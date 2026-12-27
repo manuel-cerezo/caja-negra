@@ -12,3 +12,8 @@ src/data/*.json text eol=lf
 
 # Los hooks son scripts de sh: con CRLF fallarían en Linux y en Git Bash.
 .githooks/* text eol=lf
+
+# Lo que corre en un servidor Linux (scripts/servidor), igual.
+*.sh text eol=lf
+*.service text eol=lf
+*.timer text eol=lf

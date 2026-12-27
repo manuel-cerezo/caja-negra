@@ -1,0 +1,19 @@
+# Actualiza los precios de los carburantes de OpenData y los sube a main (OD-97).
+# Lo instala instalar-carburantes.sh; ver «Carburantes» en el README.
+[Unit]
+Description=OpenData: precios de los carburantes
+
+[Service]
+Type=oneshot
+# systemd no carga la consola: aquí hacen falta node, npm, git, gh (las credenciales de git) y turno.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=CARBURANTES_TOKEN_FILE=%h/.config/savia.env
+ExecStart=/usr/bin/env node %h/.local/share/opendata-carburantes/opendata/scripts/servidor/actualizar-carburantes.mjs
+# 75: ya había otra en marcha, lanzada a mano. No es un fallo.
+SuccessExitStatus=75
+# La cola de `turno` puede durar horas. Con 18 h, la de las 13:17 acaba antes de la del día siguiente.
+TimeoutStartSec=18h
+SyslogIdentifier=opendata-carburantes
+UMask=0077
+NoNewPrivileges=yes
+Nice=10
