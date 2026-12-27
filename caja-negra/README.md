@@ -38,6 +38,23 @@ con `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`.
 
 Algunas respuestas cambian cada noche solo por su fecha de generación. Se guardan igual: separarlas es del paso 2.
 
+## Lo de 2027 que no se graba
+
+Estas fuentes llevan un periodo fijo en la dirección, para que un cambio sea siempre una revisión. Lo que publiquen
+de otro periodo no se graba: que salgan «iguales» no quiere decir que el organismo no haya publicado nada.
+
+| Fuente | Qué periodo se graba |
+| --- | --- |
+| `sepe-paro-2025`, `sepe-paro-2026`, `sepe-contratos-2026` | El fichero de ese año. Lo de enero de 2027 irá en otro |
+| `effis-semanas`, `gran-canaria-presas`, `euskadi-aire` | 2026 |
+| `cat-aire` | Diciembre de 2026 |
+| `interior-delitos` | El balance del tercer trimestre de 2026 |
+| `sanidad-espera`, `sanidad-espera-comunidades` | Junio de 2026 |
+| `dgt-anuario` | El anuario de 2025 |
+
+`miteco-escasez` es lo contrario: baja siempre el último informe. Un cambio ahí puede ser un informe nuevo y no una
+revisión; se distingue por la dirección apuntada en el registro. `dgt-24h` y `dgt-24h-provincias` empiezan de cero con el año.
+
 ## Qué quedó fuera
 
 | Fuente | Por qué |
