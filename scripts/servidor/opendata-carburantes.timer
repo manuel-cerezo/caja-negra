@@ -1,0 +1,11 @@
+# La segunda pasada no hace nada si la primera ya publicó los precios de hoy.
+[Unit]
+Description=OpenData: precios de los carburantes, cada día
+
+[Timer]
+OnCalendar=*-*-* 08:17:00 Europe/Madrid
+OnCalendar=*-*-* 13:17:00 Europe/Madrid
+Persistent=true
+
+[Install]
+WantedBy=timers.target

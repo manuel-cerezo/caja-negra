@@ -995,39 +995,77 @@ El precio medio de la gasolina 95 (E5) y del diésel (gasóleo A) de cada provin
   anterior. Si falla la descarga o una comprobación, avisa y conserva los precios anteriores; el
   histórico se rellena igual, porque es otro servicio del Ministerio. Un día pasado que no pasa las
   comprobaciones no se guarda en el histórico.
-- **Actualización diaria, desde Woody:** la API del Ministerio no responde desde GitHub Actions
-  (parece que bloquea las IP de fuera de España), así que la ejecuta una tarea programada de
-  Windows en Woody, el PC de Manuel. `.github/workflows/carburantes.yml` se queda solo para
+- **Actualización diaria, fuera de GitHub:** la API del Ministerio no responde desde GitHub Actions
+  (parece que bloquea las IP de fuera de España), así que la ejecuta una máquina propia. Hay dos
+  formas, que hacen lo mismo y con las mismas garantías: una tarea programada de Windows en Woody, el
+  PC de Manuel (`scripts/woody/`, la primera), y un temporizador de systemd en un servidor Linux
+  (`scripts/servidor/`, OD-97), que no depende de que el PC esté encendido. Está pensado que publique
+  una sola: ver «Pasar de Woody al servidor». `.github/workflows/carburantes.yml` se queda solo para
   lanzarla a mano (`workflow_dispatch`), por si un día vuelve a responder.
-  - **Qué hace:** la tarea «OpenData carburantes» lanza `scripts/woody/carburantes-oculto.vbs`
-    (sin ventanas), que ejecuta `scripts/woody/actualizar-carburantes.ps1`: pone su clon igual que
-    `origin/main`, sale si ya están los precios de hoy, hace `npm ci` solo si ha cambiado
-    `package-lock.json`, ejecuta `npm run carburantes` rellenando todos los días que falten del
-    histórico, y hace commit solo de los tres JSON (`data(carburantes): precios del …`) y push a
-    `main`. El hook `pre-push` pasa lint, tests y build (menos de un minuto). Si el push choca con
-    otro, hace `git pull --rebase` y lo reintenta, hasta 3 veces. Nunca `--force` ni `--no-verify`.
-  - **Cuándo:** cada día a las 8:17 y a las 13:17 (hora de Woody); la segunda no hace nada si la
-    primera ya publicó. Si el PC estaba apagado, corre en cuanto se enciende. Solo con la sesión de
-    Manuel iniciada: usa sus credenciales de git y su `NODE_AUTH_TOKEN`.
-  - **Dónde:** un clon propio en `%USERPROFILE%\.opendata-carburantes\opendata`, solo para la
-    tarea (no se trabaja en él: cada ejecución descarta sus cambios locales). No es un worktree ni
-    está en `Documents\projects`, así que la limpieza automática de worktrees no lo toca. El
-    script se niega a correr en un repositorio sin `opendata.carburantes=clon` en su configuración.
+- **Qué hacen las dos:** ponen su clon igual que `origin/main`, salen si ya están los precios de hoy,
+  hacen `npm ci` solo si ha cambiado `package-lock.json`, descargan los precios rellenando todos los
+  días que falten del histórico, y hacen commit solo de los tres JSON (`data(carburantes): precios
+  del …`) y push a `main`, hasta 3 intentos. El hook `pre-push` pasa lint, tests y build. Nunca
+  `--force` ni `--no-verify`.
+  - **Cuándo:** cada día a las 8:17 y a las 13:17; la segunda no hace nada si la primera ya publicó.
+    Si la máquina estaba apagada, en cuanto se enciende.
+  - **Dónde:** en un clon propio, solo para esto: cada ejecución descarta sus cambios locales. No es
+    un worktree. Los scripts se niegan a correr en un repositorio sin `opendata.carburantes=clon` en
+    su configuración, que pone el instalador.
+  - **Si falla:** la web sigue mostrando la fecha y la hora de los precios publicados. Fallar incluye
+    que el Ministerio no dé los precios de hoy o que no pasen las comprobaciones: entonces solo se
+    sube lo rellenado del histórico (`data(carburantes): histórico hasta el …`), y la ejecución
+    siguiente lo vuelve a intentar. Los días que siguen faltando van al log, y se avisa de los de la
+    última semana. Un hueco se puede rellenar días después: el 21/12/2026 el Ministerio no dio
+    precios, y su histórico los tuvo el 23.
+- **En el servidor** (`scripts/servidor/`): un servicio y un temporizador de usuario de systemd,
+  `opendata-carburantes`, sin `sudo` ni puertos.
+  - **Script:** `actualizar-carburantes.mjs`, con la lógica pura en `carburantes-servidor.mjs`. Sus
+    tests hacen el recorrido entero contra un repositorio local de mentira; solo corren en Linux. Con
+    `--sin-subir` para justo antes de subir y deja el commit en el clon; con `--forzar` descarga
+    aunque ya estén los precios de hoy; `--clon RUTA` lo lanza desde otra copia del repositorio.
+  - **Necesita** `git` con credenciales para subir, Node y npm en el `PATH`, y `flock` y `timeout`. El
+    `PATH` y el fichero con `NODE_AUTH_TOKEN` (`~/.config/savia.env`) están en
+    `opendata-carburantes.service`; ese fichero solo se lee para `npm ci`. Para que funcione sin la
+    sesión abierta, el usuario necesita `loginctl enable-linger`.
+  - **Cola:** si existe la orden `turno`, que en ese servidor reparte los trabajos pesados, el push
+    espera su turno; puede tardar horas, y por eso el servicio tiene 18 de límite. Con
+    `CARBURANTES_TURNO` se pone otra orden o, vacía, ninguna. Ya dentro del turno trae otra vez
+    `main`. Si otra máquina ha publicado precios mientras tanto, no los mezcla con los suyos: descarta
+    su commit y empieza de nuevo desde `main`, y si ya son los de hoy termina ahí, sin fallo.
+  - **Nunca dos a la vez:** si ya hay otra en marcha, aunque sea a mano, sale con el código 75.
+  - **Clon:** `~/.local/share/opendata-carburantes/opendata`.
+  - **Log:** `journalctl --user -u opendata-carburantes`; con `-p warning`, solo avisos y fallos.
+  - **Si falla,** el servicio queda en fallo (`systemctl --user --failed`) con el motivo en el log. No
+    manda ningún aviso.
+  - **Instalar:** `scripts/servidor/instalar-carburantes.sh instalar` clona el repo si falta, lo marca
+    y copia las unidades, sin activar nada. Se repite para aplicar un cambio en las unidades; los del
+    script se aplican solos, en la ejecución siguiente a la que los trae.
+  - **Activar y parar:** el mismo instalador con `activar` y `desactivar`. Lanzarla ya:
+    `systemctl --user start --no-block opendata-carburantes`. Quitarla: `desinstalar` (el clon se
+    queda).
+- **En Woody** (`scripts/woody/`): la tarea «OpenData carburantes» lanza `carburantes-oculto.vbs` (sin
+  ventanas), que ejecuta `actualizar-carburantes.ps1`. Solo con la sesión de Manuel iniciada: usa sus
+  credenciales de git y su `NODE_AUTH_TOKEN`.
+  - **Clon:** `%USERPROFILE%\.opendata-carburantes\opendata`, fuera de `Documents\projects`.
   - **Log:** `%USERPROFILE%\.opendata-carburantes\carburantes.log`; al pasar de 1 MB pasa a
     `carburantes.log.1`. El «Último resultado» de la tarea en el Programador de tareas es 0 si ha
     ido bien y 1 si ha fallado.
-  - **Si falla:** sale un aviso de Windows con el motivo (también si quedan huecos en el
-    histórico de la última semana; los más antiguos solo van al log, porque son días que el
-    Ministerio no tiene, como el 21/12/2026, que no dio precios), y la web sigue mostrando la fecha y la hora de los precios publicados. Fallar
-    incluye que el Ministerio no dé los precios de hoy o que no pasen las comprobaciones: entonces
-    solo se sube lo rellenado del histórico (`data(carburantes): histórico hasta el …`), y la
-    ejecución de las 13:17 o la del día siguiente lo vuelve a intentar.
+  - **Si falla:** sale un aviso de Windows con el motivo, también si quedan huecos de la última semana.
   - **Instalar o reinstalar:** `powershell -ExecutionPolicy Bypass -File
     scripts\woody\instalar-tarea-carburantes.ps1`, sin permisos de administrador. Clona el repo si
     falta, lo marca y registra la tarea (sustituye la anterior). Probarla ya:
     `Start-ScheduledTask 'OpenData carburantes'`.
   - **Pararla:** `Disable-ScheduledTask 'OpenData carburantes'` (y `Enable-ScheduledTask` para
     volver); quitarla, el instalador con `-Desinstalar` (el clon y el log se quedan).
+- **Pasar de Woody al servidor:**
+  1. Con `scripts/servidor/` ya en `main`, en el servidor: `instalar-carburantes.sh instalar` y
+     después `activar`.
+  2. Esperar a que publique una vez: un `data(carburantes)` en `main` que esté también en su log.
+  3. En Woody, `Disable-ScheduledTask 'OpenData carburantes'`.
+
+  Mientras estén las dos encendidas no pasa nada: la segunda que llega ve los precios de hoy y no hace
+  nada. Para volver atrás, `instalar-carburantes.sh desactivar` y `Enable-ScheduledTask`.
 
 ### Muertos en carretera
 
