@@ -73,8 +73,11 @@ describe("la lista de todos los datos", () => {
     await h1(/datos/i);
     const main = screen.getByRole("main");
     const todos = datos.temas.flatMap((t) => t.datos);
-    for (const d of todos) expect(within(main).getAllByText(d.nombre).length, d.id).toBeGreaterThan(0);
-    await userEvent.type(within(main).getByRole("searchbox"), "euribor");
+    const textos = new Set([...main.querySelectorAll("*")].map((e) => e.textContent));
+    for (const d of todos) expect(textos, d.id).toContain(d.nombre);
+    // De una vez: letra a letra se vuelve a pintar la lista entera en cada una.
+    await userEvent.click(within(main).getByRole("searchbox"));
+    await userEvent.paste("euribor");
     const aire = todos.find((d) => d.id === "aire-euskadi")!;
     expect(within(main).queryByText(aire.nombre)).not.toBeInTheDocument();
     expect(within(main).getAllByText(todos.find((d) => d.id === "euribor")!.nombre).length).toBeGreaterThan(0);
