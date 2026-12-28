@@ -397,7 +397,9 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     expect(git(m.clon, "log", "-1", "--format=%s")).toContain("temperatura");
 
     const abierto = join(m.clon, ".git/claves.env");
-    writeFileSync(abierto, `AEMET_API_KEY=${CLAVE}\n`, { mode: 0o644 });
+    writeFileSync(abierto, `AEMET_API_KEY=${CLAVE}\n`);
+    // Con chmod: en el servicio la máscara es 0077 y el fichero nacería ya cerrado.
+    chmodSync(abierto, 0o644);
     const legible = await m.lanza({ DATOS_CLAVES_FILE: abierto }, "--solo", "temperatura", "--sin-subir");
     expect(legible.salida).toContain("necesita permisos 600");
   });
