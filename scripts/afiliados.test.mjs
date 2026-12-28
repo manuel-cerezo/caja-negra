@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEEP_MONTHS, PROVINCE_CODES, buildSeries, cell, findProblem, parsePx, placeOf, readAffiliates, serialize } from "./afiliados.mjs";
+import { KEEP_MONTHS, LIST_URL, PROVINCE_CODES, SOURCE, TABLE_URL, buildSelection, buildSeries, cell, findProblem, parsePx, placeOf, readAffiliates, serialize, updatedOf } from "./afiliados.mjs";
 
 const PLACES = ["Total Nacional", "1. Araba/Álava", "11. Cádiz", "51. Ceuta"];
 
@@ -37,6 +37,73 @@ function pxText(periods, value, places = PLACES) {
 
 const periodsFrom = (year, month, n) =>
   Array.from({ length: n }, (_, i) => new Date(Date.UTC(year, month - 1 + i, 1)).toISOString().slice(0, 7).replace("-", ""));
+
+/** El formulario de la tabla en el PX-Web, con sus nombres de verdad, pero menos valores. */
+function formHtml({ sex = "Total Sexo", button = true } = {}) {
+  const field = (n) => `ctl00$VariableSelectorValueSelectRepeater$ctl0${n}$VariableValueSelect`;
+  const list = (n, texts) =>
+    `<select size="6" name="${field(n)}$ValuesListBox" multiple="multiple">${texts
+      .map((text, i) => `\r\n\t<option value="${i}">${text}</option>`)
+      .join("")}\r\n</select>`;
+  return [
+    '<form method="post" action="./" id="aspnetForm">',
+    '<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="/wEP+a=" />',
+    `<input name="${field(1)}$SearchValuesTextbox" type="text" />`,
+    `<input type="submit" name="${field(1)}$SelectAllButton" value="Selecciona&#32;todo" />`,
+    list(1, ["202610", "202611"]),
+    list(2, ["Total Nacional", "1. Araba/Álava", "11. C&#225;diz"]),
+    list(3, ["REGIMEN GENERAL", "TODOS LOS REGÍMENES"]),
+    list(4, ["Mujer", sex, "Varón"]),
+    button ? '<input type="submit" name="ctl00$ButtonViewTable" value="Continuar" class="pxweb-btn&#32;primary-btn" />' : "",
+    "</form>",
+  ].join("\r\n");
+}
+
+describe("buildSelection", () => {
+  it("chooses every month and province, every regime together and both sexes", () => {
+    const fields = [...new URLSearchParams(buildSelection(formHtml()))].map(([name, value]) => [name.replace(/^.*Repeater\$/, ""), value]);
+    const list = (n) => `ctl0${n}$VariableValueSelect$ValuesListBox`;
+    expect(fields).toEqual([
+      ["__VIEWSTATE", "/wEP+a="],
+      [list(1), "0"],
+      [list(1), "1"],
+      [list(2), "0"],
+      [list(2), "1"],
+      [list(2), "2"],
+      [list(3), "1"],
+      [list(4), "1"],
+      ["ctl00$ButtonViewTable", "Continuar"],
+    ]);
+  });
+
+  it("fails when the form is not the one of the table", () => {
+    expect(() => buildSelection(formHtml({ sex: "No consta" }))).toThrow(/total sexo/);
+    expect(() => buildSelection(formHtml({ button: false }))).toThrow(/Continuar/);
+    expect(() => buildSelection(formHtml().replace("</form>", '<select name="x$ValuesListBox"><option value="0">Otra</option></select></form>'))).toThrow(/5 variables/);
+    expect(() => buildSelection("<p>Sitio en mantenimiento</p>")).toThrow(/los meses/);
+  });
+});
+
+describe("updatedOf", () => {
+  const row = (file, date) =>
+    `<a href="/PXWeb/pxweb/es/Afiliados en alta laboral/Afiliados en alta laboral__Afiliados Medios/${file}.px/">\r\n<span>${file}<img alt='Tamaño: 2481 Kb' /><img title='Actualizado: ${date} ' /></span></a>`;
+
+  it("reads the day of its own table, not of the others", () => {
+    const html = [row("01m. Por sexo, edad y regimen", "05/11/2026"), row("03m. Por sexo, provincia y regimen", "01/12/2026"), row("03mb. Por sexo, CC.AA y regimen", "02/12/2026")].join("");
+    expect(updatedOf(html)).toBe("2026-12-01");
+  });
+
+  it("fails when the list doesn't say it", () => {
+    expect(() => updatedOf(row("01m. Por sexo, edad y regimen", "05/11/2026"))).toThrow(/cuándo se actualizó/);
+  });
+});
+
+describe("the addresses", () => {
+  it("cites the page the table is downloaded from", () => {
+    expect(SOURCE.url).toBe(TABLE_URL);
+    expect(LIST_URL).toMatch(/Afiliados%20Medios\/$/);
+  });
+});
 
 describe("parsePx", () => {
   it("reads the variables, their values and the data, across lines", () => {

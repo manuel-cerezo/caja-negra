@@ -1,19 +1,23 @@
 // Lógica pura de npm run afiliados: los afiliados medios a la Seguridad Social de cada mes
 // en cada provincia y en España, de la tabla PC-Axis de la Seguridad Social (OD-55).
 
-/**
- * La tabla «03m. Por sexo, provincia y regimen» de los afiliados medios, tal como la sirve el
- * PX-Web de la Seguridad Social (w6.seg-social.es). Trae todos los meses desde enero de 2012.
- */
-export const PX_URL =
-  "https://w6.seg-social.es/PXWeb/Resources/PX/Databases/Afiliados%20en%20alta%20laboral/Afiliados%20Medios/03m.%20Por%20sexo,%20provincia%20y%20regimen.px";
-
 /** Lo que se cita: la estadística de afiliación de la Seguridad Social. */
 export const SOURCE = {
   name: "Afiliados medios por sexo, provincia y régimen",
   author: "Ministerio de Inclusión, Seguridad Social y Migraciones",
   url: "https://w6.seg-social.es/PXWeb/pxweb/es/Afiliados%20en%20alta%20laboral/Afiliados%20en%20alta%20laboral__Afiliados%20Medios/03m.%20Por%20sexo,%20provincia%20y%20regimen.px/",
 };
+
+/**
+ * La página de la tabla «03m. Por sexo, provincia y regimen» en el PX-Web de la Seguridad Social,
+ * con el formulario para elegir los datos y guardarlos en PC-Axis. Trae todos los meses desde enero
+ * de 2012. El enlace directo a su fichero (…/PXWeb/Resources/PX/Databases/…) da 404 desde el
+ * 18/12/2026, como los de las demás tablas (OD-99).
+ */
+export const TABLE_URL = SOURCE.url;
+
+/** La lista de las tablas de afiliados medios: dice qué día se actualizó cada una. */
+export const LIST_URL = new URL("../", TABLE_URL).href;
 
 /** Las 52 provincias, por su código del INE: la tabla las numera igual («11. Cádiz»). */
 export const PROVINCE_CODES = Array.from({ length: 52 }, (_, i) => String(i + 1).padStart(2, "0"));
@@ -39,6 +43,65 @@ const normalize = (text) =>
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
+
+/** El texto de un trozo de HTML del PX-Web: «Continuar&#32;» → «Continuar». */
+const decodeHtml = (html) =>
+  html
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
+/** El valor de un atributo de una etiqueta, o null. */
+function attribute(tag, name) {
+  const match = new RegExp(`\\s${name}="([^"]*)"`).exec(tag);
+  return match && decodeHtml(match[1]);
+}
+
+/**
+ * Lo que se envía con el formulario de la tabla, como quien elige en la página todos los meses y
+ * todas las provincias, «todos los regímenes» y «total sexo», y pulsa «Continuar».
+ */
+export function buildSelection(html) {
+  const fields = new URLSearchParams();
+  for (const [tag] of html.matchAll(/<input\b[^>]*>/g)) {
+    if (attribute(tag, "type") === "hidden" && attribute(tag, "name")) fields.append(attribute(tag, "name"), attribute(tag, "value") ?? "");
+  }
+  const lists = [...html.matchAll(/(<select\b[^>]*>)([\s\S]*?)<\/select>/g)]
+    .map(([, tag, body]) => ({
+      name: attribute(tag, "name"),
+      options: [...body.matchAll(/(<option\b[^>]*>)([^<]*)/g)].map(([, option, text]) => ({ value: attribute(option, "value"), text: normalize(decodeHtml(text)) })),
+    }))
+    .filter(({ name }) => name?.endsWith("$ValuesListBox"));
+
+  /** Marca, en la lista que tiene un valor que cumple `test`, todos sus valores o solo ese. */
+  const pick = (what, test, all) => {
+    const list = lists.find(({ options }) => options.some(({ text }) => test(text)));
+    if (!list) throw new Error(`El formulario de la Seguridad Social no trae ${what}`);
+    for (const { value, text } of list.options) if (all || test(text)) fields.append(list.name, value);
+  };
+  pick("los meses", (text) => /^\d{6}$/.test(text), true);
+  pick("las provincias", (text) => text === "total nacional", true);
+  pick("«todos los regímenes»", (text) => text === "todos los regimenes", false);
+  pick("«total sexo»", (text) => text === "total sexo", false);
+  if (lists.length !== 4) throw new Error(`El formulario de la Seguridad Social trae ${lists.length} variables y debería traer 4`);
+
+  const button = [...html.matchAll(/<input\b[^>]*>/g)].map(([tag]) => tag).find((tag) => attribute(tag, "name")?.endsWith("$ButtonViewTable"));
+  if (!button) throw new Error("El formulario de la Seguridad Social no trae el botón «Continuar»");
+  fields.append(attribute(button, "name"), attribute(button, "value") ?? "");
+  return fields.toString();
+}
+
+/** El día en que la Seguridad Social actualizó la tabla, según su lista: «01/12/2026» → «2026-12-01». */
+export function updatedOf(html) {
+  const file = decodeURIComponent(new URL(TABLE_URL).pathname);
+  const row = [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map(([link]) => link).find((link) => attribute(link, "href") === file);
+  const match = row && /Actualizado: (\d{2})\/(\d{2})\/(\d{4})/.exec(decodeHtml(row));
+  if (!match) throw new Error("La lista de la Seguridad Social no dice cuándo se actualizó la tabla");
+  return `${match[3]}-${match[2]}-${match[1]}`;
+}
 
 /**
  * Lee un fichero PC-Axis (ya decodificado de Latin-1): sus palabras clave y sus datos.

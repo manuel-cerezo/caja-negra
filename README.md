@@ -981,13 +981,17 @@ con Ceuta muy por encima).
   empleos cuenta dos veces. Cada alta va a la provincia donde se cotiza. Las páginas lo explican
   junto al paro registrado y la EPA.
 - **Fuente:** la tabla [«03m. Por sexo, provincia y regimen»](https://w6.seg-social.es/PXWeb/pxweb/es/Afiliados%20en%20alta%20laboral/Afiliados%20en%20alta%20laboral__Afiliados%20Medios/03m.%20Por%20sexo,%20provincia%20y%20regimen.px/)
-  de los afiliados medios del PX-Web de la Seguridad Social. Su API está desactivada, pero el
-  fichero PC-Axis entero se descarga en `w6.seg-social.es/PXWeb/Resources/PX/Databases/…/03m….px`
-  (2,4 MB, Latin-1, todos los meses desde enero de 2012). Los enlaces de datos.gob.es daban 404.
+  de los afiliados medios del PX-Web de la Seguridad Social, con todos los meses desde enero de 2012.
+  Su API está desactivada y, desde el 18/12/2026, el enlace directo a los ficheros
+  (`…/PXWeb/Resources/PX/Databases/…`) da 404 en todas las tablas. El script la descarga como quien usa
+  la página (OD-99): lee el formulario, elige todos los meses y provincias, «todos los regímenes» y
+  «total sexo», y guarda el resultado en PC-Axis (`…/table/tableViewLayout1/?downloadfile=FileTypePX`, que
+  solo responde con la cookie de esa sesión; Latin-1). Son cuatro peticiones con pausa. Los enlaces de
+  datos.gob.es daban 404.
   El [aviso legal](https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal) permite reutilizar
   la información para usos comerciales y no comerciales si se cita la fuente, se da la fecha de la
   última actualización y no se desnaturaliza: las páginas citan la tabla, el mes de los datos y el
-  día en que la Seguridad Social cambió el fichero (`Last-Modified`).
+  día en que la Seguridad Social actualizó la tabla, el que pone en su lista de tablas («Actualizado»).
 - **Cómo se calcula:** se lee la celda de «todos los regímenes» y «total sexo» de cada mes y
   provincia, redondeada a la unidad. Las provincias se reconocen por su número, que es su código
   del INE («11. Cádiz»). España es el «Total Nacional» de la tabla, que coincide con la suma de las
@@ -1001,8 +1005,7 @@ con Ceuta muy por encima).
   (±0,1 %) y ningún mes más antiguo que el ya publicado. Si falla la descarga o una comprobación,
   avisa y conserva el fichero anterior.
 - **Cuándo:** se [mira](#actualización-de-los-datos) cada día laborable y solo se sube algo si cambia.
-  Desde el 18/12/2026 la dirección del fichero da 404, desde GitHub y desde el servidor, y sale lo último
-  bueno, hasta noviembre. Desde España el servidor tarda a veces más de 10 s en aceptar la
+  Desde España el servidor tarda a veces más de 10 s en aceptar la
   conexión: por eso el script descarga con `node:https` y no con `fetch`, que corta a los 10 s.
 
 ### Euríbor e hipotecas
