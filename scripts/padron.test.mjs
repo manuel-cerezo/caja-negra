@@ -145,7 +145,9 @@ describe("withSexes", () => {
   });
 });
 
-describe("findProblem", () => {
+// Cada una recorre varias veces los 8.000 municipios publicados: solas tardan un segundo, pero con la
+// máquina cargada pasan de los 5 de serie, y el servidor de los datos no podría publicar.
+describe("findProblem", { timeout: 20_000 }, () => {
   it("acepta lo publicado, solo y comparado consigo mismo", () => {
     expect(findProblem(published(), null, TODAY)).toBeNull();
     expect(findProblem(published(), published(), TODAY)).toBeNull();
