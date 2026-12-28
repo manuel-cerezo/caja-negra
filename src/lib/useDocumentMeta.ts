@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect } from "react";
 import { MAX_TITLE } from "./pagesSeo";
 
-const SITE = "OpenData";
+const SITE = "Caja negra";
 const DEFAULT_TITLE = "Los datos públicos de España y cómo cambian";
 const DEFAULT_DESCRIPTION =
   "Cada noche miramos 50 fuentes oficiales y apuntamos qué cifras ya publicadas han cambiado. Y todos los datos públicos en una lista, con su última cifra.";
@@ -12,7 +12,7 @@ export interface DocumentMeta {
 }
 
 /**
- * «Embalses del Tajo hoy: al 52 % | OpenData». The name of the site goes only
+ * «Embalses del Tajo hoy: al 52 % | Caja negra». The name of the site goes only
  * while the title stays under 60 characters, where Google cuts it.
  */
 export function fullTitle(pageTitle: string): string {

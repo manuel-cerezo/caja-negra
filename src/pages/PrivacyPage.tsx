@@ -3,10 +3,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useDocumentMeta } from "@/lib/useDocumentMeta";
 
 export default function PrivacyPage() {
-  useDocumentMeta("Privacidad y estadísticas", "Cómo mide OpenData las visitas y qué datos utiliza para sus estadísticas.");
+  useDocumentMeta("Privacidad y estadísticas", "Cómo mide Caja negra las visitas y qué datos utiliza para sus estadísticas.");
   return (
     <div>
-      <PageHeader title="Privacidad y estadísticas" description="Qué se mide cuando visitas OpenData y cómo se utilizan esos datos." />
+      <PageHeader title="Privacidad y estadísticas" description="Qué se mide cuando visitas Caja negra y cómo se utilizan esos datos." />
       <div className="space-y-7 text-sm leading-relaxed">
         <section>
           <h2 className="mb-2 text-2xl">Qué medimos</h2>

@@ -1,4 +1,4 @@
-# OpenData — instrucciones del proyecto
+# Caja negra (antes OpenData) — instrucciones del proyecto
 
 Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de modificar código.
 
@@ -43,7 +43,7 @@ Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de m
 
 ### Propio de este proyecto
 
-- Cada push a `main` publica la web en opendata.manuelcerezo.com en pocos minutos: al terminar cada tarea, sube sus cambios, pero solo después de pasar las comprobaciones de «Trabajo en local».
+- Cada push a `main` publica la web en cajanegra.manuelcerezo.com en pocos minutos: al terminar cada tarea, sube sus cambios, pero solo después de pasar las comprobaciones de «Trabajo en local».
 - En los commits, el ámbito es la parte de la web que cambia, p. ej. `feat(embalses): histórico desde 1988 (OD-3)`.
 - El resumen del `finish` se escribe para quien visita la web: qué ha cambiado para esa persona. Añade también qué debe mirar Manuel.
 - Preferencia expresa de Manuel: cada nueva petición de trabajo va en su propio hilo top level independiente, con su worktree. No se sustituye por subagentes.
@@ -162,7 +162,7 @@ Reglas comunes de Manuel (18-20/12/2026), adaptadas a opendata: no visitar produ
 ### Probar en local
 
 - Para ver, revisar o hacer capturas de un cambio, levanta el proyecto en local y pruébalo ahí: `npm run dev` (puerto 5173), o `npm run build` y `npm run preview` (puerto 4173) para ver el HTML prerenderizado. Ciérralo al terminar (ver «Servidores locales»).
-- No visites la web de producción (opendata.manuelcerezo.com): ni con el navegador, ni con Playwright, ni con Lighthouse, ni con capturas o `curl` repetidos. Ensucia la analítica y gasta peticiones.
+- No visites la web de producción (cajanegra.manuelcerezo.com): ni con el navegador, ni con Playwright, ni con Lighthouse, ni con capturas o `curl` repetidos. Ensucia la analítica y gasta peticiones.
   - Excepción: comprobar que un despliegue ha salido bien (mejor por la API de Cloudflare) o algo que solo existe en producción, como las cabeceras de `public/_headers` y `public/_redirects`. En ese caso, haz las peticiones mínimas y dilo en el `finish`.
 - Esto no afecta a las fuentes de datos externas (MITECO, REE, INE…), que se pueden probar desde donde se van a ejecutar: el servidor o, si se quedan en GitHub, Actions. Alguna está geobloqueada y solo responde desde uno de los dos. Con pocas peticiones: son servicios públicos.
 - Para instalar en local hace falta `NODE_AUTH_TOKEN` (Savia en GitHub Packages; ver «Scripts» en el `README.md`). Los datos de prueba ya están en `public/data/`.

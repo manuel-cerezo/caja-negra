@@ -3,7 +3,7 @@ import type { Cambios } from "./api/caja";
 import { antesAhora, cambioPath, CAMBIOS_PATH, cuenta, deQue, fuente, mayuscula } from "./caja";
 
 export const CAMBIOS_FEED_PATH = "/cambios.xml";
-export const CAMBIOS_FEED_TITLE = "Cifras oficiales que han cambiado, en OpenData";
+export const CAMBIOS_FEED_TITLE = "Cifras oficiales que han cambiado, en Caja negra";
 const CUANTAS = 50;
 
 const xml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

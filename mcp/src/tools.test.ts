@@ -71,7 +71,7 @@ describe("every answer", () => {
     for (const source of answer.fuentes) {
       expect(source).toMatchObject({ organismo: expect.stringMatching(/./), licencia: expect.stringMatching(/./), url: expect.stringMatching(/^https:/), condiciones: expect.stringMatching(/^https:/), fecha_dato: expect.stringMatching(/./) });
     }
-    expect(answer.pagina).toMatch(/^https:\/\/opendata\.manuelcerezo\.com\//);
+    expect(answer.pagina).toMatch(/^https:\/\/cajanegra\.manuelcerezo\.com\//);
   });
 
   it("marks as provisional what its publisher says that is", async () => {

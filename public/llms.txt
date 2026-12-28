@@ -1,4 +1,4 @@
-# OpenData
+# Caja negra
 
 > Datos abiertos oficiales de España, explicados en castellano sencillo: embalses, lluvia, ríos, carburantes, paro, tráfico, electricidad, indicadores económicos y más. Es un proyecto personal e independiente: no es una web oficial.
 
@@ -9,7 +9,7 @@ Cada página dice de qué organismo sale el dato, con qué licencia y de qué fe
 Servidor público y de solo lectura para consultar estos datos desde un asistente de IA. No pide clave ni cuenta.
 
 - Dirección (Streamable HTTP): https://mcp.opendata.manuelcerezo.com/mcp
-- [Cómo conectarlo](https://opendata.manuelcerezo.com/mcp): instrucciones para cada programa, límites y qué datos hay
+- [Cómo conectarlo](https://cajanegra.manuelcerezo.com/mcp): instrucciones para cada programa, límites y qué datos hay
 
 Herramientas:
 
@@ -31,26 +31,26 @@ Herramientas:
 
 ## Páginas
 
-- [Todos los datos](https://opendata.manuelcerezo.com/datos): la lista completa, cada dato con su última cifra
-- [Cambios](https://opendata.manuelcerezo.com/cambios): cifras oficiales ya publicadas que después cambiaron, qué ponía y qué pone
-- [Embalses](https://opendata.manuelcerezo.com/embalses): el agua embalsada en España, por cuencas y provincias
-- [Carburantes](https://opendata.manuelcerezo.com/carburantes): el precio de la gasolina y del diésel
-- [Electricidad](https://opendata.manuelcerezo.com/electricidad): de dónde sale la luz de cada semana
-- [Paro](https://opendata.manuelcerezo.com/paro): el paro y los afiliados, por provincia
-- [Tráfico](https://opendata.manuelcerezo.com/trafico): los muertos en carretera
-- [Indicadores](https://opendata.manuelcerezo.com/indicadores): inflación, PIB, población, vivienda y turismo
-- [Defunciones](https://opendata.manuelcerezo.com/defunciones): las muertes de cada semana, en España y por comunidades
-- [Aceite de oliva](https://opendata.manuelcerezo.com/aceite): el precio en origen de cada semana, por categoría
-- [Fibra, ADSL y cable](https://opendata.manuelcerezo.com/banda-ancha): las líneas de internet fijo por tecnología, en España y por provincia
-- [Superficie quemada por incendios](https://opendata.manuelcerezo.com/incendios): las hectáreas quemadas cada semana en España desde 2006, estimadas por satélite
-- [Delitos conocidos por provincia](https://opendata.manuelcerezo.com/criminalidad): los delitos que conocen los cuerpos policiales en cada provincia, por tipo y por cada 1.000 habitantes, con su cambio en un año
-- [Euríbor](https://opendata.manuelcerezo.com/euribor): el Euríbor y las hipotecas
-- [Lluvia](https://opendata.manuelcerezo.com/lluvia), [temperatura](https://opendata.manuelcerezo.com/temperatura) y [ríos](https://opendata.manuelcerezo.com/rios): la última semana, frente a lo normal
-- [Aviones](https://opendata.manuelcerezo.com/aviones): los pasajeros de cada aeropuerto
-- [Terremotos](https://opendata.manuelcerezo.com/terremotos): los de los últimos 3, 10 y 30 días
-- [Comida](https://opendata.manuelcerezo.com/comida), [vivienda por comunidades](https://opendata.manuelcerezo.com/vivienda-comunidades) y [alquiler en Cataluña](https://opendata.manuelcerezo.com/alquiler-cataluna): cuánto cuestan y cuánto han subido
-- [Contratos](https://opendata.manuelcerezo.com/contratos) y [deuda pública](https://opendata.manuelcerezo.com/deuda-publica)
-- [Listas de espera](https://opendata.manuelcerezo.com/lista-de-espera) y [por comunidades](https://opendata.manuelcerezo.com/lista-de-espera-comunidades)
-- [Delitos en Cataluña](https://opendata.manuelcerezo.com/delitos-cataluna), mes a mes
-- Aire de [Cataluña](https://opendata.manuelcerezo.com/aire-cataluna) y de [Euskadi](https://opendata.manuelcerezo.com/aire-euskadi), estación a estación
-- [Catálogo](https://opendata.manuelcerezo.com/catalogo): todos los datos de la web y sus fuentes
+- [Todos los datos](https://cajanegra.manuelcerezo.com/datos): la lista completa, cada dato con su última cifra
+- [Cambios](https://cajanegra.manuelcerezo.com/cambios): cifras oficiales ya publicadas que después cambiaron, qué ponía y qué pone
+- [Embalses](https://cajanegra.manuelcerezo.com/embalses): el agua embalsada en España, por cuencas y provincias
+- [Carburantes](https://cajanegra.manuelcerezo.com/carburantes): el precio de la gasolina y del diésel
+- [Electricidad](https://cajanegra.manuelcerezo.com/electricidad): de dónde sale la luz de cada semana
+- [Paro](https://cajanegra.manuelcerezo.com/paro): el paro y los afiliados, por provincia
+- [Tráfico](https://cajanegra.manuelcerezo.com/trafico): los muertos en carretera
+- [Indicadores](https://cajanegra.manuelcerezo.com/indicadores): inflación, PIB, población, vivienda y turismo
+- [Defunciones](https://cajanegra.manuelcerezo.com/defunciones): las muertes de cada semana, en España y por comunidades
+- [Aceite de oliva](https://cajanegra.manuelcerezo.com/aceite): el precio en origen de cada semana, por categoría
+- [Fibra, ADSL y cable](https://cajanegra.manuelcerezo.com/banda-ancha): las líneas de internet fijo por tecnología, en España y por provincia
+- [Superficie quemada por incendios](https://cajanegra.manuelcerezo.com/incendios): las hectáreas quemadas cada semana en España desde 2006, estimadas por satélite
+- [Delitos conocidos por provincia](https://cajanegra.manuelcerezo.com/criminalidad): los delitos que conocen los cuerpos policiales en cada provincia, por tipo y por cada 1.000 habitantes, con su cambio en un año
+- [Euríbor](https://cajanegra.manuelcerezo.com/euribor): el Euríbor y las hipotecas
+- [Lluvia](https://cajanegra.manuelcerezo.com/lluvia), [temperatura](https://cajanegra.manuelcerezo.com/temperatura) y [ríos](https://cajanegra.manuelcerezo.com/rios): la última semana, frente a lo normal
+- [Aviones](https://cajanegra.manuelcerezo.com/aviones): los pasajeros de cada aeropuerto
+- [Terremotos](https://cajanegra.manuelcerezo.com/terremotos): los de los últimos 3, 10 y 30 días
+- [Comida](https://cajanegra.manuelcerezo.com/comida), [vivienda por comunidades](https://cajanegra.manuelcerezo.com/vivienda-comunidades) y [alquiler en Cataluña](https://cajanegra.manuelcerezo.com/alquiler-cataluna): cuánto cuestan y cuánto han subido
+- [Contratos](https://cajanegra.manuelcerezo.com/contratos) y [deuda pública](https://cajanegra.manuelcerezo.com/deuda-publica)
+- [Listas de espera](https://cajanegra.manuelcerezo.com/lista-de-espera) y [por comunidades](https://cajanegra.manuelcerezo.com/lista-de-espera-comunidades)
+- [Delitos en Cataluña](https://cajanegra.manuelcerezo.com/delitos-cataluna), mes a mes
+- Aire de [Cataluña](https://cajanegra.manuelcerezo.com/aire-cataluna) y de [Euskadi](https://cajanegra.manuelcerezo.com/aire-euskadi), estación a estación
+- [Catálogo](https://cajanegra.manuelcerezo.com/catalogo): todos los datos de la web y sus fuentes

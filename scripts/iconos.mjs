@@ -48,9 +48,9 @@ export function ico(pngs) {
 /** El manifiesto web: nombre, colores del tema e iconos. */
 export function manifest({ background }) {
   return {
-    name: "OpenData",
-    short_name: "OpenData",
-    description: "Cuánta agua hay en cada embalse, el paro por provincias y los indicadores del INE, en un mapa.",
+    name: "Caja negra",
+    short_name: "Caja negra",
+    description: "Los datos públicos de España y qué cifras ya publicadas cambian cada noche.",
     lang: "es",
     start_url: "/",
     scope: "/",

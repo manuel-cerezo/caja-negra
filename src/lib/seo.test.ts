@@ -85,7 +85,7 @@ describe("structuredData", () => {
   it("names the site on the home page, as Google asks", () => {
     // https://developers.google.com/search/docs/appearance/site-names
     const [site] = structuredData("", snapshot) as { name: string; alternateName: string[]; url: string }[];
-    expect(site).toMatchObject({ "@type": "WebSite", name: "OpenData", url: `${SITE_URL}/` });
+    expect(site).toMatchObject({ "@type": "WebSite", name: "Caja negra", url: `${SITE_URL}/` });
     // The hostname in lowercase goes last, in case Google doesn't take the name.
     expect(site.alternateName.at(-1)).toBe(new URL(SITE_URL).hostname);
   });

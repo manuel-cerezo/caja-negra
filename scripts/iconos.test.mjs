@@ -41,9 +41,9 @@ describe("ico", () => {
 });
 
 describe("manifest", () => {
-  it("names the site OpenData and lists the large icons", () => {
+  it("names the site Caja negra and lists the large icons", () => {
     const { name, theme_color, icons } = manifest({ background: "#fbfaf3" });
-    expect(name).toBe("OpenData");
+    expect(name).toBe("Caja negra");
     expect(theme_color).toBe("#fbfaf3");
     expect(icons.map((icon) => icon.sizes)).toEqual(["192x192", "512x512", "any"]);
   });

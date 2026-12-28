@@ -1,4 +1,4 @@
-/* La caja negra en OpenData (OD-102): la portada, la lista, los cambios y la ficha de cada página.
+/* Caja negra (OD-102): la portada, la lista, los cambios y la ficha de cada página.
    Colores, letra, espacios y radios, de Savia. */
 @layer components {
   .ancho { max-inline-size: 72rem; margin-inline: auto; padding-inline: var(--sv-space-5); inline-size: 100%; }

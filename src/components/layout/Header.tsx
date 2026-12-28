@@ -31,7 +31,7 @@ export function Header() {
               <path d="M4 18v-3M10 18v-3M16 18v-3M34 18v-3M40 18v-3" stroke="currentColor" strokeWidth="2" opacity=".6" />
               <rect x="22" y="1" width="6" height="17" fill="var(--sv-accent-solid)" stroke="var(--sv-accent)" />
             </svg>
-            OpenData
+            Caja negra
           </Link>
           <nav aria-label="Principal" className="sv-tabs sv-tabs--flush order-last w-full gap-x-5 md:order-none md:ml-auto md:w-auto md:gap-x-6 md:self-stretch">
             {NAV.map((item) => (

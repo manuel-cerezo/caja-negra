@@ -16,7 +16,7 @@ const APPLE_SCALE = 0.84;
 const svg = await readFile(`${OUT}/favicon.svg`);
 const src = `data:image/svg+xml;base64,${svg.toString("base64")}`;
 
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ channel: process.env.MINIATURAS_CANAL ?? "chrome" });
 let page;
 
 async function render(size, { background = "transparent", scale = 1 } = {}) {

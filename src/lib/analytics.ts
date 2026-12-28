@@ -1,7 +1,7 @@
 import type { PostHog, Properties } from "posthog-js";
 
 /** Previews and local builds stay out of the numbers. */
-const HOST = "opendata.manuelcerezo.com";
+const HOST = "cajanegra.manuelcerezo.com";
 
 let client: Promise<PostHog> | undefined;
 let lastPage: string | undefined;

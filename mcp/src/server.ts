@@ -165,7 +165,7 @@ async function answer(tool: Tool<unknown>, load: Load, args: unknown) {
 
 /** A server with every tool, for one request: it keeps nothing between two of them. */
 export function createServer(load: Load): McpServer {
-  const server = new McpServer({ name: MCP_NAME, title: "OpenData España", version: VERSION, websiteUrl: `${WEB}/mcp` }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: MCP_NAME, title: "Caja negra", version: VERSION, websiteUrl: `${WEB}/mcp` }, { instructions: INSTRUCTIONS });
   for (const { name, title, about } of MCP_TOOLS) {
     const tool = INPUTS[name as McpToolName] as unknown as Tool<unknown>;
     server.registerTool(

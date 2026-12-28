@@ -46,7 +46,7 @@ export const SOURCES = {
     url: BULLETIN,
     licencia: MITECO_TERMS,
     condiciones: MITECO_LEGAL,
-    cita: "Fuente: MITECO, boletín hidrológico semanal (datos provisionales). Lo normal es un cálculo de OpenData",
+    cita: "Fuente: MITECO, boletín hidrológico semanal (datos provisionales). Lo normal es un cálculo de Caja negra",
     provisional: true,
   },
   rios: {
@@ -55,7 +55,7 @@ export const SOURCES = {
     url: BULLETIN,
     licencia: MITECO_TERMS,
     condiciones: MITECO_LEGAL,
-    cita: "Fuente: MITECO, boletín hidrológico semanal (datos provisionales). Lo normal es un cálculo de OpenData",
+    cita: "Fuente: MITECO, boletín hidrológico semanal (datos provisionales). Lo normal es un cálculo de Caja negra",
     provisional: true,
   },
   acuiferos: {
@@ -80,7 +80,7 @@ export const SOURCES = {
     url: "https://geoportalgasolineras.es/",
     licencia: "CC BY 4.0",
     condiciones: CC_BY,
-    cita: "Fuente: Geoportal de Gasolineras, MITECO (CC BY 4.0). Las medias son de OpenData",
+    cita: "Fuente: Geoportal de Gasolineras, MITECO (CC BY 4.0). Las medias son de Caja negra",
   },
   temperatura: {
     organismo: "Agencia Estatal de Meteorología (AEMET)",
@@ -88,7 +88,7 @@ export const SOURCES = {
     url: "https://opendata.aemet.es/",
     licencia: "Reutilización libre, también comercial, citando a AEMET y la fecha, sin cambiar el sentido de los datos",
     condiciones: "https://www.aemet.es/es/nota_legal",
-    cita: "Fuente: AEMET. La media de la semana y lo normal de esos días son cálculos de OpenData",
+    cita: "Fuente: AEMET. La media de la semana y lo normal de esos días son cálculos de Caja negra",
   },
   paro: {
     organismo: "Servicio Público de Empleo Estatal (SEPE)",
@@ -96,7 +96,7 @@ export const SOURCES = {
     url: "https://datos.gob.es/es/catalogo/ea0041513-paro-registrado-por-municipio",
     licencia: "CC BY 4.0",
     condiciones: CC_BY,
-    cita: "Fuente: SEPE, paro registrado por municipio (CC BY 4.0). Las sumas por provincia son de OpenData",
+    cita: "Fuente: SEPE, paro registrado por municipio (CC BY 4.0). Las sumas por provincia son de Caja negra",
   },
   epa: {
     organismo: "Instituto Nacional de Estadística (INE)",
@@ -228,7 +228,7 @@ export const CATALOGUE: CatalogueEntry[] = [
   { tema: "Terremotos", herramienta: "terremotos", contiene: "Terremotos de 3, 10 y 30 días en España y su entorno, de una copia guardada: no es en directo", frecuencia: "Sin periodicidad fija", fuentes: ["terremotos"], pagina: "/terremotos", palabras: "sismos seísmos magnitud ign" },
 ];
 
-/** What OpenData shows on its web but this server doesn't give, and why. */
+/** What Caja negra shows on its web but this server doesn't give, and why. */
 export const EXCLUDED = [
   { tema: "Electricidad por fuente, demanda y producción hidráulica", motivo: "Red Eléctrica permite publicar sus datos con fines informativos y no comerciales, pero no dice nada de redistribuirlos", pagina: "/electricidad", palabras: "luz renovable eólica solar nuclear energía ree" },
   { tema: "Euríbor y tipo medio de las hipotecas", motivo: "Las condiciones del Banco de España no cubren los datos de terceros, y el Euríbor es del EMMI", pagina: "/euribor", palabras: "interés banco hipoteca irph" },

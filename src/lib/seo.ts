@@ -46,7 +46,7 @@ import { indicatorsDescription } from "./pagesSeo";
 import { groupByProvince, provincePath, type Province } from "./provincias";
 import { listText, otherNames, reservoirProvinces } from "./reservoirNames";
 
-export const SITE_URL = "https://opendata.manuelcerezo.com";
+export const SITE_URL = "https://cajanegra.manuelcerezo.com";
 
 /** The weekly bulletin every figure comes from. */
 const BOLETIN =
@@ -263,7 +263,7 @@ const changesDataset = ({ desde, noches }: Cambios) => ({
   dateModified: noches[0].noche,
   temporalCoverage: `${desde}/${noches[0].noche}`,
   spatialCoverage: { "@type": "Place", name: "España" },
-  creator: { "@type": "Organization", name: "OpenData", url: `${SITE_URL}/` },
+  creator: { "@type": "Organization", name: "Caja negra", url: `${SITE_URL}/` },
   distribution: download("cambios.json"),
 });
 
@@ -734,8 +734,8 @@ export function structuredData(path: string, snapshot: ReservoirSnapshot, data: 
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        name: "OpenData",
-        alternateName: ["OpenData España", "opendata.manuelcerezo.com"],
+        name: "Caja negra",
+        alternateName: ["Cajanegra", "OpenData", "cajanegra.manuelcerezo.com"],
         url: `${SITE_URL}/`,
         inLanguage: "es",
       },

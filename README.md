@@ -1,10 +1,12 @@
-# OpenData
+# Caja negra
+
+Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (`OD`) conservan ese nombre.
 
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
 («Antes 8.069, ahora 8.297») en las 50 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
-[`/datos`](https://opendata.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
+[`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
 
@@ -88,7 +90,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 - **«Antes X, ahora Y»** (`caja/Errata.tsx`): lo de antes, tachado; lo de ahora, sobre el acento. Es la única pieza
   con ese fondo, además de los botones. Las piezas de la portada, la lista y los cambios están en
   `src/components/caja` y `src/caja.css`, solo con tokens de Savia.
-- **Propio de OpenData**: el mapa, los gráficos de ECharts y el teletexto, que se
+- **Propio de esta web**: el mapa, los gráficos de ECharts y el teletexto, que se
   queda con VT323 (`npm run fuentes`) y sus colores en tokens propios
   (`--color-tt-*`), sobre los tokens `--sv-*`.
 - **Tema**: `data-theme="light|dark"` en `<html>`, que pone antes del primer pintado
@@ -1699,7 +1701,7 @@ X», «cuenca del Ebro».
 El resto de páginas sigue las mismas reglas (OD-71):
 
 - **Títulos** de menos de 60 caracteres, que es donde Google los corta.
-  `fullTitle` (`src/lib/useDocumentMeta.ts`) añade « | OpenData» solo si cabe, y
+  `fullTitle` (`src/lib/useDocumentMeta.ts`) añade « | Caja negra» solo si cabe, y
   los títulos de cuencas y embalses se acortan si no caben («Cuencas Internas del
   País Vasco: embalses hoy, al 62 %»).
 - **Descripciones** de unos 150 caracteres con un dato y su fecha, si la página lo
@@ -1754,8 +1756,8 @@ de la portada:
   con `npm run iconos`, que necesita Chrome; si cambias el SVG, rehazlos con
   ese script. Las direcciones no deben cambiar.
 - **Nombre** ([guía de Google](https://developers.google.com/search/docs/appearance/site-names)):
-  el JSON-LD `WebSite` de la portada (`src/lib/seo.ts`) dice «OpenData», con la
-  `url` igual a la canónica (`https://opendata.manuelcerezo.com/`). Los nombres
+  el JSON-LD `WebSite` de la portada (`src/lib/seo.ts`) dice «Caja negra», con la
+  `url` igual a la canónica (`https://cajanegra.manuelcerezo.com/`). Los nombres
   alternativos van por orden de preferencia y el último es el dominio en
   minúsculas, que Google tiene en cuenta si no se fía del nombre. El título de la
   portada, `og:site_name` y la cabecera dicen lo mismo.
@@ -1984,8 +1986,12 @@ reglas «opendata-mcp» de la zona. El certificado del dominio también se borra
 
 ## Despliegue (Cloudflare Pages)
 
-La app es estática y se sirve en **opendata.manuelcerezo.com** vía Cloudflare Pages,
+La app es estática y se sirve en **cajanegra.manuelcerezo.com** vía Cloudflare Pages (proyecto `opendata`),
 conectada a este repositorio (auto-deploy en cada push a `main`).
+
+La dirección anterior, `opendata.manuelcerezo.com`, lleva con una 301 a la misma página de la nueva: es una regla de redirección de la
+zona en Cloudflare. No redirige `/data/`, que lee el [servidor MCP](#servidor-mcp) y quizá otros. El del MCP conserva su
+dirección, `mcp.opendata.manuelcerezo.com`, para no cortar a quien ya lo tiene puesto.
 
 Ajustes del proyecto en Cloudflare Pages:
 

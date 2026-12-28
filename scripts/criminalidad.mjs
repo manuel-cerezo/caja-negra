@@ -13,7 +13,7 @@ export const SOURCE = {
   population: "INE, Estadística Continua de Población",
   populationUrl: "https://www.ine.es/jaxiT3/Tabla.htm?t=56945",
   changes:
-    "Datos provisionales. Tasas por 1.000 habitantes calculadas por opendata.manuelcerezo.com, con la población a 1 de enero de cada año. El ministerio no participa ni las respalda.",
+    "Datos provisionales. Tasas por 1.000 habitantes calculadas por cajanegra.manuelcerezo.com, con la población a 1 de enero de cada año. El ministerio no participa ni las respalda.",
 };
 
 /** Más peso que este no se publica: hoy son unos 23 KB. */

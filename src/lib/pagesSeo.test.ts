@@ -33,8 +33,8 @@ describe("indicatorsDescription", () => {
 
 describe("fullTitle", () => {
   it("adds the name of the site while it fits", () => {
-    expect(fullTitle("Embalses del Tajo hoy: al 52 %")).toBe("Embalses del Tajo hoy: al 52 % | OpenData");
-    expect(fullTitle("")).toBe("OpenData | Los datos públicos de España y cómo cambian");
+    expect(fullTitle("Embalses del Tajo hoy: al 52 %")).toBe("Embalses del Tajo hoy: al 52 % | Caja negra");
+    expect(fullTitle("")).toBe("Caja negra | Los datos públicos de España y cómo cambian");
   });
 
   it("leaves it out before Google cuts the title", () => {

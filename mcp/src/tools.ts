@@ -27,7 +27,7 @@ export interface Answer {
   pagina: string;
 }
 
-export const WEB = "https://opendata.manuelcerezo.com";
+export const WEB = "https://cajanegra.manuelcerezo.com";
 
 const NO_DATA = "null quiere decir que no hay dato, no que sea cero.";
 const PENINSULA = "Solo cuenta los embalses peninsulares de más de 5 hm³ del boletín. Las islas, Ceuta y Melilla van aparte, en embalses_islas.";

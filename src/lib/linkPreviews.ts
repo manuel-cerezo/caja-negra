@@ -151,7 +151,7 @@ const SECTIONS: LinkPreview[] = [
   {
     path: "privacidad",
     title: "Privacidad y estadísticas",
-    description: "Cómo mide OpenData las visitas y qué datos utiliza para sus estadísticas.",
+    description: "Cómo mide Caja negra las visitas y qué datos utiliza para sus estadísticas.",
     image: "portada.png",
   },
   {

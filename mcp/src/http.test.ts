@@ -54,7 +54,7 @@ describe("the address", () => {
     const browser = { headers: { Accept: "text/html,application/xhtml+xml" } };
     for (const response of [await ask("/mcp", browser), await ask("/"), await ask("/data/embalses.json")]) {
       expect(response.status).toBe(302);
-      expect(response.headers.get("location")).toBe("https://opendata.manuelcerezo.com/mcp");
+      expect(response.headers.get("location")).toBe("https://cajanegra.manuelcerezo.com/mcp");
     }
     expect((await ask("/.well-known/oauth-protected-resource")).status).toBe(404);
   });

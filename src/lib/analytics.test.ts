@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const sdk = vi.hoisted(() => ({ init: vi.fn(), capture: vi.fn(), captureException: vi.fn() }));
 vi.mock("posthog-js", () => ({ default: sdk }));
 
-const origin = "https://opendata.manuelcerezo.com";
+const origin = "https://cajanegra.manuelcerezo.com";
 function visit(path: string) {
   vi.stubGlobal("location", new URL(path, origin));
 }

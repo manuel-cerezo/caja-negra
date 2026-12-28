@@ -73,7 +73,7 @@ export function createLoader(get: (path: string, signal: AbortSignal) => Promise
       return value;
     } catch {
       if (kept) return kept.value as DataFiles[K];
-      throw new DataError("Ahora no se pueden leer estos datos de OpenData. Prueba otra vez en unos minutos.");
+      throw new DataError("Ahora no se pueden leer estos datos de Caja negra. Prueba otra vez en unos minutos.");
     }
   };
 }

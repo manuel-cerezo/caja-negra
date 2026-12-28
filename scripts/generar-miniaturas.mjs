@@ -10,7 +10,7 @@ import { chromium } from "playwright-core";
 import { preview } from "vite";
 
 // Solo es el texto que sale en la imagen: no se visita.
-const ADDRESS = "opendata.manuelcerezo.com";
+const ADDRESS = "cajanegra.manuelcerezo.com";
 const OUT = "public/og";
 
 const { date } = JSON.parse(await readFile("public/data/embalses.json", "utf8"));
