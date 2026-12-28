@@ -198,4 +198,3 @@ function Paradas({ datos }: { datos: Dato[] }) {
     </Seccion>
   );
 }
-

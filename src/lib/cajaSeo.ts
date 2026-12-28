@@ -59,4 +59,3 @@ export function cajaPreviews(cambios: Cambios): LinkPreview[] {
     ...Object.entries(TEXTOS).map(([slug, textos]) => tarjeta(slug, textos)),
   ];
 }
-
