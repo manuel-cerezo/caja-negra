@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { PROVINCE_PAGES } from "@/lib/provincePages";
+import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { FuelEvolution, FuelFigures, HowItsCounted } from "@/components/carburantes/FuelParts";
 import { FuelSource } from "@/components/carburantes/FuelSource";
 import { fuelColumns } from "@/components/carburantes/fuelColumns";
@@ -56,11 +57,7 @@ function Prices({ data }: { data: FuelPrices }) {
         <p className="mt-6 max-w-2xl text-[17px] leading-relaxed">
           La gasolina más barata está en <ProvinceLink p={petrol.cheapest} fuel="g95" /> y la más cara, en{" "}
           <ProvinceLink p={petrol.dearest} fuel="g95" />. El diésel más barato, en <ProvinceLink p={diesel.cheapest} fuel="goa" />, y
-          el más caro, en <ProvinceLink p={diesel.dearest} fuel="goa" />.{" "}
-          <Link to="/?capa=carburantes" className="sv-link font-semibold text-accent">
-            Míralo en el mapa
-          </Link>
-          .
+          el más caro, en <ProvinceLink p={diesel.dearest} fuel="goa" />.
         </p>
       )}
 
@@ -71,7 +68,7 @@ function Prices({ data }: { data: FuelPrices }) {
             caption={
               <span className="block text-sm leading-relaxed text-muted">
                 Precio medio por litro el {pricesWhen(data.date, data.time)}. «Frente a España» son los céntimos de más
-                o de menos que la media de España. Pulsa en una provincia para ver sus gasolineras más baratas.
+                o de menos que la media de España.{PROVINCE_PAGES && " Pulsa en una provincia para ver sus gasolineras más baratas."}
               </span>
             }
             columns={fuelColumns(spain)}
@@ -103,9 +100,9 @@ function Prices({ data }: { data: FuelPrices }) {
 function ProvinceLink({ p, fuel }: { p: FuelProvince; fuel: Fuel }) {
   return (
     <>
-      <Link to={fuelProvincePath(p.name)} className="sv-link font-semibold">
+      <ProvincePageLink to={fuelProvincePath(p.name)} className="font-semibold" linkClass="sv-link">
         {p.name}
-      </Link>{" "}
+      </ProvincePageLink>{" "}
       ({formatPrice(p.prices[fuel]!)} €)
     </>
   );

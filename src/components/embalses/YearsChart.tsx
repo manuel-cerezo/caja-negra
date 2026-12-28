@@ -68,7 +68,7 @@ export default function YearsChart({ dates, values, ariaLabel, highlight }: Year
     ];
 
     const option = {
-      grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true, show: true, backgroundColor: t.land, borderColor: t.frame },
+      grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
       legend: {
         top: 0,
         left: 0,

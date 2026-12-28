@@ -31,6 +31,8 @@ Herramientas:
 
 ## Páginas
 
+- [Todos los datos](https://opendata.manuelcerezo.com/datos): la lista completa, cada dato con su última cifra
+- [Cambios](https://opendata.manuelcerezo.com/cambios): cifras oficiales ya publicadas que después cambiaron, qué ponía y qué pone
 - [Embalses](https://opendata.manuelcerezo.com/embalses): el agua embalsada en España, por cuencas y provincias
 - [Carburantes](https://opendata.manuelcerezo.com/carburantes): el precio de la gasolina y del diésel
 - [Electricidad](https://opendata.manuelcerezo.com/electricidad): de dónde sale la luz de cada semana
@@ -43,4 +45,12 @@ Herramientas:
 - [Superficie quemada por incendios](https://opendata.manuelcerezo.com/incendios): las hectáreas quemadas cada semana en España desde 2006, estimadas por satélite
 - [Delitos conocidos por provincia](https://opendata.manuelcerezo.com/criminalidad): los delitos que conocen los cuerpos policiales en cada provincia, por tipo y por cada 1.000 habitantes, con su cambio en un año
 - [Euríbor](https://opendata.manuelcerezo.com/euribor): el Euríbor y las hipotecas
+- [Lluvia](https://opendata.manuelcerezo.com/lluvia), [temperatura](https://opendata.manuelcerezo.com/temperatura) y [ríos](https://opendata.manuelcerezo.com/rios): la última semana, frente a lo normal
+- [Aviones](https://opendata.manuelcerezo.com/aviones): los pasajeros de cada aeropuerto
+- [Terremotos](https://opendata.manuelcerezo.com/terremotos): los de los últimos 3, 10 y 30 días
+- [Comida](https://opendata.manuelcerezo.com/comida), [vivienda por comunidades](https://opendata.manuelcerezo.com/vivienda-comunidades) y [alquiler en Cataluña](https://opendata.manuelcerezo.com/alquiler-cataluna): cuánto cuestan y cuánto han subido
+- [Contratos](https://opendata.manuelcerezo.com/contratos) y [deuda pública](https://opendata.manuelcerezo.com/deuda-publica)
+- [Listas de espera](https://opendata.manuelcerezo.com/lista-de-espera) y [por comunidades](https://opendata.manuelcerezo.com/lista-de-espera-comunidades)
+- [Delitos en Cataluña](https://opendata.manuelcerezo.com/delitos-cataluna), mes a mes
+- Aire de [Cataluña](https://opendata.manuelcerezo.com/aire-cataluna) y de [Euskadi](https://opendata.manuelcerezo.com/aire-euskadi), estación a estación
 - [Catálogo](https://opendata.manuelcerezo.com/catalogo): todos los datos de la web y sus fuentes

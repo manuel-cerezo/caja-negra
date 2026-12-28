@@ -15,6 +15,9 @@ import { CIPAJ_PATH } from "./cipaj";
 import { EURIBOR_PATH, euriborDescription, euriborTitle } from "./hipotecas";
 import { PARO_PATH, paroProvinceDescription, paroProvincePath, paroProvinceTitle, paroSpainDescription, paroSpainTitle, unemploymentProvinces } from "./paro";
 import { PADRON_PATH, padronDescription, padronProvinceDescription, padronProvincePath, padronProvinces, padronProvinceTitle, padronTitle } from "./padron";
+import { cajaPreviews } from "./cajaSeo";
+import type { Cambios } from "./api/caja";
+import { PROVINCE_PAGES } from "./provincePages";
 import { groupByProvince, provincePath } from "./provincias";
 import { TRAFFIC_PATH, trafficDescription, trafficTitle } from "./trafico";
 import { registeredFigures } from "./unemployment";
@@ -41,6 +44,9 @@ export interface LinkPreview {
   image: string;
 }
 
+/** The pages of the provinces are parked (see provincePages.ts): none of them is prerendered. */
+const parked = <T,>(provinces: T[]): T[] => (PROVINCE_PAGES ? provinces : []);
+
 const percent = (volume: Parameters<typeof fillPercent>[0]) => `${Math.round(fillPercent(volume))} %`;
 
 function reservoirPreviews({ totals, date, reservoirs, missingReservoirs = [] }: ReservoirSnapshot): LinkPreview[] {
@@ -51,7 +57,7 @@ function reservoirPreviews({ totals, date, reservoirs, missingReservoirs = [] }:
       path: "embalses",
       title: spainTitle(totals),
       description: spainDescription({ date, totals }),
-      image: "mapa.png",
+      image: "embalses.png",
     },
     ...groupByBasin(reservoirs).map((basin) => ({
       path: basinPath(basin.name).slice(1),
@@ -59,7 +65,7 @@ function reservoirPreviews({ totals, date, reservoirs, missingReservoirs = [] }:
       description: basinDescription({ ...basin, ...basinChanges(basin), date }),
       image: "embalses.png",
     })),
-    ...groupByProvince(reservoirs).map((province) => ({
+    ...parked(groupByProvince(reservoirs)).map((province) => ({
       path: provincePath(province.name).slice(1),
       title: provinceTitle(province.name, province),
       description: provinceDescription({
@@ -146,7 +152,7 @@ const SECTIONS: LinkPreview[] = [
     path: "privacidad",
     title: "Privacidad y estadísticas",
     description: "Cómo mide OpenData las visitas y qué datos utiliza para sus estadísticas.",
-    image: "mapa.png",
+    image: "portada.png",
   },
   {
     path: "indicadores",
@@ -208,7 +214,7 @@ function fuelPreviews(fuel: FuelPrices): LinkPreview[] {
       description: fuelSpainDescription(fuel),
       image: "carburantes.png",
     },
-    ...fuelProvinces(fuel).map((p) => ({
+    ...parked(fuelProvinces(fuel)).map((p) => ({
       path: fuelProvincePath(p.name).slice(1),
       title: fuelProvinceTitle(p.name, p.prices, fuel.date),
       description: fuelProvinceDescription(p.name, p.prices, fuel.date),
@@ -239,7 +245,7 @@ function paroPreviews({ registered, rates }: Unemployment): LinkPreview[] {
   if (!spain) return [];
   return [
     { path: PARO_PATH.slice(1), title: paroSpainTitle(spain.month), description: paroSpainDescription(spain), image: "paro.png" },
-    ...unemploymentProvinces(registered, rates).map((p) => ({
+    ...parked(unemploymentProvinces(registered, rates)).map((p) => ({
       path: paroProvincePath(p.name).slice(1),
       title: paroProvinceTitle(p.name, p.figures),
       description: paroProvinceDescription(p.name, p.figures, p.rate),
@@ -301,7 +307,7 @@ const firesPreview = (data: BurnedArea): LinkPreview => ({
  */
 const padronPreviews = (data: Padron): LinkPreview[] => [
   { path: PADRON_PATH.slice(1), title: padronTitle(data), description: padronDescription(data), image: "padron.png" },
-  ...padronProvinces(data).map((p) => ({
+  ...parked(padronProvinces(data)).map((p) => ({
     path: padronProvincePath(p.name).slice(1),
     title: padronProvinceTitle(p.name, p, data.years.at(-1)!),
     description: padronProvinceDescription(p.name, p, data.years),
@@ -339,6 +345,7 @@ export function linkPreviews(
   burnedArea?: BurnedArea,
   padron?: Padron,
   knownCrime?: KnownCrime,
+  cambios?: Cambios,
 ): LinkPreview[] {
   return [
     ...reservoirPreviews(snapshot),
@@ -355,6 +362,7 @@ export function linkPreviews(
     ...(burnedArea ? [firesPreview(burnedArea)] : []),
     ...(padron ? padronPreviews(padron) : []),
     ...(knownCrime ? [crimePreview(knownCrime)] : []),
+    ...(cambios ? cajaPreviews(cambios) : []),
     ...SECTIONS,
   ];
 }

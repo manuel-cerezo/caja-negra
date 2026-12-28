@@ -1,3 +1,4 @@
+import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { Fragment, Suspense } from "react";
 import { lazyChart } from "@/lib/lazyChart";
 import { Link, useParams } from "react-router-dom";
@@ -196,9 +197,9 @@ function MissingSheet({ reservoir: r, date }: { reservoir: MissingReservoir; dat
 /** «Está en la provincia de Cádiz», «Está entre las provincias de Huesca y Zaragoza», each to its page. */
 function ProvinceLinks({ provinces }: { provinces: string[] }) {
   const link = (name: string) => (
-    <Link key={name} to={provincePath(name)} className="sv-link text-accent">
+    <ProvincePageLink key={name} to={provincePath(name)} linkClass="sv-link text-accent">
       {name}
-    </Link>
+    </ProvincePageLink>
   );
   if (provinces.length === 1) return <>Está en la provincia de {link(provinces[0])}</>;
   return (

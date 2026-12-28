@@ -6,6 +6,7 @@ import type { MonthlyByProvince } from "@/lib/api/paro";
 import type { RainFigure } from "@/lib/api/rainYear";
 import type { YearToDate } from "@/lib/api/trafico";
 import { basinChanges, basinPath, type Changes, fillPercent, groupByBasin } from "@/lib/embalses";
+import { PROVINCE_PAGES } from "@/lib/provincePages";
 import { groupByProvince, provincePath, provinceSlug } from "@/lib/provincias";
 import { zoneOfBasin } from "@/lib/rainYear";
 import { displayName, otherNames, reservoirProvinces } from "@/lib/reservoirNames";
@@ -129,7 +130,7 @@ export async function embalsesEstado(load: Load, { cuenca, provincia }: { cuenca
     },
     avisos: [...avisos, NO_DATA],
     fuentes,
-    pagina: `${WEB}${provincia ? provincePath(place.name) : basinPath(place.name)}`,
+    pagina: `${WEB}${provincia ? (PROVINCE_PAGES ? provincePath(place.name) : "/embalses") : basinPath(place.name)}`,
   };
 }
 
@@ -289,7 +290,7 @@ export async function lluvia(load: Load, { lugar }: { lugar?: string }): Promise
       NO_DATA,
     ],
     fuentes: [cite("lluvia", week.date)],
-    pagina: `${WEB}/?capa=lluvia`,
+    pagina: `${WEB}/lluvia`,
   });
   if (!lugar) {
     return answer(
@@ -337,7 +338,7 @@ export async function temperatura(load: Load, { lugar }: { lugar?: string }): Pr
     },
     avisos: ["Es la media de los siete días, no la temperatura de ahora ni una previsión. «Normal» es la de esos mismos días en 1991-2020.", NO_DATA],
     fuentes: [cite("temperatura", to)],
-    pagina: `${WEB}/?capa=temperatura`,
+    pagina: `${WEB}/temperatura`,
   };
 }
 
@@ -355,7 +356,7 @@ export async function rios(load: Load, { rio, cuenca }: { rio?: string; cuenca?:
       "Si hay una presa justo encima, la estación mide lo que suelta el embalse, no lo que trae el río.",
     ],
     fuentes: [cite("rios", date)],
-    pagina: `${WEB}/?capa=rios`,
+    pagina: `${WEB}/rios`,
   };
   if (!rio && !zone) {
     return {
@@ -660,7 +661,7 @@ export async function aeropuertos(load: Load, { aeropuerto }: { aeropuerto?: str
     },
     avisos: ["Pasajeros a bordo, de llegada y de salida: un viaje entre dos aeropuertos españoles cuenta en los dos.", "Solo están los principales aeropuertos, y el dato llega con varios meses de retraso.", NO_DATA],
     fuentes: [cite("aeropuertos", month, updated)],
-    pagina: `${WEB}/?capa=aeropuertos`,
+    pagina: `${WEB}/aviones`,
   };
 }
 
@@ -696,7 +697,7 @@ export async function terremotos(
       NO_DATA,
     ],
     fuentes: [cite("terremotos", data.updated.slice(0, 10))],
-    pagina: `${WEB}/?capa=terremotos`,
+    pagina: `${WEB}/terremotos`,
   };
 }
 

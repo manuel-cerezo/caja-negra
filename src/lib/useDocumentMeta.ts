@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect } from "react";
 import { MAX_TITLE } from "./pagesSeo";
 
 const SITE = "OpenData";
-const DEFAULT_TITLE = "El mapa de los datos abiertos de España";
+const DEFAULT_TITLE = "Los datos públicos de España y cómo cambian";
 const DEFAULT_DESCRIPTION =
-  "El atlas de los datos abiertos de España: embalses, paro, indicadores del INE y el catálogo de datos.gob.es.";
+  "Cada noche miramos 50 fuentes oficiales y apuntamos qué cifras ya publicadas han cambiado. Y todos los datos públicos en una lista, con su última cifra.";
 
 export interface DocumentMeta {
   title: string;

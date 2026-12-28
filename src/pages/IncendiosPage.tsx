@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { FooterCell, SortableTable, type Column } from "@/components/map/SortableTable";
@@ -70,14 +71,11 @@ function Summary({ data, figures }: { data: BurnedArea; figures: BurnedFigures }
 
   return (
     <>
-      <dl className="grid gap-x-8 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-2">
+      <Cifras className="sm:grid-cols-2">
         {cards.map(([value, label]) => (
-          <div key={label} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mb-1 whitespace-nowrap text-5xl font-medium leading-none tabular-nums text-foreground">{value}</dd>
-          </div>
+          <Cifra key={label} valor={value} texto={label} />
         ))}
-      </dl>
+      </Cifras>
 
       <p className="mt-6 max-w-2xl text-[17px] leading-relaxed">
         {total > 0 ? (

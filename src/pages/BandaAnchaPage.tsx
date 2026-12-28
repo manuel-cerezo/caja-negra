@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense, useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { FooterCell, SortableTable, type Column } from "@/components/map/SortableTable";
@@ -73,11 +74,11 @@ function Summary({ data }: { data: Broadband }) {
   return (
     <>
       <p className="mb-4 text-muted">España, en {when}:</p>
-      <dl className="grid gap-x-8 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-3">
-        {fibre != null && <Figure value={formatShare(fibre)} label="de las líneas de internet fijo son de fibra" />}
-        <Figure value={formatMillions(totalLines(last))} label="de líneas contratadas, de todas las tecnologías" />
-        <Figure value={formatRate(data.rate)} label="líneas por cada 100 habitantes" />
-      </dl>
+      <Cifras className="sm:grid-cols-3">
+        {fibre != null && <Cifra valor={formatShare(fibre)} texto="de las líneas de internet fijo son de fibra" />}
+        <Cifra valor={formatMillions(totalLines(last))} texto="de líneas contratadas, de todas las tecnologías" />
+        <Cifra valor={formatRate(data.rate)} texto="líneas por cada 100 habitantes" />
+      </Cifras>
 
       {fibre != null && (
         <p className="mt-8 max-w-2xl text-[17px] leading-relaxed">
@@ -109,19 +110,6 @@ function Summary({ data }: { data: Broadband }) {
         cuántas casas tienen internet.
       </p>
     </>
-  );
-}
-
-function Figure({ value, label }: { value: string; label: string }) {
-  const [number, unit] = value.split(" ");
-  return (
-    <div className="flex flex-col-reverse justify-end">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mb-1 whitespace-nowrap leading-none text-foreground">
-        <span className="text-5xl font-medium leading-none tabular-nums">{number}</span>
-        {unit && <span className="text-lg"> {unit}</span>}
-      </dd>
-    </div>
   );
 }
 

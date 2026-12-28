@@ -8,6 +8,13 @@
 # rule that matches wins, even if a file has the address.
 /datasets/l01502973-anuncios-para-jovenes-del-cipaj  /anuncios-cipaj  200
 
+# The pages of each province are parked (PROVINCE_PAGES in src/lib/provincePages.ts; a test
+# checks that both say the same). For now, to the one of all Spain: 302, they may come back.
+/embalses/provincia/*  /embalses  302
+/carburantes/:provincia  /carburantes  302
+/paro/:provincia  /paro  302
+/padron/:provincia  /padron  302
+
 # The only pages that aren't prerendered. Any other address without a file gets
 # 404.html, which is the app too.
 /datasets/:id  /shell         200

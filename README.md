@@ -2,10 +2,11 @@
 
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
-Un atlas de los datos abiertos de España: el mapa de los **embalses**, del paro, del **precio de la gasolina**, de los **muertos en carretera**, de la lluvia,
-de los ríos, de los aeropuertos y de los **terremotos recientes**, los **indicadores** del INE, el **valor de la vivienda**, la **población de cada municipio**, las **defunciones de cada semana**, el **precio del aceite en origen**, la **fibra y el ADSL**, la **superficie quemada por incendios**, los **delitos conocidos por provincia**, el **Euríbor** y el tipo de las hipotecas, las fuentes de las **elecciones** y un explorador
-del **catálogo** de [datos.gob.es](https://datos.gob.es/es/). Los embalses tienen
-además un **modo teletexto**.
+Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
+(«Antes 8.069, ahora 8.297») en las 50 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+[`/datos`](https://opendata.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
+población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
+su página. Los embalses tienen además un **modo teletexto**.
 
 ## Stack
 
@@ -20,8 +21,8 @@ además un **modo teletexto**.
 
 ### Diseño
 
-La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento **azul**
-(`data-accent="azul"` en `<html>`):
+La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento **mostaza**
+(`data-accent="mostaza"` en `<html>`):
 
 - **Base**: las fuentes Geist y Geist Mono (`fonts.css`), los colores (papel, tinta,
   superficie, filetes y acento), los radios (3 px, `rounded-sm`) y `base.css`: texto
@@ -49,7 +50,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
   `layout/ThemeToggle.tsx`: el sol y la luna los elige el CSS según `data-theme`, y la
   etiqueta la escribe el helper de Savia, «Tema: claro. Cambiar a oscuro»; en el HTML
   prerenderizado, antes del JS, es «Cambiar el tema»).
-- **Mapa de la portada**: lo que flota sobre él es de Savia (`map.css`, con `sv-map`
+- **Mapa** (aparcado, ver [Mapa](#mapa)): lo que flota sobre él es de Savia (`map.css`, con `sv-map`
   en el contenedor): la leyenda es un panel (`sv-map__panel`; en el móvil va debajo,
   entre filetes), el zoom son controles (`sv-map__controls--adaptive`: en
   fila en el móvil y en columna desde 768 px, de 44 px bajo un dedo) y el tooltip es
@@ -67,6 +68,8 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
     `/datos-gob-es` no tienen color propio: en el anillo, los ocho mayores toman las
     series en orden y los demás van en «Otros» (`--sv-chart-other`); en las barras,
     con el nombre escrito encima, todos van en el acento.
+    Los gráficos de una sola serie van en el acento, y los del agua, en sus azules. En las páginas de la caja
+    negra, la primera serie va en el acento y la segunda, si solo hay dos, en `--sv-chart-other`.
   - Magnitudes (paro y carburantes por provincia): la rampa `--sv-ramp-1` …
     `--sv-ramp-5`, en petróleo, con el filete entre provincias en `--sv-background`.
   - A un lado y otro de lo normal: la divergente `--sv-diverging-*`. La
@@ -77,9 +80,14 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
     (`--quake-*`), los escenarios de escasez (`--scarcity-*`) y el mapa (`--sea`,
     `--land`, `--water`, `--relief`…), con la cifra escrita sobre el agua de un embalse
     (`--water-figure` y su contorno, `--water-figure-line`) y el tramo elegido en el
-    zoom de las series (`--zoom-window`, el agua al 15 %).
+    zoom de las series (`--zoom-window`, un gris neutro).
   - No hay colores escritos a mano fuera de `src/index.css`, `src/lib/rain.ts` (los del
     teletexto) y el `theme-color` de `index.html`.
+- **Cifras grandes** (`ui/Cifra.tsx`): el `sv-stat--lg` de Savia, con la unidad más pequeña. Si la cifra no cabe
+  en su columna, la letra encoge hasta que quepa (`.cifra`, en `src/caja.css`).
+- **«Antes X, ahora Y»** (`caja/Errata.tsx`): lo de antes, tachado; lo de ahora, sobre el acento. Es la única pieza
+  con ese fondo, además de los botones. Las piezas de la portada, la lista y los cambios están en
+  `src/components/caja` y `src/caja.css`, solo con tokens de Savia.
 - **Propio de OpenData**: el mapa, los gráficos de ECharts y el teletexto, que se
   queda con VT323 (`npm run fuentes`) y sus colores en tokens propios
   (`--color-tt-*`), sobre los tokens `--sv-*`.
@@ -99,6 +107,33 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
   Firefox 120, Safari 17.5), para que el minificado no convierta `light-dark()` en
   variables `--lightningcss-light/dark`. Tras `npm run build`, `lightningcss-light`
   no debe aparecer en `dist/`.
+
+## La caja negra
+
+Un programa aparte graba cada noche en el servidor, tal como están, 50 fuentes públicas, y otro compara cada
+grabación con la anterior. Esos dos programas viven en otro repositorio; aquí solo se lee lo que dejan
+(`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
+grabado, y se usan los ficheros ya publicados.
+
+- **Los cambios** (`npm run cambios`, `scripts/actualizar-cambios.mjs`): escribe `public/data/cambios.json`, el
+  índice con el resumen de cada noche, y `public/data/cambios/<noche>.json`, con cada cifra que cambió. Los de antes
+  de la primera noche salen del historial de git de esta web y están a mano en `src/data/cambiosAnteriores.json`.
+  No publica menos noches de las que ya había.
+- **Las páginas nuevas** (`npm run caja`, `scripts/actualizar-caja.mjs`, con la lógica en `scripts/caja.mjs`):
+  `public/data/caja/*.json`, con las diez páginas que no tenían datos en esta web (comida, vivienda y listas de
+  espera por comunidades, listas de espera, alquiler y delitos en Cataluña, contratos, deuda pública y aire de
+  Cataluña y de Euskadi), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
+  sale con mucho menos que la anterior, no se toca y se avisa. Sus textos están en `src/lib/cajaPaginas.ts`.
+- **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
+  cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
+  dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.
+- **Aire**: medias propias de cada estación y día con 18 horas o más de medidas.
+- **La lista** (`/data/lista.json`): no está en el repositorio. La calcula `scripts/lista.mjs` al compilar, y en
+  local al pedirla (`vite.config.ts`), con el último valor de cada dato.
+- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 50. Solo
+  se publican cifras de las que permiten reutilizarlas.
+- **Feed**: `cambios.xml`, un RSS con las cifras que cambiaron, sale del build.
+- **Cuándo**: la tarea `caja-negra` del servidor, a las 9:20 y a las 11:20. No tiene acción en GitHub (`soloServidor`).
 
 ## Datos
 
@@ -126,8 +161,8 @@ AEMET solo está en el servidor. Los precios de los [carburantes](#carburantes) 
 
   | Tanda | Datos |
   | --- | --- |
-  | 9:20 | Embalses, indicadores, Ceuta y Melilla, CIPAJ |
-  | 11:20 | Embalses, indicadores, temperatura, tráfico, paro registrado, afiliados; los viernes, aceite; los miércoles, defunciones; los sábados, incendios; y los de unos días al mes: aeropuertos (5, 12, 19 y 26), Baleares (6, 13, 20 y 27), presas de Gran Canaria (2, 7, 12, 17, 22 y 27), vivienda (3, 9, 15, 21 y 27), captaciones (9), banda ancha (28) y, en diciembre y enero, padrón (cada cuatro días) |
+  | 9:20 | Embalses, indicadores, Ceuta y Melilla, CIPAJ, caja negra |
+  | 11:20 | Embalses, indicadores, caja negra, temperatura, tráfico, paro registrado, afiliados; los viernes, aceite; los miércoles, defunciones; los sábados, incendios; y los de unos días al mes: aeropuertos (5, 12, 19 y 26), Baleares (6, 13, 20 y 27), presas de Gran Canaria (2, 7, 12, 17, 22 y 27), vivienda (3, 9, 15, 21 y 27), captaciones (9), banda ancha (28) y, en diciembre y enero, padrón (cada cuatro días) |
   | 13:40 | Embalses, indicadores; los días 4 y 18, criminalidad |
   | 15:20 | Embalses; cada tres días, escasez |
   | 17:20 | Embalses, hipotecas |
@@ -417,7 +452,7 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
 - [Se mira](#actualización-de-los-datos) cada día a las 11:20 y a las 19:20, y solo se sube algo si
   llega un día nuevo. Para usar la acción `temperatura.yml` de respaldo hay que poner antes la clave en
   el secreto `AEMET_API_KEY` del repositorio.
-- Sale en el mapa de la portada (`?capa=temperatura`). Cada punto es un lugar, con el color de
+- Sale en `/temperatura` y en la capa del mapa, aparcado. Cada punto es un lugar, con el color de
   su diferencia con lo normal: menos de un grado es lo normal, y tres o más, mucho más frío o
   mucho más calor. También sale en la tabla del mapa, en cada cuenca (sus capitales) y en las
   fichas de las islas, Ceuta y Melilla (`src/components/WeekTemperature.tsx`), y con una frase
@@ -483,7 +518,7 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   Se [reintenta](#actualización-de-los-datos) los días 5, 12, 19 y 26 de cada mes; solo hace
   commit si cambian los datos, no por una nueva fecha global de Eurostat. Si la consulta completa
   devuelve 413 o una respuesta asíncrona, el script descarga mes a mes, con reintentos de red.
-- **Mapa:** la capa `/?capa=aeropuertos` dibuja un círculo por aeropuerto, con área proporcional
+- **Mapa:** aparcado; la página es `/aviones`. La capa dibuja un círculo por aeropuerto, con área proporcional
   a los pasajeros y color según la variación interanual. Un toque o el ratón muestran su cifra;
   Canarias va en el recuadro. «Ver como tabla» incluye todos los aeropuertos, con las dos cifras
   mensuales y su variación, ordenables; la tabla también sale en el HTML prerenderizado de `/`.
@@ -497,8 +532,8 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
 
 ### Terremotos
 
-- **Terremotos de los últimos 3, 10 y 30 días en España y su entorno:** la capa
-  `/?capa=terremotos` consulta en directo el recurso web del IGN
+- **Terremotos de los últimos 3, 10 y 30 días en España y su entorno:** la página
+  `/terremotos` consulta en directo el recurso web del IGN
   [`https://www.ign.es/web/resources/sismologia/tproximos/terremotos.js`](https://www.ign.es/web/resources/sismologia/tproximos/terremotos.js),
   citado por la tarea OD-48. **No es un GeoJSON puro ni está documentado:** es un
   JavaScript con tres variables (`var dias3`, `var dias10`, `var dias30`), cada una
@@ -526,9 +561,8 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   `scripts/terremotos.mjs` y `scripts/terremotos.test.mjs`); se usa para dibujar la
   capa en el HTML prerenderizado (que luego sustituye la consulta en directo) y como
   respaldo si el IGN falla, siempre avisando de que son los últimos datos guardados
-  y de su fecha. El script no tiene flujo periódico: si se ejecuta y el IGN falla o
-  devuelve algo incompleto, conserva el fichero anterior; conviene ejecutarlo de vez
-  en cuando para que el prerender y el respaldo no sean muy antiguos. El endpoint no
+  y de su fecha. Cada mañana la rehace también `npm run caja`, con lo que grabó la caja negra
+  esa noche. Si el IGN falla o devuelve algo incompleto, se conserva el fichero anterior. El endpoint no
   tiene garantía de estabilidad: si cambia de formato, desaparece, tarda más de 10
   segundos o no incluye alguna variable, se avisa, se desactivan las ventanas que
   falten y, si es posible, se recurre al respaldo; si tampoco se puede, se muestra el
@@ -600,6 +634,12 @@ para uso no comercial, citando la fuente) para la capital de cada provincia.
 El mapa a bloques es `src/data/teletextMap.json`, que genera `npm run mapa-teletexto`.
 
 ### Mapa
+
+**Aparcado** (OD-102). Era la portada; ahora no tiene ruta ni enlaces, y sus capas tienen página propia (`/lluvia`,
+`/temperatura`, `/rios`, `/aviones`, `/terremotos`). El código sigue en `src/pages/MapaPage.tsx` y
+`src/components/map`, con sus tests: para recuperarlo basta con darle una ruta. Las direcciones viejas
+(`/?capa=…`) llevan a la página de cada dato. Lo que sigue describe cómo funciona, y vale también para los mapas pequeños de
+las fichas, que sí se ven.
 
 Las provincias, las cuencas y los países vecinos están en `src/data/spainMap.json`, que genera
 `npm run mapa`. Solo hay que repetirlo para cambiar el tamaño o el detalle del
@@ -1530,7 +1570,12 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 
 | Ruta | Descripción |
 | --- | --- |
-| `/` | Mapa de los embalses; con `?capa=paro`, el paro registrado del último mes de cada provincia, coloreado por su cambio en un año, o la tasa de paro de la EPA; con `?capa=carburantes`, el precio de la gasolina o del diésel de cada provincia frente a la media de España (cuanto más intenso el color, más caro); con `?capa=lluvia`, la lluvia de la última semana comparada con lo normal; con `?capa=temperatura`, la temperatura media de la última semana con datos de AEMET en cada capital y en las islas, frente a lo normal de 1991-2020; con `?capa=rios`, el caudal de los ríos; con `?capa=aeropuertos`, los pasajeros del último mes completo de Eurostat y su variación interanual; y con `?capa=terremotos`, los sismos de los últimos 3, 10 o 30 días del IGN |
+| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 50 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
+| `/datos` | La lista de todos los datos con su última cifra, por temas, con buscador (`?q=`), filtro por tema (`?tema=`) y los que se movieron anoche |
+| `/cambios`, `/cambios/:noche/:fuente` | Todas las cifras publicadas que después cambiaron, por meses, y cada una con el detalle, qué ponía y qué pone. Con RSS (`/cambios.xml`) |
+| `/como-se-hace` | Cómo se graba, cómo se compara y qué cuenta como cambio |
+| `/comida`, `/vivienda-comunidades`, `/alquiler-cataluna`, `/contratos`, `/deuda-publica`, `/delitos-cataluna`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi` | Las diez páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
+| `/lluvia`, `/temperatura`, `/rios`, `/aviones`, `/terremotos` | Lo que eran capas del mapa, cada una con sus cifras y su tabla. La de los terremotos consulta el IGN en directo |
 | `/embalses` | Agua embalsada en España y por cuencas: histórico desde 1988, años superpuestos con el récord de la semana, lluvia desde octubre frente a lo normal, los que más suben y bajan, uso, electricidad hidráulica producida y buscador. Las aguas subterráneas de cada cuenca, del último mes publicado, y el escenario de escasez de cada unidad territorial del último informe de sequía, por demarcación. Aparte, fuera de los totales, las islas y ciudades autónomas |
 | `/embalses/cuenca/:slug` | Los embalses de una cuenca, con su histórico, la lluvia desde octubre, la temperatura de la semana en sus capitales y, en las que gestiona el Estado, el escenario de escasez de cada unidad territorial. Para las islas, Ceuta y Melilla (p. ej. `gran-canaria`, `islas-baleares`, `ceuta`): por qué sus embalses no están en el boletín, de dónde sale su agua, en las canarias cuánta se desala y se regenera, en Tenerife el nivel del agua subterránea en cuatro puntos, la lluvia desde octubre frente a lo normal (la estación de la isla o, si no tiene, la media de Canarias), la temperatura de la semana y quién publica sus reservas. Ceuta y Melilla, además, su escenario de escasez y el agua de sus embalses del día, del SAIH Guadalquivir. Gran Canaria, el agua de sus siete presas a fin de cada mes, del Consejo Insular de Aguas. En Tenerife, además, el caudal de sus galerías y pozos desde 1985 y un mapa con galerías, pozos y manantiales |
 | `/embalses/:slug` | Ficha de un embalse: su silueta con el agua que guarda, nivel, histórico y situación |
@@ -1560,6 +1605,12 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 | `/datos-gob-es` | Análisis del catálogo: sectores, formatos y organismos |
 | `/europa` | España frente a la UE, con datos de Eurostat |
 
+**Páginas de provincia aparcadas** (OD-102): `/embalses/provincia/:slug`, `/carburantes/:slug`, `/paro/:slug` y
+`/padron/:slug`. Su código sigue aquí, pero no se enlazan, no se prerenderizan ni salen en el sitemap, y sus direcciones
+llevan con una 302 a la página de toda España. Para recuperarlas, `PROVINCE_PAGES = true` en
+`src/lib/provincePages.ts` y quitar sus cuatro líneas de `public/_redirects`; un test comprueba que dicen lo mismo.
+Lo que este documento cuenta de ellas vale para cuando vuelvan.
+
 ## Miniaturas al compartir
 
 Las redes sociales no ejecutan la aplicación, así que al compilar se escribe una
@@ -1567,7 +1618,8 @@ copia de `index.html` por página con su título y su imagen (`src/lib/linkPrevi
 Las imágenes están en `public/og` y son capturas de la propia web: `npm run build`
 y luego `npm run miniaturas`, que necesita Chrome (o el Chromium de Playwright, con
 `MINIATURAS_CANAL=chromium`, como en el servidor). El flujo de los embalses las
-rehace con cada boletín. La de los carburantes (`carburantes.png`) lleva la gráfica de
+rehace con cada boletín. La de la portada (`portada.png`) lleva el último cambio y vale para las páginas sin
+imagen propia; la de `/embalses` (`embalses.png`), el agua desde 1988. La de los carburantes (`carburantes.png`) lleva la gráfica de
 la evolución en España y un texto sin precios, porque no se rehace cada día. La de la
 electricidad (`electricidad.png`), igual: la gráfica semana a semana y un texto sin cifras.
 La del paro (`paro.png`), igual, con la del paro registrado. La de los muertos en carretera
@@ -1580,8 +1632,7 @@ La del padrón (`padron.png`), con la población de España desde 1996; la compa
 La de los delitos conocidos (`criminalidad.png`), con los mismos meses de cada año desde 2016.
 `npm run miniaturas -- vivienda` rehace solo la que se nombra.
 
-Antes de guardar, el script comprueba cada captura: que el mapa ocupe la imagen
-con sus embalses, que la leyenda quepa y que no se vean los botones; que el
+Antes de guardar, el script comprueba cada captura: que el
 teletexto y las tarjetas tengan su contenido; y que ninguna pese tan poco como una
 captura vacía. Si alguna falla, no guarda ninguna y termina con error, así que el
 boletín se publica con las miniaturas de antes. Si cambia la portada, revisa los
@@ -1591,7 +1642,7 @@ selectores de `scripts/generar-miniaturas.mjs`.
 
 `npm run build` termina con `src/prerender.tsx`, que escribe en `dist` el HTML de
 cada página con su contenido, su título y su descripción, el `sitemap.xml` y el
-feed RSS de los embalses (`embalses/feed.xml`).
+feed RSS de los embalses (`embalses/feed.xml`) y el de los cambios (`cambios.xml`).
 Así los buscadores no tienen que ejecutar la app. Al cargar, la app sustituye ese
 HTML cuando ya puede pintar lo mismo (`src/main.tsx`). Los mapas van dibujados en el
 HTML (ver «El mapa, dibujado desde el HTML»); los gráficos no van, y el teletexto
@@ -1660,7 +1711,7 @@ El resto de páginas sigue las mismas reglas (OD-71):
   Canarias. Sus títulos empiezan por «Embalses y agua de…».
 - **Datos estructurados** (`src/lib/seo.ts`): un `Dataset` por cada serie que se
   puede descargar o consultar, con su fuente como `creator`. Son los pasajeros de
-  los aeropuertos y los terremotos recientes (en la portada), las series del INE
+  los aeropuertos (`/aviones`), los terremotos recientes (`/terremotos`) y las páginas de la caja negra, las series del INE
   (`/indicadores` y `/defunciones`), el Euríbor y las hipotecas del Banco de España (`/euribor`), las de Eurostat (`/europa`), el precio del aceite en origen de la Comisión Europea (`/aceite`), las líneas de banda ancha de la CNMC (`/banda-ancha`), la superficie quemada de EFFIS (`/incendios`), los delitos conocidos del Ministerio del Interior (`/criminalidad`), los precios de los carburantes
   (`/carburantes` y cada provincia, con sus migas), el paro registrado y los afiliados (`/paro` y cada
   provincia, con sus migas), las reservas de Baleares y las
@@ -1750,6 +1801,9 @@ Además de las páginas vistas, los clics, los errores y la velocidad de carga:
 | `housing_province_changed` | Se elige una provincia en el gráfico de `/vivienda` (`province`: su slug, o `none`) |
 | `deaths_community_changed` | Se elige una comunidad en `/defunciones` (`community`: su slug, o `none` para España) |
 | `crime_province_changed` | Se elige una provincia en `/criminalidad` (`province`: su slug, o `none` para España) |
+| `data_searched` | Se busca en `/datos` |
+| `data_filtered` | Se filtra `/datos` por tema o por lo que se movió anoche |
+| `quake_window_changed` | Se cambia el periodo de 3, 10 o 30 días en `/terremotos` |
 | `teletext_tuned` | Se cambia de página en el teletexto |
 | `reservoir_searched`, `dataset_searched`, `municipality_searched` | Se busca un embalse, un conjunto de datos o un municipio |
 | `basin_sorted` | Se cambia el orden de una cuenca |
@@ -1804,6 +1858,8 @@ npm test         # ejecutar los tests (Vitest)
 npm run lint     # comprobación de tipos (tsc -b, el mismo tipado que el build)
 npm run check    # lint + tests
 npm run build:pages  # tests + build: el comando de build de Cloudflare Pages
+npm run cambios  # lo que cambió cada noche, de la caja negra (solo en el servidor de los datos)
+npm run caja     # las diez páginas de la caja negra y la copia de los terremotos (igual)
 npm run fuentes  # regenerar las fuentes (src/assets/fonts y src/fonts.css)
 npm run mcp:dev     # servidor MCP en local, con los datos de public/data (puerto 8787)
 npm run mcp:deploy  # tipos, tests del servidor MCP y despliegue de su Worker

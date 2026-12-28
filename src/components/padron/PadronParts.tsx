@@ -1,3 +1,4 @@
+import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { Suspense, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Padron, PadronSeries, PadronSexes } from "@/lib/api/padron";
@@ -90,14 +91,15 @@ export function PadronProvinceList({ provinces, current }: { provinces: PadronPr
     <ul className="grid grid-cols-1 gap-x-5 border-t border-foreground min-[420px]:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
       {provinces.map((p) => (
         <li key={p.code}>
-          <Link
+          <ProvincePageLink
             to={padronProvincePath(p.name)}
             aria-current={p.code === current ? "page" : undefined}
-            className="flex items-baseline justify-between gap-2 border-b border-border py-2 hover:bg-land aria-[current=page]:bg-land"
+            className="flex items-baseline justify-between gap-2 border-b border-border py-2"
+            linkClass="hover:bg-land aria-[current=page]:bg-land"
           >
             <span className="text-lg font-medium leading-tight text-foreground">{p.name}</span>
             <span className="whitespace-nowrap text-sm tabular-nums text-muted">{roundPopulation(p.population.at(-1)!)}</span>
-          </Link>
+          </ProvincePageLink>
         </li>
       ))}
     </ul>

@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense } from "react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -57,7 +58,7 @@ function Euribor({ data }: { data: MortgageSeries }) {
         description="El Euríbor a un año, el índice al que se ligan casi todas las hipotecas variables, y el interés medio de las hipotecas que se firman en España, mes a mes desde 1999."
       />
 
-      <dl className="grid gap-x-10 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-2">
+      <Cifras className="sm:grid-cols-2">
         {euribor && (
           <Figure label="Euríbor a un año" reading={euribor} points={data[EURIBOR]} note="Media del mes" />
         )}
@@ -69,7 +70,7 @@ function Euribor({ data }: { data: MortgageSeries }) {
             note="TAE media de las hipotecas nuevas (IRPH de entidades)"
           />
         )}
-      </dl>
+      </Cifras>
 
       <p className="mt-6 max-w-2xl text-[17px] leading-relaxed">
         El Euríbor que cuenta para una hipoteca es la media de un mes, no el de un día. El Banco de España publica la
@@ -158,19 +159,16 @@ function Figure({
   const month = changeText(points, reading, -1);
   const year = changeText(points, reading, -12);
   return (
-    <div>
-      <dt className="text-xl text-foreground">{label}</dt>
-      <dd className="mt-1">
-        <span className="text-5xl font-medium leading-none tabular-nums text-foreground">
-          {formatRate(reading.value)}
-        </span>{" "}
-        <span className="text-lg text-muted">en {periodText(reading.period)}</span>
-        <p className="mt-2 text-[15px] leading-snug text-muted">
+    <Cifra
+      valor={formatRate(reading.value)}
+      texto={`${label}, en ${periodText(reading.period)}`}
+      nota={
+        <>
           {note}. {month && <>{capitalize(month)}. </>}
           {year && <>{capitalize(year)}.</>}
-        </p>
-      </dd>
-    </div>
+        </>
+      }
+    />
   );
 }
 

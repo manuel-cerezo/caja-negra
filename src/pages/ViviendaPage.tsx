@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FooterCell, SortableTable, type Column } from "@/components/map/SortableTable";
@@ -53,10 +54,10 @@ function Content({ data }: { data: HousingValues }) {
         description="El valor medio del metro cuadrado de la vivienda libre según las tasaciones, cada trimestre desde 1995, con los datos del Ministerio de Vivienda y Agenda Urbana."
       />
 
-      <dl className="grid gap-x-8 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-2">
-        {spain.value != null && <Figure value={formatValue(spain.value)} label={`de media en España, en ${quarter}`} />}
-        {spain.change != null && <Figure value={formatPercent(spain.change)} label="en un año" />}
-      </dl>
+      <Cifras className="sm:grid-cols-2">
+        {spain.value != null && <Cifra valor={formatValue(spain.value)} texto={`de media en España, en ${quarter}`} />}
+        {spain.change != null && <Cifra valor={formatPercent(spain.change)} texto="en un año" />}
+      </Cifras>
 
       {spain.value != null && peak && (
         <p className="mt-6 max-w-2xl text-[17px] leading-relaxed">
@@ -117,15 +118,6 @@ function Content({ data }: { data: HousingValues }) {
 
 /** A value inside a sentence, without breaking before its unit. */
 const Value = ({ of }: { of: number }) => <span className="whitespace-nowrap">{formatValue(of)}</span>;
-
-function Figure({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="flex flex-col-reverse justify-end">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mb-1 whitespace-nowrap text-5xl font-medium leading-none tabular-nums text-foreground">{value}</dd>
-    </div>
-  );
-}
 
 const valueCell = (value: number | null) => (value == null ? NO_DATA : formatValue(value));
 const percentCell = (percent: number | null) => (percent == null ? NO_DATA : formatPercent(percent));

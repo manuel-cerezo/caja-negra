@@ -1,5 +1,6 @@
+import { ProvincePageLink } from "@/components/ProvincePageLink";
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense } from "react";
-import { Link } from "react-router-dom";
 import { ErrorState, Spinner } from "@/components/ui/States";
 import type { Fuel, FuelAverages } from "@/lib/api/carburantes";
 import { FUEL_KEYS, FUELS, centsText, formatPrice, fuelProvincePath, type FuelProvince } from "@/lib/carburantes";
@@ -19,28 +20,27 @@ function weekText(prices: FuelAverages, fuel: Fuel): string | null {
 /** The price of each fuel, in big figures, against Spain (if given) and a week before. */
 export function FuelFigures({ prices, spain }: { prices: FuelAverages; spain?: FuelAverages }) {
   return (
-    <dl className="grid gap-x-10 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-2">
+    <Cifras className="sm:grid-cols-2">
       {FUEL_KEYS.map((fuel) => {
         const price = prices[fuel];
         const vsSpain = spain && price !== null && spain[fuel] !== null ? centsText(price, spain[fuel]!) : null;
         const week = weekText(prices, fuel);
         return (
-          <div key={fuel}>
-            <dt className="text-xl text-foreground">{FUELS[fuel].label}</dt>
-            <dd className="mt-1">
-              <span className="text-5xl font-medium leading-none tabular-nums text-foreground">
-                {price === null ? "—" : formatPrice(price)}
-              </span>{" "}
-              <span className="text-lg text-muted">€/litro</span>
-              <p className="mt-2 text-[15px] leading-snug text-muted">
+          <Cifra
+            key={fuel}
+            valor={price === null ? "—" : formatPrice(price)}
+            unidad="€/litro"
+            texto={FUELS[fuel].label}
+            nota={
+              <>
                 {vsSpain && <>{capitalize(vsSpain)} la media de España. </>}
                 {week && capitalize(week)}
-              </p>
-            </dd>
-          </div>
+              </>
+            }
+          />
         );
       })}
-    </dl>
+    </Cifras>
   );
 }
 
@@ -52,16 +52,17 @@ export function FuelProvinceList({ provinces, current }: { provinces: FuelProvin
     <ul className="grid grid-cols-1 gap-x-5 border-t border-foreground min-[420px]:grid-cols-2 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4">
       {provinces.map((p) => (
         <li key={p.code}>
-          <Link
+          <ProvincePageLink
             to={fuelProvincePath(p.name)}
             aria-current={p.code === current ? "page" : undefined}
-            className="flex items-baseline justify-between gap-2 border-b border-border py-2 hover:bg-land aria-[current=page]:bg-land"
+            className="flex items-baseline justify-between gap-2 border-b border-border py-2"
+            linkClass="hover:bg-land aria-[current=page]:bg-land"
           >
             <span className="text-lg font-medium leading-tight text-foreground">{p.name}</span>
             <span className="whitespace-nowrap text-sm tabular-nums text-muted">
               {p.prices.g95 === null ? "—" : `${formatPrice(p.prices.g95)} €`}
             </span>
-          </Link>
+          </ProvincePageLink>
         </li>
       ))}
     </ul>

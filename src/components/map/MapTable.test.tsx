@@ -9,7 +9,7 @@ import type { WeeklyRain } from "@/lib/api/pluviometros";
 import type { RiverFlow } from "@/lib/api/rios";
 import type { EarthquakeData } from "@/lib/api/terremotos";
 import { queryKeys } from "@/lib/queries";
-import HomePage from "@/pages/HomePage";
+import MapaPage from "@/pages/MapaPage";
 import { MapTable, type MapTableLayer } from "./MapTable";
 
 function reservoir(name: string, basin: string, water: number, capacity: number, weekChange: number | null): Reservoir {
@@ -280,12 +280,13 @@ describe("MapTable", () => {
   });
 });
 
-describe("HomePage with the table", () => {
+// La página del mapa está aparcada (OD-102), pero su código sigue probado.
+describe("MapaPage with the table", () => {
   function renderHome(path = "/") {
     render(
       <QueryClientProvider client={client()}>
         <MemoryRouter initialEntries={[path]}>
-          <HomePage />
+          <MapaPage />
         </MemoryRouter>
       </QueryClientProvider>,
     );

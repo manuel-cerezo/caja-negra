@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { SortableTable, type Column } from "@/components/map/SortableTable";
@@ -75,24 +76,25 @@ function Summary({ data }: { data: OliveOilPrices }) {
   return (
     <>
       <p className="mb-4 text-muted">Precio medio en España en la semana {weekText(last)}, en euros por kilo:</p>
-      <dl className="grid gap-x-8 gap-y-8 border-t border-foreground pt-4 sm:grid-cols-3">
+      <Cifras>
         {OIL_GRADES.map(({ key, name }) => {
           const figures = oilFigures(data, key);
           return (
-            <div key={key}>
-              <dt className="font-semibold text-foreground">{name}</dt>
-              <dd className="mt-2 whitespace-nowrap text-foreground">
-                <span className="text-5xl font-medium leading-none tabular-nums">{figures.price == null ? NO_DATA : formatKilo(figures.price)}</span>
-                {figures.price != null && <span className="text-lg"> €/kg</span>}
-              </dd>
-              <dd className="mt-2 text-sm text-muted">
-                {figures.yearChange == null ? "Sin dato de hace un año" : sentence(changeText(figures.yearChange, "hace un año"))}
-              </dd>
-              <dd className="mt-2 text-sm text-muted">{ABOUT[key]}</dd>
-            </div>
+            <Cifra
+              key={key}
+              valor={figures.price == null ? NO_DATA : formatKilo(figures.price)}
+              unidad={figures.price == null ? undefined : "€/kg"}
+              texto={name}
+              nota={
+                <>
+                  {figures.yearChange == null ? "Sin dato de hace un año" : sentence(changeText(figures.yearChange, "hace un año"))}
+                  <span className="mt-2 block">{ABOUT[key]}</span>
+                </>
+              }
+            />
           );
         })}
-      </dl>
+      </Cifras>
 
       {price != null && (
         <p className="mt-8 max-w-2xl text-[17px] leading-relaxed">

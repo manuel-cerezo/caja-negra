@@ -169,7 +169,7 @@ function Screen({ number, snapshot }: { number: number; snapshot: ReservoirSnaps
           Más vacíos
         </button>
         <Link to="/embalses" className="bg-tt-cyan py-1">
-          Volver al atlas
+          Volver a la web
         </Link>
       </div>
 

@@ -1,12 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { Cambios } from "./api/caja";
+import { PAGINAS_CAJA } from "./cajaPaginas";
 import { linkPreviews } from "./linkPreviews";
+import { PROVINCE_PAGES } from "./provincePages";
 
 const read = (file: string) => JSON.parse(readFileSync(`public/data/${file}`, "utf8"));
+const cambios: Cambios = read("cambios.json");
 const previews = linkPreviews(read("embalses.json"), read("carburantes.json"), read("hipotecas.json"), read("electricidad.json"), {
   registered: read("paro-registrado.json"),
   rates: read("paro-provincias.json"),
-}, read("trafico.json"), read("vivienda.json"), read("defunciones.json"), read("aceite.json"), read("banda-ancha.json"), read("incendios.json"), read("padron.json"), read("criminalidad.json"));
+}, read("trafico.json"), read("vivienda.json"), read("defunciones.json"), read("aceite.json"), read("banda-ancha.json"), read("incendios.json"), read("padron.json"), read("criminalidad.json"), cambios);
 
 describe("linkPreviews", () => {
   it("has at most one preview per page", () => {
@@ -18,17 +22,26 @@ describe("linkPreviews", () => {
     for (const { image } of previews) expect(existsSync(`public/og/${image}`), image).toBe(true);
   });
 
-  it("covers reservoirs, basins, provinces, the islands and the teletext", () => {
+  it("covers reservoirs, basins, the islands and the teletext", () => {
     const paths = previews.map((p) => p.path);
     expect(paths).toEqual(
-      expect.arrayContaining(["embalses", "embalses/alcantara", "embalses/cuenca/tajo", "embalses/provincia/cadiz", "embalses/cuenca/gran-canaria", "embalses/cuenca/ceuta", "embalses/teletexto/888"]),
+      expect.arrayContaining(["embalses", "embalses/alcantara", "embalses/cuenca/tajo", "embalses/cuenca/gran-canaria", "embalses/cuenca/ceuta", "embalses/teletexto/888"]),
     );
   });
 
-  it("covers the fuel prices of Spain and of every province", () => {
+  it("covers the fuel prices, the unemployment and the people of Spain, and of every province unless they are parked", () => {
     const paths = previews.map((p) => p.path);
-    expect(paths).toEqual(expect.arrayContaining(["carburantes", "carburantes/cadiz", "carburantes/santa-cruz-de-tenerife", "carburantes/ceuta"]));
-    expect(paths.filter((p) => p.startsWith("carburantes/"))).toHaveLength(52);
+    expect(paths).toEqual(expect.arrayContaining(["carburantes", "paro", "padron"]));
+    for (const section of ["carburantes/", "paro/", "padron/"]) {
+      expect(paths.filter((p) => p.startsWith(section)), section).toHaveLength(PROVINCE_PAGES ? 52 : 0);
+    }
+    expect(paths.some((p) => p.startsWith("embalses/provincia/"))).toBe(PROVINCE_PAGES);
+  });
+
+  it("covers the changes of each night and the pages that are new with them", () => {
+    const paths = previews.map((p) => p.path);
+    expect(paths).toEqual(expect.arrayContaining(["datos", "cambios", "como-se-hace", "lluvia", "temperatura", "rios", "aviones", "terremotos", ...PAGINAS_CAJA]));
+    for (const c of cambios.correcciones) expect(paths).toContain(`cambios/${c.noche}/${c.id}`);
   });
 
   it("covers the Euríbor, with its last value in the title", () => {
@@ -39,12 +52,6 @@ describe("linkPreviews", () => {
     const electricity = previews.find((p) => p.path === "electricidad");
     expect(electricity?.title).toMatch(/^Electricidad en España: \d+ % renovable/);
     expect(electricity?.image).toBe("electricidad.png");
-  });
-
-  it("covers the unemployment of Spain and of every province", () => {
-    const paths = previews.map((p) => p.path);
-    expect(paths).toEqual(expect.arrayContaining(["paro", "paro/cadiz", "paro/a-coruna", "paro/melilla"]));
-    expect(paths.filter((p) => p.startsWith("paro/"))).toHaveLength(52);
   });
 
   it("covers the dead on the roads", () => {
@@ -89,11 +96,8 @@ describe("linkPreviews", () => {
     expect(fires?.image).toBe("incendios.png");
   });
 
-  it("covers the people of the municipalities, in a page per province", () => {
-    const paths = previews.map((p) => p.path);
-    expect(paths).toEqual(expect.arrayContaining(["padron", "padron/cadiz", "padron/a-coruna", "padron/melilla"]));
-    expect(paths.filter((p) => p.startsWith("padron/"))).toHaveLength(52);
-    expect(previews.find((p) => p.path === "padron/cadiz")?.image).toBe("padron.png");
+  it("covers the people of the municipalities", () => {
+    expect(previews.find((p) => p.path === "padron")?.image).toBe("padron.png");
   });
 
   it("covers the offences known to the police, without ranking the provinces", () => {

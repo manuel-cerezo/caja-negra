@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { PROVINCES } from "@/constants/provinces";
 import { FooterCell, type Column } from "@/components/map/SortableTable";
 import type { Affiliates, RegisteredUnemployment, UnemploymentMap } from "@/lib/api/paro";
@@ -54,9 +54,9 @@ export function paroColumns(month: string | null, affiliatesMonth?: string | nul
       label: "Provincia",
       value: (p) => p.name,
       render: (p) => (
-        <Link to={paroProvincePath(p.name)} className="sv-link">
+        <ProvincePageLink to={paroProvincePath(p.name)} linkClass="sv-link">
           {p.name}
-        </Link>
+        </ProvincePageLink>
       ),
     },
     {

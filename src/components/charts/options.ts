@@ -283,9 +283,6 @@ export function timeSeriesOption(
       top: legend ? 40 : 16,
       bottom: showZoom ? 48 : 8,
       containLabel: true,
-      show: true,
-      backgroundColor: t.land,
-      borderColor: t.frame,
     },
     legend:
       legend
@@ -319,6 +316,11 @@ export function timeSeriesOption(
             borderColor: t.split,
             fillerColor: t.zoomWindow,
             handleStyle: { color: t.accent },
+            // ECharts draws them in its own blue.
+            dataBackground: { lineStyle: { color: t.other }, areaStyle: { color: t.split } },
+            selectedDataBackground: { lineStyle: { color: t.other }, areaStyle: { color: t.split } },
+            moveHandleStyle: { color: t.other },
+            emphasis: { handleStyle: { borderColor: t.accent }, moveHandleStyle: { color: t.accent } },
             textStyle: { color: t.text, fontFamily: FONT },
           },
         ]
@@ -330,6 +332,9 @@ export function timeSeriesOption(
       axisLabel: {
         color: t.text,
         fontFamily: FONT,
+        // The first one starts with the chart and the last one ends with it, instead of being cut.
+        alignMinLabel: "left",
+        alignMaxLabel: "right",
         ...(labelWhen ? { interval: labelWhen } : {}),
         ...(axisLabel ? { formatter: axisLabel, hideOverlap: true } : {}),
       },
@@ -352,7 +357,10 @@ export function timeSeriesOption(
       name: s.name,
       type: "line",
       smooth,
-      showSymbol: false,
+      // A value between two gaps has no line to be in: it goes as a dot.
+      ...(gaps && s.values.some((_, i) => alone(s.values, i))
+        ? { showSymbol: true, symbol: "circle", symbolSize: (_: unknown, p: { dataIndex: number }) => (alone(s.values, p.dataIndex) ? 6 : 0) }
+        : { showSymbol: false }),
       connectNulls: !gaps,
       data: s.values,
       lineStyle: { color: s.color, width: 2, type: s.dash ?? "solid" },
@@ -363,6 +371,9 @@ export function timeSeriesOption(
     })),
   };
 }
+
+/** Whether a value has none before nor after it. */
+export const alone = (values: (number | null)[], i: number) => values[i] != null && values[i - 1] == null && values[i + 1] == null;
 
 /** Area line chart for time series (e.g. datasets per year). */
 export function areaLineOption(

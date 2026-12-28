@@ -12,7 +12,9 @@
 @import "@manuel-cerezo/savia/components/select.css" layer(components);
 @import "@manuel-cerezo/savia/components/search.css" layer(components);
 @import "@manuel-cerezo/savia/components/results.css" layer(components);
+@import "@manuel-cerezo/savia/components/sec.css" layer(components);
 @import "@manuel-cerezo/savia/components/stat.css" layer(components);
+@import "@manuel-cerezo/savia/components/footer.css" layer(components);
 @import "@manuel-cerezo/savia/components/badge.css" layer(components);
 @import "@manuel-cerezo/savia/components/chip.css" layer(components);
 @import "@manuel-cerezo/savia/components/segmented.css" layer(components);
@@ -35,6 +37,8 @@
 @import "@manuel-cerezo/savia/components/inline-code.css" layer(components);
 /* VT323, the type of the teletext, served from this site (npm run fuentes). */
 @import "./fonts.css";
+/* La caja negra: portada, lista, cambios y fichas (OD-102). */
+@import "./caja.css";
 
 /* The theme is data-theme="light|dark" on <html>, set before the first paint by
    themeScript of Savia (see vite.config.ts). */
@@ -95,7 +99,7 @@
   --water-area: #7db6d6;
 
   /* The stretch chosen in the zoom of a time series (dataZoom of ECharts). */
-  --zoom-window: color-mix(in srgb, var(--water) 15%, transparent);
+  --zoom-window: color-mix(in srgb, var(--sv-foreground) 9%, transparent);
 
   /* Magnitude of earthquakes, from light to strong. */
   --quake-1: #f0c45a;
@@ -217,18 +221,6 @@ html {
 .location-link:hover .location-name,
 .location-link:focus-visible .location-name {
   visibility: visible;
-}
-
-/* The prerendered home page with ?capa=: its default layer stays hidden, and its
-   button unpressed, until a script swaps in the right one (see PrerenderedLayers
-   in HomePage). */
-#root[data-prerendered][data-capa] [data-capa-panel="agua"] {
-  visibility: hidden;
-}
-#root[data-prerendered][data-capa] [data-layer="agua"] {
-  border-color: var(--sv-border-strong);
-  background: var(--sv-background);
-  color: var(--sv-foreground);
 }
 
 /* A tube television switching on. */

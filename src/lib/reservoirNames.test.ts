@@ -36,7 +36,7 @@ describe("aliases", () => {
   it("are in public/_redirects with a 301, and only they", () => {
     const lines = readFileSync("public/_redirects", "utf8")
       .split(/\r?\n/)
-      .filter((line) => line.startsWith("/embalses/"));
+      .filter((line) => line.startsWith("/embalses/") && line.endsWith("  301"));
     expect(lines).toEqual(aliasRedirects());
     expect(lines).toContain("/embalses/las-cogotas  /embalses/castro-de-las-cogotas  301");
   });

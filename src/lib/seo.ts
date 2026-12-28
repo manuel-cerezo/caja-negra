@@ -3,6 +3,10 @@ import { EURO_INDICATORS } from "@/constants/euroIndicators";
 import { EURIBOR, MORTGAGE_INDICATORS } from "@/constants/ineIndicators";
 import { INE_INDICATORS } from "@/constants/ineIndicators";
 import type { AirportPassengers } from "./api/aeropuertos";
+import type { Cambios } from "./api/caja";
+import { CAMBIOS_PATH, fuente, fuentes } from "./caja";
+import { TEXTOS } from "./cajaPaginas";
+import { CAMBIOS } from "./cajaSeo";
 import type { FuelPrices } from "./api/carburantes";
 import type { Electricity } from "./api/electricidad";
 import type { ReservoirSnapshot } from "./api/embalses";
@@ -206,14 +210,14 @@ const reservoirDataset = (r: ReservoirSnapshot["reservoirs"][number], { date }: 
   };
 };
 
-/** The passengers of the airports, a layer of the map of the home page. */
+/** The passengers of the airports, in their page. */
 const airportsDataset = ({ month, updated, source }: AirportPassengers) => ({
   "@context": "https://schema.org",
   "@type": "Dataset",
   name: "Pasajeros de los aeropuertos de España",
   description:
-    "Pasajeros de cada aeropuerto español en el último mes con datos de todos, y su variación frente al mismo mes del año anterior. Salen de Eurostat (avia_paoa) y se dibujan sobre el mapa.",
-  url: `${SITE_URL}/?capa=aeropuertos`,
+    "Pasajeros de cada aeropuerto español en el último mes con datos de todos, y su variación frente al mismo mes del año anterior. Salen de Eurostat (avia_paoa).",
+  url: `${SITE_URL}/aviones`,
   keywords: ["aeropuertos", "pasajeros", "tráfico aéreo", "España"],
   inLanguage: "es",
   isAccessibleForFree: true,
@@ -226,14 +230,14 @@ const airportsDataset = ({ month, updated, source }: AirportPassengers) => ({
   distribution: download("aeropuertos.json"),
 });
 
-/** Terremotos recientes del IGN, una capa del mapa de la portada. */
+/** Terremotos recientes del IGN, en su página. */
 const earthquakesDataset = ({ updated, source }: EarthquakeData) => ({
   "@context": "https://schema.org",
   "@type": "Dataset",
   name: "Terremotos recientes en España y su entorno",
   description:
-    "Terremotos de los últimos 3, 10 y 30 días en España y su entorno, con magnitud, profundidad, lugar y hora UTC. Los publica el Instituto Geográfico Nacional y se consultan en directo en el mapa.",
-  url: `${SITE_URL}/?capa=terremotos`,
+    "Terremotos de los últimos 3, 10 y 30 días en España y su entorno, con magnitud, profundidad, lugar y hora UTC. Los publica el Instituto Geográfico Nacional y se consultan en directo.",
+  url: `${SITE_URL}/terremotos`,
   keywords: ["terremotos", "sismos", "IGN", "magnitud", "España"],
   inLanguage: "es",
   isAccessibleForFree: true,
@@ -245,6 +249,43 @@ const earthquakesDataset = ({ updated, source }: EarthquakeData) => ({
   isBasedOn: source.url,
   distribution: download("terremotos.json"),
 });
+
+/** The figures already published that changed later (OD-102). */
+const changesDataset = ({ desde, noches }: Cambios) => ({
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: CAMBIOS.titulo,
+  description: CAMBIOS.descripcion,
+  url: `${SITE_URL}${CAMBIOS_PATH}`,
+  keywords: ["datos abiertos", "revisiones", "correcciones", "estadística oficial", "España"],
+  inLanguage: "es",
+  isAccessibleForFree: true,
+  dateModified: noches[0].noche,
+  temporalCoverage: `${desde}/${noches[0].noche}`,
+  spatialCoverage: { "@type": "Place", name: "España" },
+  creator: { "@type": "Organization", name: "OpenData", url: `${SITE_URL}/` },
+  distribution: download("cambios.json"),
+});
+
+/** The pages made from what is recorded every night, each with the sources it comes from. */
+const recordedDataset = (slug: string) => {
+  const origins = fuentes.filter((f) => f.ruta === `/${slug}`);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    name: TEXTOS[slug].h1,
+    description: TEXTOS[slug].descripcion,
+    url: `${SITE_URL}/${slug}`,
+    inLanguage: "es",
+    isAccessibleForFree: true,
+    spatialCoverage: { "@type": "Place", name: slug.endsWith("-cataluna") ? "Cataluña" : "España" },
+    creator: [...new Set(origins.map((f) => f.quien))].map((name) => ({ "@type": "Organization", name })),
+    creditText: TEXTOS[slug].origen,
+    license: [...new Set(origins.map((f) => f.condiciones))],
+    isBasedOn: origins.map((f) => f.enlace),
+    distribution: download(`caja/${slug}.json`),
+  };
+};
 
 /** The series of the INE in /indicadores. */
 const indicatorsDataset = (series: IneSeries) => ({
@@ -683,6 +724,7 @@ export interface PageData extends IslandData {
   burnedArea?: BurnedArea;
   padron?: Padron;
   knownCrime?: KnownCrime;
+  cambios?: Cambios;
 }
 
 /** What the page is about, for search engines (JSON-LD). */
@@ -697,10 +739,15 @@ export function structuredData(path: string, snapshot: ReservoirSnapshot, data: 
         url: `${SITE_URL}/`,
         inLanguage: "es",
       },
-      ...(data.airports ? [airportsDataset(data.airports)] : []),
-      ...(data.earthquakes ? [earthquakesDataset(data.earthquakes)] : []),
     ];
   }
+  if (path === "aviones") return data.airports ? [airportsDataset(data.airports)] : [];
+  if (path === "terremotos") return data.earthquakes ? [earthquakesDataset(data.earthquakes)] : [];
+  if (path === CAMBIOS_PATH.slice(1)) return data.cambios ? [changesDataset(data.cambios)] : [];
+  if (path.startsWith(`${CAMBIOS_PATH.slice(1)}/`)) {
+    return [breadcrumb([{ name: CAMBIOS.titulo, path: CAMBIOS_PATH.slice(1) }, { name: fuente(path.split("/")[2])?.nombre ?? "Cambio", path }])];
+  }
+  if (path in TEXTOS) return [recordedDataset(path)];
   if (path === "embalses") return [dataset(snapshot, data.archiveStart)];
   if (path === "indicadores") return data.ine ? [indicatorsDataset(data.ine)] : [];
   if (path === "europa") return [europeDataset()];

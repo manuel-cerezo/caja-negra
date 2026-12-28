@@ -1,3 +1,4 @@
+import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ChangeStats, Evolution, Sexes, Stat } from "@/components/padron/PadronParts";
@@ -40,9 +41,9 @@ export function MunicipalitySheet({ code, data, focus }: Props) {
         {name}
       </h2>
       <p className="mt-1 text-muted">
-        <Link to={padronProvincePath(province.name)} className="sv-link">
+        <ProvincePageLink to={padronProvincePath(province.name)} linkClass="sv-link">
           {province.name}
-        </Link>
+        </ProvincePageLink>
       </p>
 
       {!exists && (

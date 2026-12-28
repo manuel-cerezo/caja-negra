@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { donutOption, type ChartTheme } from "./options";
+import { donutOption, timeSeriesOption, type ChartTheme } from "./options";
 
 const theme = {
   series: { 1: "s1", 2: "s2", 3: "s3", 4: "s4", 5: "s5", 6: "s6", 7: "s7", 8: "s8" },
@@ -21,5 +21,18 @@ describe("donutOption", () => {
   it("merges the slices below 1 % and shows no «Otros» without them", () => {
     expect(slices([600, 397, 3]).map((d) => d.name)).toEqual(["Sector 0", "Sector 1", "Otros"]);
     expect(slices([60, 40]).map((d) => d.name)).toEqual(["Sector 0", "Sector 1"]);
+  });
+});
+
+describe("timeSeriesOption", () => {
+  const symbols = (values: (number | null)[]) => {
+    const option = timeSeriesOption(values.map(String), [{ name: "a", color: "c", values }], theme, { gaps: true });
+    const [{ showSymbol, symbolSize }] = option.series as { showSymbol: boolean; symbolSize?: (v: unknown, p: { dataIndex: number }) => number }[];
+    return showSymbol ? values.map((v, dataIndex) => symbolSize!(v, { dataIndex })) : null;
+  };
+
+  it("draws as a dot the value left alone after a gap, which has no line", () => {
+    expect(symbols([1, 2, null, 3])).toEqual([0, 0, 0, 6]);
+    expect(symbols([1, 2, null, 3, 4])).toBeNull();
   });
 });

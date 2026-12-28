@@ -21,7 +21,7 @@ export default function PadronChart({ years, population, label }: Props) {
     const axis = Array.from({ length: years.at(-1)! - years[0] + 1 }, (_, i) => years[0] + i);
     return timeSeriesOption(
       axis.map(String),
-      [{ name: "Habitantes", color: t.series[1], values: axis.map((year) => value.get(year) ?? null) }],
+      [{ name: "Habitantes", color: t.accent, values: axis.map((year) => value.get(year) ?? null) }],
       t,
       { decimals: 0, area: true, zoom: false, smooth: false, fromZero: true, labelWhen: (i) => axis[i] % 5 === 0 },
     );

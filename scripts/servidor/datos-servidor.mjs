@@ -33,7 +33,8 @@ const BOLETIN = datos("embalses.json", "embalses-historico.json", "embalses.csv"
  * - `clave`: la variable secreta que necesita, y solo se le da a ella. `claveRechazada`: por qué
  *   motivo de fallo (`motivo`) se sabe que la fuente no la acepta, y qué se avisa entonces (`aviso`);
  * - `enGitHub`: por qué sigue publicándola GitHub. Aquí no se ejecuta, y su acción conserva el
- *   `schedule`. Las demás no lo tienen: un test comprueba que nunca publican los dos, ni ninguno.
+ *   `schedule`. Las demás no lo tienen: un test comprueba que nunca publican los dos, ni ninguno;
+ * - `soloServidor`: por qué no tiene acción en GitHub, ni para lanzarla a mano.
  */
 export const TAREAS = [
   {
@@ -265,6 +266,18 @@ export const TAREAS = [
     ],
     ficheros: datos("escasez.json"),
     mensaje: (lee) => `data: escasez de agua a ${lee("escasez").date}`,
+  },
+  {
+    nombre: "caja-negra",
+    // Se graba a las 4:10 (y a las 8:10 lo que falló) y se compara a las 8:40. La segunda, por si el
+    // comparador se retrasa.
+    cuando: { horas: ["09:20", "11:20"] },
+    minutos: 5,
+    // No pide nada a nadie: lee lo grabado cada noche en este servidor (~/.local/share/caja-negra).
+    soloServidor: "lo grabado cada noche solo está en el servidor",
+    pasos: [{ script: "actualizar-cambios.mjs" }, { script: "actualizar-caja.mjs", opcional: "las páginas de la caja negra" }],
+    ficheros: datos("cambios.json", "cambios", "caja", "terremotos.json"),
+    mensaje: (lee) => `data(cambios): la noche del ${lee("cambios").noches[0].noche} (OD-102)`,
   },
 ];
 

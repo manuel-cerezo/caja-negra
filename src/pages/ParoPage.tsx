@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { PROVINCE_PAGES } from "@/lib/provincePages";
+import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { SortableTable } from "@/components/map/SortableTable";
 import { AffiliatesEvolution, HowItsCounted, ParoEvolution, ParoFigures, ParoSource } from "@/components/paro/ParoParts";
 import { ParoFooter, paroColumns, paroRows } from "@/components/paro/paroColumns";
@@ -41,11 +42,7 @@ function Unemployment({ data, rates, affiliates }: { data: RegisteredUnemploymen
       <ParoFigures figures={spain} rate={rates.spain} rates={rates} affiliates={spainAffiliates} />
 
       <p className="mt-6 max-w-2xl text-[17px] leading-relaxed">
-        En un año, donde más ha bajado es en <ProvinceLink p={falls} /> y donde más ha subido, en <ProvinceLink p={rises} />.{" "}
-        <Link to="/?capa=paro" className="sv-link font-semibold text-accent">
-          Míralo en el mapa
-        </Link>
-        .
+        En un año, donde más ha bajado es en <ProvinceLink p={falls} /> y donde más ha subido, en <ProvinceLink p={rises} />.
       </p>
 
       <section className="mt-12" id="provincias">
@@ -57,8 +54,8 @@ function Unemployment({ data, rates, affiliates }: { data: RegisteredUnemploymen
                 Paro registrado de {monthAndYear(last)}, con su cambio frente al mes anterior y al mismo mes del año
                 anterior, y tasa de paro de la EPA. «Frente a la media» son los puntos por encima o por debajo de la de
                 España.
-                {affiliates && <> Afiliados a la Seguridad Social: media de {monthAndYear(affiliates.months.at(-1)!)}.</>} Pulsa
-                en una provincia para ver cómo ha cambiado su paro mes a mes.
+                {affiliates && <> Afiliados a la Seguridad Social: media de {monthAndYear(affiliates.months.at(-1)!)}.</>}
+                {PROVINCE_PAGES && " Pulsa en una provincia para ver cómo ha cambiado su paro mes a mes."}
               </span>
             }
             columns={paroColumns(last, affiliates ? (affiliates.months.at(-1) ?? null) : undefined)}
@@ -84,9 +81,9 @@ function Unemployment({ data, rates, affiliates }: { data: RegisteredUnemploymen
 function ProvinceLink({ p }: { p: UnemploymentProvince }) {
   return (
     <>
-      <Link to={paroProvincePath(p.name)} className="sv-link font-semibold">
+      <ProvincePageLink to={paroProvincePath(p.name)} className="font-semibold" linkClass="sv-link">
         {p.name}
-      </Link>{" "}
+      </ProvincePageLink>{" "}
       ({formatChange(p.figures.yearPercent)})
     </>
   );

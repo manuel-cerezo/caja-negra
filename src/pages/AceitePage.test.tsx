@@ -34,7 +34,7 @@ describe("the page of the price of olive oil", () => {
   it("has in its HTML the last price of each grade, with its week, its tables and its source", () => {
     expect(markup).toMatch(/<h1[^>]*>Precio del aceite de oliva en origen<\/h1>/);
     expect(markup).toContain(weekText(data.weeks.at(-1)!));
-    for (const { key } of OIL_GRADES) expect(markup).toContain(`>${formatKilo(data.spain[key].at(-1)!)}</span>`);
+    for (const { key } of OIL_GRADES) expect(markup).toContain(`>${formatKilo(data.spain[key].at(-1)!)}<span class="sv-stat__unit"> €/kg</span>`);
     // 52 weeks, 8 markets and two headers.
     expect(markup.match(/<tr>/g)!.length).toBeGreaterThanOrEqual(60);
     expect(markup).toContain("Fuente: Comisión Europea");

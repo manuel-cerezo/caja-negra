@@ -2,7 +2,7 @@
 // capturas del build local servido con `vite preview` (hay que compilarlo antes),
 // nunca de la web publicada, recortadas a 1200 × 630.
 // Necesita Chrome, o el Chromium de Playwright con MINIATURAS_CANAL=chromium. Uso: npm run miniaturas, o npm run miniaturas -- vivienda para hacer solo esa.
-// Antes de guardar nada comprueba cada captura (`check` y `minBytes`). Si alguna
+// Antes de guardar nada comprueba cada captura (`CHECKS` y `MIN_BYTES`). Si alguna
 // falla, no escribe ninguna y termina con error: el flujo de los embalses se queda
 // con las de antes en vez de publicar una imagen rota.
 import { readFile, writeFile } from "node:fs/promises";
@@ -17,60 +17,6 @@ const { date } = JSON.parse(await readFile("public/data/embalses.json", "utf8"))
 const { year: burnedYear } = JSON.parse(await readFile("public/data/incendios.json", "utf8"));
 const day = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" }).format(new Date(date));
 const bulletin = `Boletín del ${day}`;
-
-/** El mapa de la portada: solo el mapa y su leyenda, con la dirección arriba. */
-function trimMap({ address, title, text, footer }) {
-  // Con selectores precisos: el propio mapa también es un role=group (OD-76).
-  const find = (selector) => {
-    const el = document.querySelector(selector);
-    if (!el) throw new Error(`No está ${selector}`);
-    return el;
-  };
-  find("footer").remove();
-  // Los botones de las capas y el de la tabla.
-  find('[aria-label="Capa del mapa"]').parentElement.remove();
-  find('[aria-label="Zoom del mapa"]').remove();
-  find("header nav").remove();
-  find("header button").parentElement.remove();
-  const url = document.createElement("span");
-  url.textContent = address;
-  url.style.cssText = "margin-left:auto;font-size:20px;font-weight:500";
-  find("header > div").append(url);
-
-  const legend = find("main [aria-live]");
-  legend.style.cssText = "width:300px;min-height:0;max-height:none;overflow:visible;padding:22px;font-size:21px;line-height:1.3";
-  const heading = legend.querySelector("h1");
-  heading.style.fontSize = "42px";
-  if (title) heading.textContent = title;
-  const total = legend.querySelector("p");
-  // Las comparaciones con otras fechas no caben.
-  total.textContent = text ?? total.textContent.replace(/ Son .*/, "");
-  if (footer) {
-    const p = document.createElement("p");
-    p.textContent = footer;
-    p.style.cssText = "margin-top:10px;font-size:17px;opacity:.75";
-    total.after(p);
-  }
-  // En una imagen no se pulsa ni se arrastra.
-  [...legend.querySelectorAll("p")].find((p) => p.textContent.startsWith("Pulsa"))?.remove();
-}
-
-/** Que se vea el mapa entero con sus embalses, la leyenda completa y nada más encima. */
-function checkMap() {
-  const problems = [];
-  const map = document.querySelector('main svg[aria-label^="Mapa"]');
-  const box = map?.getBoundingClientRect();
-  if (!map) problems.push("no está el mapa");
-  else if (box.width < innerWidth * 0.8 || box.height < innerHeight * 0.8) problems.push("el mapa no ocupa la imagen");
-  else if (map.querySelectorAll("circle").length < 100) problems.push("el mapa no tiene los embalses");
-  const legend = document.querySelector("main [aria-live]");
-  if (!legend?.querySelector("h1")) problems.push("no está la leyenda");
-  else if (legend.scrollHeight > legend.clientHeight + 1 || legend.getBoundingClientRect().bottom > innerHeight)
-    problems.push("la leyenda no cabe");
-  if (document.querySelector('[aria-label="Capa del mapa"], [aria-label="Zoom del mapa"]'))
-    problems.push("se ven los botones del mapa");
-  return problems;
-}
 
 /** Que lo que se recorta de la página esté en la tarjeta y se vea. */
 function checkCard() {
@@ -191,15 +137,24 @@ function drawWeather() {
 }
 
 const THUMBNAILS = [
-  // Bien hechas pesan unos 180 KB; sin el mapa, unos 45 KB.
-  { file: "mapa", path: "/", steps: [trimMap], minBytes: 100_000, footer: bulletin },
+  {
+    // La cifra que se ve es la última que ha cambiado: se rehace con cada boletín de embalses.
+    file: "portada",
+    path: "/",
+    steps: [makeCard],
+    title: "Lo que decía y lo que dice",
+    text: "Los datos públicos de España y lo que cambia en ellos cada noche.",
+    selector: ".noche .bajo",
+  },
   {
     file: "embalses",
-    path: "/",
-    steps: [trimMap],
-    minBytes: 100_000,
+    path: "/embalses",
+    steps: [makeCard],
     title: "¿Cuánta agua queda?",
     text: "En cada embalse y en cada cuenca de España, semana a semana.",
+    caption: "Porcentaje de agua, semana a semana",
+    selector: '[aria-label^="Porcentaje de agua embalsada en España"]',
+    height: 290,
   },
   { file: "teletexto", path: "/embalses/teletexto", steps: [trimFront, trimTeletext], footer: bulletin },
   { file: "teletexto-llenos", path: "/embalses/teletexto/221", steps: [trimRanking, trimTeletext], footer: bulletin },
@@ -379,7 +334,6 @@ const THUMBNAILS = [
 
 /** Cómo se comprueba cada tipo de miniatura, según el paso que la arma. */
 const CHECKS = new Map([
-  [trimMap, checkMap],
   [trimTeletext, checkTeletext],
   [makeCard, checkCard],
 ]);
@@ -400,7 +354,7 @@ try {
   // El servidor de los datos no tiene Chrome: usa el Chromium de Playwright, con
   // MINIATURAS_CANAL=chromium (OD-98).
   browser = await chromium.launch({ channel: process.env.MINIATURAS_CANAL || "chrome" });
-  for (const { file, path, steps, minBytes = MIN_BYTES, ...options } of chosen) {
+  for (const { file, path, steps, ...options } of chosen) {
     // Las tarjetas se hacen en pequeño y se amplían, para que se lean en un móvil.
     const scale = steps.includes(makeCard) ? 1.5 : 1;
     const page = await browser.newPage({
@@ -432,7 +386,7 @@ try {
         if (check) problems.push(...(await page.evaluate(check, options)));
       }
       const image = await page.screenshot();
-      if (image.length < minBytes) problems.push(`pesa ${Math.round(image.length / 1000)} KB, se esperaban al menos ${minBytes / 1000}`);
+      if (image.length < MIN_BYTES) problems.push(`pesa ${Math.round(image.length / 1000)} KB, se esperaban al menos ${MIN_BYTES / 1000}`);
       if (problems.length) failures.push(`${file}: ${problems.join("; ")}`);
       else images.push([`${OUT}/${file}.png`, image]);
     } catch (error) {

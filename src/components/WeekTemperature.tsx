@@ -10,7 +10,7 @@ import {
   placesOfBasin,
   placeSentence,
   shortComparison,
-  TEMPERATURE_MAP_PATH,
+  TEMPERATURE_PATH,
   temperatureColor,
   temperatureWeek,
 } from "@/lib/temperature";
@@ -65,8 +65,8 @@ export function WeekTemperature({ basin }: { basin: string }) {
       )}
       <p className="mt-3 max-w-2xl text-xs leading-relaxed text-muted">
         {temperatureSource(data)}{" "}
-        <Link to={TEMPERATURE_MAP_PATH} className="sv-link">
-          Ver el mapa de toda España
+        <Link to={TEMPERATURE_PATH} className="sv-link">
+          Ver la de toda España
         </Link>
         .
       </p>
@@ -82,9 +82,9 @@ export function ProvinceTemperature({ province }: { province: string }) {
   return (
     <p className="mt-6 max-w-2xl">
       <Dot place={place} />
-      {placeSentence(data, place)} {compareTemperature(place)} Con datos de AEMET, en su{" "}
-      <Link to={TEMPERATURE_MAP_PATH} className={LINK}>
-        mapa de la temperatura
+      {placeSentence(data, place)} {compareTemperature(place)} Con datos de AEMET, en{" "}
+      <Link to={TEMPERATURE_PATH} className={LINK}>
+        la temperatura de la semana
       </Link>
       .
     </p>

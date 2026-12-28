@@ -14,7 +14,7 @@ export default function CrimeChart({ data, place, label }: { data: KnownCrime; p
     const series = crimeSeries(data, place);
     return timeSeriesOption(
       series.map(({ year }) => String(year)),
-      [{ name: place.name, color: t.series[1], values: series.map(({ rate }) => rate) }],
+      [{ name: place.name, color: t.accent, values: series.map(({ rate }) => rate) }],
       t,
       { unit: "por 1.000 habitantes", decimals: 1, zoom: false, smooth: false, fromZero: true, area: true, labelWhen: (i) => series[i].year % 2 === 0 },
     );

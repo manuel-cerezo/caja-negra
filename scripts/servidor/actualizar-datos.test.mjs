@@ -11,9 +11,9 @@ import { TAREAS } from "./datos-servidor.mjs";
 const SCRIPT = join(import.meta.dirname, "actualizar-datos.mjs");
 const TOKEN = "token-de-mentira";
 const CLAVE = "clave-de-mentira";
-// Un lunes 28: tocan estos ocho, y ni los embalses ni nada semanal.
+// Un lunes 28: tocan estos nueve, y ni los embalses ni nada semanal.
 const LUNES = "2026-12-28T11:20";
-const DEL_LUNES = ["indicadores", "ceuta-melilla", "cipaj", "trafico", "paro-registrado", "afiliados", "temperatura", "banda-ancha"];
+const DEL_LUNES = ["indicadores", "ceuta-melilla", "cipaj", "trafico", "paro-registrado", "afiliados", "temperatura", "banda-ancha", "cambios", "caja"];
 const MARTES = "2026-12-29T13:40";
 const fichero = (nombre) => `public/data/${nombre}.json`;
 
@@ -138,11 +138,13 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     };
 
     const semilla = join(base, "semilla");
-    for (const carpeta of ["public/data/padron", "public/og", "scripts", ".githooks"]) mkdirSync(join(semilla, carpeta), { recursive: true });
+    for (const carpeta of ["public/data/padron", "public/data/caja", "public/data/cambios", "public/og", "scripts", ".githooks"]) mkdirSync(join(semilla, carpeta), { recursive: true });
     const escribe = (nombre, texto) => writeFileSync(join(semilla, nombre), texto);
-    const dato = { n: 0, date: "2026-12-22", until: "2026-12-16", updated: "2026-12-27T16:22", months: ["2026-11"] };
+    const dato = { n: 0, date: "2026-12-22", until: "2026-12-16", updated: "2026-12-27T16:22", months: ["2026-11"], noches: [{ noche: "2026-12-28" }] };
     for (const f of TAREAS.flatMap((t) => t.ficheros)) if (/\.(json|csv)$/.test(f)) escribe(f, `${JSON.stringify(dato)}\n`);
     escribe("public/data/padron/28.json", "{}\n");
+    escribe("public/data/caja/comida.json", "{}\n");
+    escribe("public/data/cambios/2026-12-27.json", "{}\n");
     escribe("public/og/mapa.png", "vieja\n");
     for (const script of SCRIPTS) escribe(`scripts/${script}`, DESCARGA);
     escribe("package.json", "{}\n");

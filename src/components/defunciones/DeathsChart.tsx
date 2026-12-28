@@ -37,7 +37,7 @@ export default function DeathsChart({ weeks, label }: { weeks: DeathWeek[]; labe
     const firstUnsettled = weeks.findIndex((w) => !w.settled);
     const line = { type: "line", showSymbol: false, connectNulls: false, smooth: false };
     return {
-      grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true, show: true, backgroundColor: t.land, borderColor: t.frame },
+      grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
       tooltip: {
         trigger: "axis",
         ...baseTooltip(t),
@@ -98,8 +98,8 @@ export default function DeathsChart({ weeks, label }: { weeks: DeathWeek[]; labe
           ...line,
           name: DEATHS,
           data: weeks.map((w) => (w.settled ? w.deaths : null)),
-          lineStyle: { color: t.series[1], width: 2.5 },
-          itemStyle: { color: t.series[1] },
+          lineStyle: { color: t.accent, width: 2.5 },
+          itemStyle: { color: t.accent },
         },
         {
           ...line,
@@ -113,8 +113,8 @@ export default function DeathsChart({ weeks, label }: { weeks: DeathWeek[]; labe
           data: weeks.map((w, i) =>
             firstUnsettled >= 0 && i === firstUnsettled - 1 ? { value: w.deaths, symbol: "none" } : w.settled ? null : w.deaths,
           ),
-          lineStyle: { color: t.series[1], width: 2, type: "dotted" },
-          itemStyle: { color: t.series[1] },
+          lineStyle: { color: t.accent, width: 2, type: "dotted" },
+          itemStyle: { color: t.accent },
         },
       ],
     };

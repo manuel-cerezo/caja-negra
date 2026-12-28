@@ -44,6 +44,8 @@
     "incendios": "node scripts/actualizar-incendios.mjs",
     "padron": "node scripts/actualizar-padron.mjs",
     "criminalidad": "node scripts/actualizar-criminalidad.mjs",
+    "caja": "node scripts/actualizar-caja.mjs",
+    "cambios": "node scripts/actualizar-cambios.mjs",
     "mapa": "node scripts/generar-mapa.mjs",
     "mapa-teletexto": "node scripts/generar-mapa-teletexto.mjs",
     "miniaturas": "node scripts/generar-miniaturas.mjs",

@@ -1,0 +1,59 @@
+// Rehace public/data/caja/*.json con lo último que ha grabado la caja negra (OD-102): los datos de las
+// diez páginas que no tienen otro fichero, unas cifras sueltas para la lista y public/data/terremotos.json,
+// la copia de los terremotos de esa noche. No descarga nada: solo
+// funciona donde está lo grabado, en el servidor de los datos.
+// Uso: npm run caja
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { DATOS, leerGrabado, ultimoDeCada } from "./caja-grabado.mjs";
+import { PAGINAS, cifrasSueltas, problemaPagina, utf8 } from "./caja.mjs";
+import { readPdf } from "./pdf.mjs";
+import { EARTHQUAKE_WINDOWS, findSnapshotProblem, parseIgnSource, serializeEarthquakeSnapshot } from "./terremotos.mjs";
+
+const SALIDA = new URL("../public/data/caja/", import.meta.url);
+if (!existsSync(DATOS)) throw new Error(`No está lo grabado por la caja negra en ${DATOS}.`);
+const ultimos = ultimoDeCada();
+const lee = (id) => { const l = ultimos.get(id); if (!l) throw new Error(`«${id}» no está grabada`); return leerGrabado(l); };
+mkdirSync(SALIDA, { recursive: true });
+
+function escribe(nombre, contenido, resumen) {
+  const fichero = new URL(`${nombre}.json`, SALIDA), texto = `${JSON.stringify(contenido)}\n`;
+  if (existsSync(fichero) && readFileSync(fichero, "utf8") === texto) return;
+  writeFileSync(fichero, texto);
+  console.log(`${nombre}: ${resumen}`);
+}
+
+// Una página que no se deja leer no estropea las demás: se queda la que había y se avisa.
+for (const { slug, fuentes, haz } of PAGINAS) {
+  try {
+    const nueva = { slug, fuentes, ...(await haz({ lee, pdf: async (id) => readPdf(lee(id)) })) };
+    const fichero = new URL(`${slug}.json`, SALIDA);
+    const problema = problemaPagina(nueva, existsSync(fichero) ? JSON.parse(readFileSync(fichero, "utf8")) : null);
+    if (problema) throw new Error(problema);
+    escribe(slug, nueva, `hasta ${nueva.hasta}, ${nueva.cifras.map((c) => c.valor).join(" · ")}`);
+  } catch (error) {
+    console.log(`::warning::Caja negra, ${slug}: ${error.message}. Se conserva lo publicado.`);
+  }
+}
+
+try {
+  const json = (id) => JSON.parse(utf8(lee(id)));
+  const cifras = cifrasSueltas({ pib: json("eurostat-pib"), paro: json("eurostat-paro"), inflacion: json("eurostat-inflacion"), organismos: utf8(lee("catalogo-organismos")), estado: utf8(lee("catalogo-estado")), terremotos: utf8(lee("ign-terremotos")) });
+  escribe("cifras", cifras, `${cifras.catalogo.conjuntos} conjuntos en el catálogo`);
+} catch (error) {
+  console.log(`::warning::Caja negra, cifras de la lista: ${error.message}. Se conservan las publicadas.`);
+}
+
+// La copia de los terremotos que llevan el HTML y quien no puede preguntar al IGN: la de esta noche.
+try {
+  const { hora, modificado } = ultimos.get("ign-terremotos") ?? {};
+  const terremotos = parseIgnSource(utf8(lee("ign-terremotos")), { lastModified: modificado ?? null, now: Date.parse(hora) });
+  const problema = EARTHQUAKE_WINDOWS.some((dias) => !terremotos.windows[dias]) ? "falta alguna ventana de días" : findSnapshotProblem(terremotos);
+  if (problema) throw new Error(problema);
+  const fichero = new URL("../terremotos.json", SALIDA), texto = serializeEarthquakeSnapshot(terremotos);
+  if (!existsSync(fichero) || (JSON.parse(readFileSync(fichero, "utf8")).updated <= terremotos.updated && readFileSync(fichero, "utf8") !== texto)) {
+    writeFileSync(fichero, texto);
+    console.log(`terremotos: ${terremotos.windows[3].earthquakes.length} en 3 días, a ${terremotos.updated}`);
+  }
+} catch (error) {
+  console.log(`::warning::Caja negra, terremotos: ${error.message}. Se conservan los publicados.`);
+}

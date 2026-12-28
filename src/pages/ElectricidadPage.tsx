@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense } from "react";
 import { Link } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -60,14 +61,11 @@ function Content({ data }: { data: Electricity }) {
         }
       />
 
-      <dl className="grid gap-x-8 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-3">
+      <Cifras className="border-t border-foreground pt-4 sm:grid-cols-3">
         {figures.map(([value, label]) => (
-          <div key={label} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mb-1 whitespace-nowrap text-3xl font-medium leading-none text-foreground">{value}</dd>
-          </div>
+          <Cifra key={label} valor={value} texto={label} />
         ))}
-      </dl>
+      </Cifras>
 
       <p className="mt-6 max-w-2xl text-[17px] leading-relaxed">
         {capitalize(dates)}, el <strong className="font-semibold">{formatShare(week.renewable)}</strong> de la

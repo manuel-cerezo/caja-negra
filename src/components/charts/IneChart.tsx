@@ -31,9 +31,8 @@ export default function IneChart({
       const byPeriod = new Map(bySeries[i]);
       return {
         name: ref.label,
-        // A lone series is drawn as the profile of a mountain range.
-        color: area ? t.reliefLine : t.series[ref.color],
-        fill: t.relief,
+        // Una serie sola va en el acento, con un velo debajo.
+        color: area ? t.accent : t.series[ref.color],
         values: periods.map((period) => {
           const value = byPeriod.get(period);
           return value == null ? null : value * scale;

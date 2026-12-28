@@ -1,14 +1,15 @@
 import { Suspense, type ComponentType } from "react";
 import type { QueryClient } from "@tanstack/react-query";
-import { type RouteObject } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 import { Layout } from "@/components/layout/Layout";
 import { RouteError } from "@/components/RouteError";
 import { Spinner } from "@/components/ui/States";
 import { lazyWithReload } from "@/lib/lazyWithReload";
 import { CIPAJ_FILE, CIPAJ_PATH } from "@/lib/cipaj";
-import { layerOf, prefetchLayer } from "@/lib/mapLayers";
-import { provinceBySlug, provinceOf } from "@/lib/padron";
-import { affiliatesQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, canaryWaterQuery, cheapestStationsQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyTemperatureQuery } from "@/lib/queries";
+import { CAMBIOS_PATH, COMO_PATH, DATOS_PATH } from "@/lib/caja";
+import { PAGINAS_CAJA } from "@/lib/cajaPaginas";
+import { provinceOf } from "@/lib/padron";
+import { affiliatesQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, canaryWaterQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery, airportsQuery, cambiosQuery, earthquakesQuery, listaQuery, nocheQuery, paginaCajaQuery, riverFlowQuery } from "@/lib/queries";
 
 /** What main.tsx needs before replacing a prerendered page. */
 export interface PageHandle {
@@ -18,8 +19,10 @@ export interface PageHandle {
 
 // Route-level code splitting keeps each page (and its data deps) in its own
 // chunk. lazyWithReload recovers from stale chunks after a new deploy.
-function page(factory: () => Promise<{ default: ComponentType }>, loadData?: PageHandle["loadData"]) {
+function page(factory: () => Promise<{ default: ComponentType }>, ownData?: PageHandle["loadData"], { chrome = true } = {}) {
   const { Page, load } = lazyWithReload(factory);
+  // La lista y los cambios de anoche van en el HTML de todas: la ficha de cada página los usa (ver Layout).
+  const loadData = (client: QueryClient) => Promise.all([ownData?.(client), ...(chrome ? [client.prefetchQuery(listaQuery), client.prefetchQuery(cambiosQuery)] : [])]);
   return {
     element: (
       <Suspense fallback={<Spinner />}>
@@ -33,10 +36,6 @@ function page(factory: () => Promise<{ default: ComponentType }>, loadData?: Pag
 const reservoirs = (client: QueryClient) => client.prefetchQuery(reservoirsQuery);
 /** The temperature of the week (OD-50), in the HTML of the basins, the islands and the provinces. */
 const temperature = (client: QueryClient) => client.prefetchQuery(weeklyTemperatureQuery);
-const reservoirsAndTemperature = (client: QueryClient) => Promise.all([reservoirs(client), temperature(client)]);
-// The map of the prerendered page, with the layer of ?capa= in place: the app draws it with its file.
-const homeData = (client: QueryClient) =>
-  Promise.all([reservoirs(client), prefetchLayer[layerOf(new URLSearchParams(window.location.search).get("capa"))](client)]);
 // The outline of the reservoir is in the prerendered page too (see ReservoirOutline).
 const reservoirAndShapes = (client: QueryClient) => Promise.all([reservoirs(client), client.prefetchQuery(reservoirShapesQuery)]);
 // The record of the week (see WaterHistory) is in the prerendered HTML: keep it until it can be drawn again.
@@ -76,10 +75,8 @@ const basinAndIslandData = (client: QueryClient) =>
     /^\/embalses\/cuenca\/(ceuta|melilla)$/.test(window.location.pathname) && cityReservoirs(client),
     window.location.pathname === "/embalses/cuenca/gran-canaria" && granCanariaDams(client),
   ]);
-/** The prices of the day, in the prerendered HTML of the fuel pages; and the cheapest stations, in a province. */
+/** The prices of the day, in the prerendered HTML of the fuel page. */
 const fuelPrices = (client: QueryClient) => client.prefetchQuery(fuelPricesQuery);
-const fuelProvince = (client: QueryClient) =>
-  Promise.all([fuelPrices(client), client.prefetchQuery(cheapestStationsQuery), temperature(client)]);
 /** The electricity of each source, in the prerendered HTML of its page (OD-47). */
 const electricity = (client: QueryClient) => client.prefetchQuery(electricityQuery);
 /**
@@ -88,7 +85,6 @@ const electricity = (client: QueryClient) => client.prefetchQuery(electricityQue
  */
 const unemployment = (client: QueryClient) =>
   Promise.all([client.prefetchQuery(registeredUnemploymentQuery), client.prefetchQuery(unemploymentMapQuery), client.prefetchQuery(affiliatesQuery)]);
-const unemploymentProvince = (client: QueryClient) => Promise.all([unemployment(client), temperature(client)]);
 /** The dead on the roads, Spain and each province, in the prerendered HTML of its page (OD-61). */
 const roadDeaths = (client: QueryClient) => client.prefetchQuery(roadDeathsQuery);
 /** The appraised value of housing, in the prerendered HTML of its page (OD-65). */
@@ -106,13 +102,12 @@ const padron = (client: QueryClient) => {
   const province = provinceOf(new URLSearchParams(window.location.search).get("m") ?? "");
   return Promise.all([client.prefetchQuery(padronQuery), province && client.prefetchQuery(padronProvinceQuery(province.code))]);
 };
-/** And the municipalities of a province, in the HTML of its page. */
-const padronProvince = (client: QueryClient) => {
-  const province = provinceBySlug(window.location.pathname.split("/")[2]);
-  return Promise.all([client.prefetchQuery(padronQuery), temperature(client), province && client.prefetchQuery(padronProvinceQuery(province.code))]);
-};
 /** The offences known to the police, in the prerendered HTML of their page (OD-62). */
 const knownCrime = (client: QueryClient) => client.prefetchQuery(knownCrimeQuery);
+/** The figures that changed one night, in the HTML of the page of each change (OD-102). */
+const changedNight = (client: QueryClient) => client.prefetchQuery(nocheQuery(window.location.pathname.split("/")[2]));
+/** The rain of the week and since October. */
+const rain = (client: QueryClient) => Promise.all([client.prefetchQuery(weeklyRainQuery), rainYear(client)]);
 /** And the state of the aquifers and the scarcity. */
 const reservoirsArchiveHydroRainAquifersAndScarcity = (client: QueryClient) =>
   Promise.all([reservoirsArchiveHydroAndRain(client), client.prefetchQuery(groundwaterQuery), scarcity(client), cityReservoirs(client), granCanariaDams(client)]);
@@ -122,16 +117,30 @@ export const routes: RouteObject[] = [
     element: <Layout />,
     errorElement: <RouteError />,
     children: [
-      { index: true, ...page(() => import("@/pages/HomePage"), homeData) },
+      { index: true, ...page(() => import("@/pages/PortadaPage")) },
+      { path: DATOS_PATH, ...page(() => import("@/pages/DatosPage")) },
+      { path: CAMBIOS_PATH, ...page(() => import("@/pages/CambiosPage")) },
+      { path: `${CAMBIOS_PATH}/:noche/:fuente`, ...page(() => import("@/pages/CambioPage"), changedNight) },
+      { path: COMO_PATH, ...page(() => import("@/pages/ComoPage")) },
       { path: "embalses", ...page(() => import("@/pages/EmbalsesPage"), reservoirsArchiveHydroRainAquifersAndScarcity) },
       { path: "embalses/cuenca/:slug", ...page(() => import("@/pages/CuencaPage"), basinAndIslandData) },
-      { path: "embalses/provincia/:slug", ...page(() => import("@/pages/ProvinciaPage"), reservoirsAndTemperature) },
       { path: "embalses/:slug", ...page(() => import("@/pages/EmbalsePage"), reservoirAndShapes) },
       { path: "carburantes", ...page(() => import("@/pages/CarburantesPage"), fuelPrices) },
-      { path: "carburantes/:slug", ...page(() => import("@/pages/CarburantesProvinciaPage"), fuelProvince) },
+      // Los datos que estaban en el mapa, aparcado (OD-102).
+      { path: "lluvia", ...page(() => import("@/pages/LluviaPage"), rain) },
+      { path: "temperatura", ...page(() => import("@/pages/TemperaturaPage"), temperature) },
+      { path: "rios", ...page(() => import("@/pages/RiosPage"), (client) => client.prefetchQuery(riverFlowQuery)) },
+      { path: "aviones", ...page(() => import("@/pages/AvionesPage"), (client) => client.prefetchQuery(airportsQuery)) },
+      { path: "terremotos", ...page(() => import("@/pages/TerremotosPage"), (client) => client.prefetchQuery(earthquakesQuery)) },
+      // Las que salen enteras de lo que graba la caja negra.
+      ...PAGINAS_CAJA.map((slug) => ({ path: slug, ...page(() => import("@/pages/PaginaCajaPage"), (client) => client.prefetchQuery(paginaCajaQuery(slug))) })),
+      // Las páginas de cada provincia están aparcadas: sus direcciones llevan a la de toda España (y public/_redirects, antes).
+      ...["embalses/provincia/:slug", "carburantes/:slug", "paro/:slug", "padron/:slug"].map((path) => ({
+        path,
+        element: <Navigate to={path.replace(/\/(?:provincia\/)?:slug$/, "").replace(/^/, "/")} replace />,
+      })),
       { path: "electricidad", ...page(() => import("@/pages/ElectricidadPage"), electricity) },
       { path: "paro", ...page(() => import("@/pages/ParoPage"), unemployment) },
-      { path: "paro/:slug", ...page(() => import("@/pages/ParoProvinciaPage"), unemploymentProvince) },
       { path: "trafico", ...page(() => import("@/pages/TraficoPage"), roadDeaths) },
       { path: "vivienda", ...page(() => import("@/pages/ViviendaPage"), housing) },
       { path: "defunciones", ...page(() => import("@/pages/DefuncionesPage"), deaths) },
@@ -139,7 +148,6 @@ export const routes: RouteObject[] = [
       { path: "banda-ancha", ...page(() => import("@/pages/BandaAnchaPage"), broadband) },
       { path: "incendios", ...page(() => import("@/pages/IncendiosPage"), burnedArea) },
       { path: "padron", ...page(() => import("@/pages/PadronPage"), padron) },
-      { path: "padron/:slug", ...page(() => import("@/pages/PadronProvinciaPage"), padronProvince) },
       { path: "criminalidad", ...page(() => import("@/pages/CriminalidadPage"), knownCrime) },
       { path: "elecciones", ...page(() => import("@/pages/EleccionesPage")) },
       { path: "privacidad", ...page(() => import("@/pages/PrivacyPage")) },
@@ -161,7 +169,7 @@ export const routes: RouteObject[] = [
   // Full screen: outside the layout.
   {
     path: "embalses/teletexto/:page?",
-    ...page(() => import("@/pages/TeletextoPage")),
+    ...page(() => import("@/pages/TeletextoPage"), undefined, { chrome: false }),
     errorElement: <RouteError />,
   },
 ];

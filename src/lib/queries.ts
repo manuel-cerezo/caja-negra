@@ -34,6 +34,7 @@ import { getAirportPassengers } from "./api/aeropuertos";
 import { getEarthquakes } from "./api/terremotos";
 import { getCipajAds } from "./api/cipaj";
 import { getCheapestStations, getFuelHistory, getFuelPrices } from "./api/carburantes";
+import { getCambios, getLista, getNoche, getPaginaCaja } from "./api/caja";
 import { EURO_GEOS, type EuroIndicator } from "@/constants/euroIndicators";
 
 /** Key prefix of the long series that are not worth persisting (see main.tsx). */
@@ -93,6 +94,10 @@ export const queryKeys = {
   reservoirHistory: (id: number) => [RESERVOIR_HISTORY, id] as const,
   reservoirArchive: () => [RESERVOIR_HISTORY, "all"] as const,
   reservoirShapes: () => [RESERVOIR_SHAPES] as const,
+  lista: () => ["lista"] as const,
+  cambios: () => ["cambios"] as const,
+  noche: (noche: string) => ["cambios", noche] as const,
+  paginaCaja: (slug: string) => ["caja", slug] as const,
 };
 
 const TWO_MINUTES = 1000 * 60 * 2;
@@ -579,4 +584,50 @@ export const fuelHistoryQuery = queryOptions({
 
 export function useFuelHistory() {
   return useQuery(fuelHistoryQuery);
+}
+
+/** Todos los datos con su última cifra (la calcula vite.config.ts al construir, OD-102). */
+export const listaQuery = queryOptions({
+  queryKey: queryKeys.lista(),
+  queryFn: ({ signal }) => getLista(signal),
+  staleTime: THIRTY_MINUTES,
+});
+
+export function useLista() {
+  return useQuery(listaQuery);
+}
+
+/** Lo que cambió cada noche en las fuentes que graba la caja negra (OD-102). */
+export const cambiosQuery = queryOptions({
+  queryKey: queryKeys.cambios(),
+  queryFn: ({ signal }) => getCambios(signal),
+  staleTime: THIRTY_MINUTES,
+});
+
+export function useCambios() {
+  return useQuery(cambiosQuery);
+}
+
+/** Las cifras que cambiaron una noche, una a una. */
+export const nocheQuery = (noche: string) =>
+  queryOptions({
+    queryKey: queryKeys.noche(noche),
+    queryFn: ({ signal }) => getNoche(noche, signal),
+    staleTime: ONE_DAY,
+  });
+
+export function useNoche(noche: string) {
+  return useQuery(nocheQuery(noche));
+}
+
+/** Los datos de una página que sale entera de la caja negra (OD-102). */
+export const paginaCajaQuery = (slug: string) =>
+  queryOptions({
+    queryKey: queryKeys.paginaCaja(slug),
+    queryFn: ({ signal }) => getPaginaCaja(slug, signal),
+    staleTime: THIRTY_MINUTES,
+  });
+
+export function usePaginaCaja(slug: string) {
+  return useQuery(paginaCajaQuery(slug));
 }

@@ -1,3 +1,4 @@
+import { PROVINCE_PAGES } from "@/lib/provincePages";
 import { useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MunicipalitySearch } from "@/components/padron/MunicipalitySearch";
@@ -99,7 +100,7 @@ function Overview({ data }: { data: Padron }) {
         <h2 id="provincias-titulo" className="text-2xl text-foreground">
           Por provincias
         </h2>
-        <p className="mt-1 mb-4 text-muted">Con los habitantes de cada una. Dentro, la lista de todos sus municipios.</p>
+        <p className="mt-1 mb-4 text-muted">Con los habitantes de cada una.{PROVINCE_PAGES && " Dentro, la lista de todos sus municipios."}</p>
         <PadronProvinceList provinces={padronProvinces(data)} />
       </section>
 

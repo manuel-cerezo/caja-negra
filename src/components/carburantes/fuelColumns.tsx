@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { ProvincePageLink } from "@/components/ProvincePageLink";
 import type { Column } from "@/components/map/SortableTable";
 import type { FuelAverages } from "@/lib/api/carburantes";
 import { FUEL_KEYS, FUELS, formatCents, formatPrice, fuelProvincePath, type FuelProvince } from "@/lib/carburantes";
@@ -13,9 +13,9 @@ export function fuelColumns(spain: FuelAverages): Column<FuelProvince>[] {
       label: "Provincia",
       value: (p) => p.name,
       render: (p) => (
-        <Link to={fuelProvincePath(p.name)} className="sv-link">
+        <ProvincePageLink to={fuelProvincePath(p.name)} linkClass="sv-link">
           {p.name}
-        </Link>
+        </ProvincePageLink>
       ),
     },
     ...FUEL_KEYS.flatMap((fuel): Column<FuelProvince>[] => [

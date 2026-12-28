@@ -2,12 +2,19 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReservoirSnapshot } from "@/lib/api/embalses";
 import { reservoirsQuery } from "@/lib/queries";
 import EmbalsePage from "./EmbalsePage";
 import EmbalsesPage from "./EmbalsesPage";
 import ProvinciaPage from "./ProvinciaPage";
+
+// Las páginas de provincia están aparcadas (OD-102): su código se sigue probando como si no lo estuvieran.
+const provinces = vi.hoisted(() => ({ PROVINCE_PAGES: true }));
+vi.mock("@/lib/provincePages", () => provinces);
+afterEach(() => {
+  provinces.PROVINCE_PAGES = true;
+});
 
 const snapshot: ReservoirSnapshot = JSON.parse(readFileSync("public/data/embalses.json", "utf8"));
 
@@ -56,5 +63,13 @@ describe("links to the provinces", () => {
     const markup = html("/embalses");
     expect(markup).toContain('id="provincias"');
     expect(markup).toContain('href="/embalses/provincia/cadiz"');
+  });
+
+  it("are only the names while those pages are parked", () => {
+    provinces.PROVINCE_PAGES = false;
+    expect(html("/embalses/mequinenza")).toMatch(/Está entre las provincias de <span>Huesca<\/span> y <span>Zaragoza<\/span>/);
+    const markup = html("/embalses");
+    expect(markup).toMatch(/Cádiz<\/span><span[^>]*>\d+ %/);
+    expect(markup).not.toContain("/embalses/provincia/");
   });
 });

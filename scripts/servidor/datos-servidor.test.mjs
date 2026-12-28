@@ -32,11 +32,21 @@ describe("la tabla de tareas", () => {
   it("cada dato lo publica el servidor o GitHub, nunca los dos ni ninguno", () => {
     // Los carburantes tienen su propio servicio.
     const acciones = readdirSync(join(RAIZ, ".github/workflows")).map((f) => f.replace(/\.yml$/, ""));
-    expect(TAREAS.map((t) => t.nombre).sort()).toEqual(acciones.filter((a) => a !== "carburantes").sort());
-    for (const { nombre, enGitHub } of TAREAS) {
+    const conAccion = TAREAS.filter((t) => !t.soloServidor);
+    expect(conAccion.map((t) => t.nombre).sort()).toEqual(acciones.filter((a) => a !== "carburantes").sort());
+    for (const { nombre, enGitHub } of conAccion) {
       const accion = lee(`.github/workflows/${nombre}.yml`);
       expect([nombre, /^ {2}schedule:/m.test(accion)]).toEqual([nombre, Boolean(enGitHub)]);
       expect(accion).toMatch(/^ {2}workflow_dispatch:/m);
+    }
+  });
+
+  it("solo lo que se graba en el servidor se queda sin acción, y entonces no puede ser cosa de GitHub", () => {
+    const solas = TAREAS.filter((t) => t.soloServidor);
+    expect(solas.map((t) => t.nombre)).toEqual(["caja-negra"]);
+    for (const { nombre, enGitHub } of solas) {
+      expect(enGitHub).toBeUndefined();
+      expect(existsSync(join(RAIZ, `.github/workflows/${nombre}.yml`))).toBe(false);
     }
   });
 
@@ -48,7 +58,7 @@ describe("la tabla de tareas", () => {
   });
 
   it("sube los mismos ficheros que su acción", () => {
-    for (const { nombre, ficheros } of TAREAS) {
+    for (const { nombre, ficheros } of TAREAS.filter((t) => !t.soloServidor)) {
       const [, puestos] = /git add (.+)/.exec(lee(`.github/workflows/${nombre}.yml`));
       expect([nombre, puestos.split(" ").sort()]).toEqual([nombre, [...ficheros].sort()]);
     }

@@ -34,6 +34,11 @@ https://:version.:project.pages.dev/*
   Content-Type: application/rss+xml; charset=utf-8
   Cache-Control: public, max-age=3600
 
+# Las cifras que han cambiado (src/lib/cambiosFeed.ts), cada noche.
+/cambios.xml
+  Content-Type: application/rss+xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
 # Los iconos y el manifiesto (npm run iconos) conservan su dirección: caché de
 # una semana, y se pueden servir viejos mientras se revalidan.
 /favicon.ico

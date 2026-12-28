@@ -34,8 +34,12 @@ import { CIPAJ_FILE, CIPAJ_PATH, type CipajData } from "@/lib/cipaj";
 import { FEED_PATH, FEED_TITLE, embalsesFeed } from "@/lib/embalsesFeed";
 import { islandBySlug } from "@/lib/islands";
 import { linkPreviews, type LinkPreview } from "@/lib/linkPreviews";
-import { MAP_READY_ID } from "@/lib/mapLayers";
-import { affiliatesQuery, airportsQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, canaryWaterQuery, cheapestStationsQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, earthquakesQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, riverFlowQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery } from "@/lib/queries";
+import type { Cambios } from "@/lib/api/caja";
+import { cambioPath, CAMBIOS_PATH, DATOS_PATH } from "@/lib/caja";
+import { PAGINAS_CAJA } from "@/lib/cajaPaginas";
+import { PAGINAS_MAPA } from "@/lib/cajaSeo";
+import { CAMBIOS_FEED_PATH, CAMBIOS_FEED_TITLE, cambiosFeed } from "@/lib/cambiosFeed";
+import { affiliatesQuery, airportsQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, cambiosQuery, listaQuery, nocheQuery, paginaCajaQuery, canaryWaterQuery, cheapestStationsQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, earthquakesQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, riverFlowQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery } from "@/lib/queries";
 import { SITE_URL, sitemap, structuredData, type PageData } from "@/lib/seo";
 import { DocumentMetaContext, fullTitle, type DocumentMeta } from "@/lib/useDocumentMeta";
 import { routes } from "@/routes";
@@ -73,6 +77,7 @@ const pageData: PageData = {
   burnedArea: readJson("public/data/incendios.json") as BurnedArea,
   padron: readJson("public/data/padron.json") as Padron,
   knownCrime: readJson("public/data/criminalidad.json") as KnownCrime,
+  cambios: readJson("public/data/cambios.json") as Cambios,
 };
 
 const queryClient = new QueryClient();
@@ -91,7 +96,6 @@ queryClient.setQueryData(tenerifeWorksQuery.queryKey, pageData.tenerife);
 queryClient.setQueryData(canaryWaterQuery.queryKey, readJson("public/data/agua-canarias.json"));
 queryClient.setQueryData(cityReservoirsQuery.queryKey, pageData.cities);
 queryClient.setQueryData(granCanariaDamsQuery.queryKey, pageData.granCanaria);
-// The layers of the map in the home page, and the table of the airports, hidden there.
 queryClient.setQueryData(airportsQuery.queryKey, pageData.airports);
 queryClient.setQueryData(unemploymentMapQuery.queryKey, pageData.unemployment!.rates);
 queryClient.setQueryData(registeredUnemploymentQuery.queryKey, pageData.unemployment!.registered);
@@ -129,6 +133,16 @@ queryClient.setQueryData(cheapestStationsQuery.queryKey, readJson("public/data/c
 queryClient.setQueryData(electricityQuery.queryKey, pageData.electricity);
 // The outline of each reservoir, in its page.
 queryClient.setQueryData(reservoirShapesQuery.queryKey, readJson("public/data/siluetas.json"));
+
+// Lo que cambia cada noche, la lista de todos los datos (vite.config.ts la escribe en dist) y las páginas
+// que salen de lo que se graba (OD-102).
+const cambios = pageData.cambios!;
+queryClient.setQueryData(cambiosQuery.queryKey, cambios);
+queryClient.setQueryData(listaQuery.queryKey, readJson("dist/data/lista.json"));
+for (const noche of new Set(cambios.correcciones.map((c) => c.noche))) {
+  queryClient.setQueryData(nocheQuery(noche).queryKey, readJson(`public/data/cambios/${noche}.json`));
+}
+for (const slug of PAGINAS_CAJA) queryClient.setQueryData(paginaCajaQuery(slug).queryKey, readJson(`public/data/caja/${slug}.json`));
 
 const handler = createStaticHandler(routes);
 
@@ -177,7 +191,10 @@ const isPadron = (path: string) => path === PADRON_PATH.slice(1) || path.startsW
 
 /** File of public/data that the page shows, so that it arrives sooner. */
 function dataFile(path: string): string | null {
-  if (path === "" || path.startsWith("embalses")) return "embalses";
+  if (path.startsWith("embalses")) return "embalses";
+  if (path in PAGINAS_MAPA) return ({ aviones: "aeropuertos" } as Record<string, string>)[path] ?? path;
+  if (PAGINAS_CAJA.includes(path)) return `caja/${path}`;
+  if (path.startsWith(`${CAMBIOS_PATH.slice(1)}/`)) return path.split("/").slice(0, 2).join("/");
   if (path === CIPAJ_PATH) return "cipaj";
   if (path === EURIBOR_PATH.slice(1)) return "hipotecas";
   if (path === FUEL_PATH.slice(1) || path.startsWith(`${FUEL_PATH.slice(1)}/`)) return "carburantes";
@@ -215,10 +232,17 @@ async function pageHtml({ path, preview }: { path: string; preview?: LinkPreview
 
   const canonical = `${SITE_URL}/${canonicalPath(path)}`;
   const head = [`<link rel="canonical" href="${canonical}" />`, `<meta property="og:url" content="${canonical}" />`];
-  // The HTML of the map is long and arrives in pieces: no paint with half of it (see HomePage).
-  if (path === "") head.push(`<link rel="expect" href="#${MAP_READY_ID}" blocking="render" />`);
   const data = dataFile(path);
   if (data) head.push(`<link rel="preload" href="/data/${data}.json" as="fetch" crossorigin />`);
+  // The list of all the data and the changes of the night are in every page but the teletext (see Layout).
+  if (!isBlank(path)) {
+    for (const file of ["lista", "cambios"]) head.push(`<link rel="preload" href="/data/${file}.json" as="fetch" crossorigin />`);
+  }
+  if (path === "" || path.startsWith(CAMBIOS_PATH.slice(1))) {
+    head.push(`<link rel="alternate" type="application/rss+xml" title="${escapeHtml(CAMBIOS_FEED_TITLE)}" href="${SITE_URL}${CAMBIOS_FEED_PATH}" />`);
+  }
+  // The rain since October is in the page of the rain too (see routes.tsx).
+  if (path === "lluvia") head.push(`<link rel="preload" href="/data/lluvia-acumulada.json" as="fetch" crossorigin />`);
   if (data === "embalses") {
     head.push(`<link rel="alternate" type="application/rss+xml" title="${escapeHtml(FEED_TITLE)}" href="${SITE_URL}${FEED_PATH}" />`);
   }
@@ -278,15 +302,19 @@ function write(file: string, text: string) {
 // Not at the top level: the chunks of the pages import this file, so they would
 // wait for it while it waits for them.
 async function main() {
-  const previews = linkPreviews(snapshot, pageData.fuel, pageData.mortgage, pageData.electricity, pageData.unemployment, pageData.roadDeaths, pageData.housing, pageData.deaths, pageData.oliveOil, pageData.broadband, pageData.burnedArea, pageData.padron, pageData.knownCrime);
+  const previews = linkPreviews(snapshot, pageData.fuel, pageData.mortgage, pageData.electricity, pageData.unemployment, pageData.roadDeaths, pageData.housing, pageData.deaths, pageData.oliveOil, pageData.broadband, pageData.burnedArea, pageData.padron, pageData.knownCrime, cambios);
   write("index.html", await pageHtml({ path: "" }));
   for (const preview of previews) write(`${fileOf(preview.path)}.html`, await pageHtml({ path: preview.path, preview }));
   write("404.html", template);
   write("shell.html", template);
-  // The home page also draws the passengers of the airports, the recent earthquakes and the fuel prices.
-  const home = [snapshot.date, pageData.airports!.updated, pageData.earthquakes!.updated.slice(0, 10), pageData.fuel!.date]
-    .sort()
-    .at(-1)!;
+  // La portada, la lista y los cambios llevan lo de anoche; el resto de lo nuevo, la fecha de sus datos.
+  const lastNight = cambios.noches[0].noche;
+  const newDates = {
+    ...Object.fromEntries(["", DATOS_PATH.slice(1), CAMBIOS_PATH.slice(1)].map((path) => [path, lastNight])),
+    ...Object.fromEntries(cambios.correcciones.map((c) => [cambioPath(c).slice(1), c.noche])),
+    aviones: pageData.airports!.updated,
+    terremotos: pageData.earthquakes!.updated.slice(0, 10),
+  };
   // The prices of petrol and diesel change every day.
   const fuelDates = Object.fromEntries(
     previews.filter((p) => p.path === FUEL_PATH.slice(1) || p.path.startsWith(`${FUEL_PATH.slice(1)}/`)).map((p) => [p.path, pageData.fuel!.date]),
@@ -299,7 +327,7 @@ async function main() {
     "sitemap.xml",
     sitemap(["", ...previews.map((p) => p.path)], snapshot.date, {
       ...fuelDates,
-      "": home,
+      ...newDates,
       [CIPAJ_PATH]: pageData.cipaj!.checked,
       [ELECTRICITY_PATH.slice(1)]: pageData.electricity!.updated,
       ...paroDates,
@@ -313,6 +341,7 @@ async function main() {
       [CRIME_PATH.slice(1)]: pageData.knownCrime!.updated,
     }),
   );
+  write(CAMBIOS_FEED_PATH.slice(1), cambiosFeed(cambios, { siteUrl: SITE_URL }));
   write(FEED_PATH.slice(1), embalsesFeed(archive, snapshot, { siteUrl: SITE_URL }));
   console.log(`${previews.length + 1} páginas prerenderizadas`);
   // Queries leave timers behind.

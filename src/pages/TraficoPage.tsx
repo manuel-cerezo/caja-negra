@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense } from "react";
 import { FooterCell, SortableTable, type Column } from "@/components/map/SortableTable";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -55,16 +56,11 @@ function Content({ data }: { data: RoadDeaths }) {
         description="Cuántas personas mueren en las carreteras de España, mes a mes y provincia a provincia, con los datos de la Dirección General de Tráfico (DGT)."
       />
 
-      <dl className="grid gap-x-8 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-3">
+      <Cifras>
         {figures.map(([value, label]) => (
-          <div key={label} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mb-1 whitespace-nowrap text-5xl font-medium leading-none tabular-nums text-foreground">
-              {value}
-            </dd>
-          </div>
+          <Cifra key={label} valor={value} texto={label} />
         ))}
-      </dl>
+      </Cifras>
 
       <p className="mt-6 max-w-2xl text-[17px] leading-relaxed">
         En {year}, hasta el {day}, han muerto{" "}

@@ -83,8 +83,8 @@ export function placeSentence(data: Pick<WeeklyTemperature, "from" | "to">, plac
 export const placesOfBasin = (data: WeeklyTemperature, basin: string) =>
   data.places.filter((p) => p.basin === basin && p.temp !== null);
 
-/** The map of the home page with this layer. */
-export const TEMPERATURE_MAP_PATH = "/?capa=temperatura";
+/** The page of the temperature of all Spain. */
+export const TEMPERATURE_PATH = "/temperatura";
 
 /** How many places were warmer and colder than usual, out of those with data. */
 export function countClasses(data: WeeklyTemperature) {

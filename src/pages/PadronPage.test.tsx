@@ -5,13 +5,20 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatDate } from "@/lib/format";
 import { formatPopulation } from "@/lib/padron";
 import type { Padron, PadronProvince } from "@/lib/api/padron";
 import { padronProvinceQuery, padronQuery, queryKeys } from "@/lib/queries";
 import PadronPage from "./PadronPage";
 import PadronProvinciaPage from "./PadronProvinciaPage";
+
+// Las páginas de provincia están aparcadas (OD-102): su código se sigue probando como si no lo estuvieran.
+const provinces = vi.hoisted(() => ({ PROVINCE_PAGES: true }));
+vi.mock("@/lib/provincePages", () => provinces);
+afterEach(() => {
+  provinces.PROVINCE_PAGES = true;
+});
 
 // The chart needs a canvas.
 vi.mock("@/components/padron/PadronChart", () => ({ default: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
@@ -50,6 +57,13 @@ describe("/padron", () => {
     expect(markup).toContain("Instituto Nacional de Estadística");
     expect(markup).toContain(`a 1 de enero de ${LAST}`);
     expect(markup).toContain(`actualizada el ${formatDate(data.updated)}`);
+  });
+
+  it("keeps the 52 provinces with their people, without links, while their pages are parked", () => {
+    provinces.PROVINCE_PAGES = false;
+    const markup = html("/padron");
+    expect(markup).not.toMatch(/href="\/padron\/[a-z-]+"/);
+    for (const name of ["Cádiz", "A Coruña", "Melilla"]) expect(markup).toContain(`>${name}</span>`);
   });
 
   it("shows the municipality of the address, with the figure of each year and none for 1997", () => {

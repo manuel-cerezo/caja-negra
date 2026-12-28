@@ -49,7 +49,7 @@ async function start() {
     maxAge: ONE_DAY,
     // Bump this string to invalidate all persisted caches after a deploy
     // that changes data shapes.
-    buster: "v3",
+    buster: "v4",
     dehydrateOptions: {
       // ~2,000 points per reservoir would fill localStorage after a few visits.
       shouldDehydrateQuery: (query) =>

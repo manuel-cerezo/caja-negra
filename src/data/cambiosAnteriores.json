@@ -1,0 +1,511 @@
+[
+ {
+  "noche": "2026-12-23",
+  "id": "ine-defunciones",
+  "n": 37,
+  "cambios": [
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 44 de 2026",
+    "antes": "8.069",
+    "ahora": "8.297",
+    "dif": "+228",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 43 de 2026",
+    "antes": "7.923",
+    "ahora": "8.011",
+    "dif": "+88",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 42 de 2026",
+    "antes": "7.730",
+    "ahora": "7.751",
+    "dif": "+21",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 40 de 2026",
+    "antes": "7.925",
+    "ahora": "7.943",
+    "dif": "+18",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 38 de 2026",
+    "antes": "7.683",
+    "ahora": "7.698",
+    "dif": "+15",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 39 de 2026",
+    "antes": "7.835",
+    "ahora": "7.850",
+    "dif": "+15",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 41 de 2026",
+    "antes": "7.729",
+    "ahora": "7.744",
+    "dif": "+15",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 29 de 2026",
+    "antes": "7.910",
+    "ahora": "7.918",
+    "dif": "+8",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 35 de 2026",
+    "antes": "7.437",
+    "ahora": "7.445",
+    "dif": "+8",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 37 de 2026",
+    "antes": "7.733",
+    "ahora": "7.741",
+    "dif": "+8",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 31 de 2026",
+    "antes": "7.681",
+    "ahora": "7.688",
+    "dif": "+7",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 36 de 2026",
+    "antes": "7.652",
+    "ahora": "7.658",
+    "dif": "+6",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 26 de 2026",
+    "antes": "8.338",
+    "ahora": "8.343",
+    "dif": "+5",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 19 de 2026",
+    "antes": "7.770",
+    "ahora": "7.774",
+    "dif": "+4",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 23 de 2026",
+    "antes": "7.759",
+    "ahora": "7.763",
+    "dif": "+4",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 25 de 2026",
+    "antes": "7.611",
+    "ahora": "7.615",
+    "dif": "+4",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 32 de 2026",
+    "antes": "7.869",
+    "ahora": "7.873",
+    "dif": "+4",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 24 de 2026",
+    "antes": "7.582",
+    "ahora": "7.585",
+    "dif": "+3",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 5 de 2026",
+    "antes": "9.833",
+    "ahora": "9.835",
+    "dif": "+2",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 7 de 2026",
+    "antes": "9.148",
+    "ahora": "9.150",
+    "dif": "+2",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 22 de 2026",
+    "antes": "8.491",
+    "ahora": "8.493",
+    "dif": "+2",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 28 de 2026",
+    "antes": "8.415",
+    "ahora": "8.417",
+    "dif": "+2",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 30 de 2026",
+    "antes": "7.935",
+    "ahora": "7.937",
+    "dif": "+2",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 33 de 2026",
+    "antes": "8.232",
+    "ahora": "8.234",
+    "dif": "+2",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 34 de 2026",
+    "antes": "7.937",
+    "ahora": "7.939",
+    "dif": "+2",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 1 de 2026",
+    "antes": "10.605",
+    "ahora": "10.604",
+    "dif": "−1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 2 de 2026",
+    "antes": "10.718",
+    "ahora": "10.719",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 3 de 2026",
+    "antes": "10.767",
+    "ahora": "10.768",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 4 de 2026",
+    "antes": "10.253",
+    "ahora": "10.252",
+    "dif": "−1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 6 de 2026",
+    "antes": "9.535",
+    "ahora": "9.536",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 9 de 2026",
+    "antes": "8.957",
+    "ahora": "8.958",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 14 de 2026",
+    "antes": "8.347",
+    "ahora": "8.348",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 15 de 2026",
+    "antes": "8.536",
+    "ahora": "8.537",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 16 de 2026",
+    "antes": "8.398",
+    "ahora": "8.399",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 18 de 2026",
+    "antes": "7.837",
+    "ahora": "7.838",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 20 de 2026",
+    "antes": "7.787",
+    "ahora": "7.788",
+    "dif": "+1",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "semana 21 de 2026",
+    "antes": "8.178",
+    "ahora": "8.179",
+    "dif": "+1",
+    "avisada": true
+   }
+  ],
+  "notas": [
+   "Son 483 defunciones más en total, y casi todas en las dos últimas semanas.",
+   "El INE marca todo 2026 como estimación: las cifras suben según llegan los registros que faltaban."
+  ],
+  "principal": {
+   "tipo": "corregida",
+   "que": "",
+   "periodo": "semana 44 de 2026",
+   "antes": "8.069",
+   "ahora": "8.297",
+   "dif": "+228",
+   "avisada": true
+  }
+ },
+ {
+  "noche": "2026-12-23",
+  "id": "ine-pib",
+  "n": 3,
+  "cambios": [
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "3.er trimestre de 2026",
+    "antes": "2,62",
+    "ahora": "2,73",
+    "unidad": "%",
+    "dif": "+0,11",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "2.º trimestre de 2026",
+    "antes": "2,72",
+    "ahora": "2,67",
+    "unidad": "%",
+    "dif": "−0,06",
+    "avisada": true
+   },
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "1.er trimestre de 2026",
+    "antes": "2,64",
+    "ahora": "2,63",
+    "unidad": "%",
+    "dif": "−0,01",
+    "avisada": true
+   }
+  ],
+  "notas": [
+   "El INE marca estos trimestres como provisionales: primero sale un avance y después se revisa."
+  ],
+  "principal": {
+   "tipo": "corregida",
+   "que": "",
+   "periodo": "3.er trimestre de 2026",
+   "antes": "2,62",
+   "ahora": "2,73",
+   "unidad": "%",
+   "dif": "+0,11",
+   "avisada": true
+  }
+ },
+ {
+  "noche": "2026-12-23",
+  "id": "miteco-escasez",
+  "n": 7,
+  "cambios": [
+   {
+    "tipo": "corregida",
+    "que": "Órbigo (León), índice de escasez, de 0 a 1",
+    "periodo": "mayo de 2026",
+    "antes": "0,490",
+    "ahora": "0,889",
+    "dif": "+0,399"
+   },
+   {
+    "tipo": "corregida",
+    "que": "Órbigo (León), índice de escasez, de 0 a 1",
+    "periodo": "abril de 2026",
+    "antes": "0,520",
+    "ahora": "0,899",
+    "dif": "+0,379"
+   },
+   {
+    "tipo": "corregida",
+    "que": "Órbigo (León), índice de escasez, de 0 a 1",
+    "periodo": "marzo de 2026",
+    "antes": "0,500",
+    "ahora": "0,850",
+    "dif": "+0,350"
+   },
+   {
+    "tipo": "corregida",
+    "que": "Órbigo (León), índice de escasez, de 0 a 1",
+    "periodo": "febrero de 2026",
+    "antes": "0,500",
+    "ahora": "0,810",
+    "dif": "+0,310"
+   },
+   {
+    "tipo": "corregida",
+    "que": "Órbigo (León), índice de escasez, de 0 a 1",
+    "periodo": "enero de 2026",
+    "antes": "0,310",
+    "ahora": "0,610",
+    "dif": "+0,300"
+   },
+   {
+    "tipo": "corregida",
+    "que": "Órbigo (León), índice de escasez, de 0 a 1",
+    "periodo": "diciembre de 2025",
+    "antes": "0,260",
+    "ahora": "0,550",
+    "dif": "+0,290"
+   },
+   {
+    "tipo": "corregida",
+    "que": "Cuenca del Ciurana, índice de escasez, de 0 a 1",
+    "periodo": "marzo de 2026",
+    "antes": "0,880",
+    "ahora": "0,879",
+    "dif": "−0,001"
+   }
+  ],
+  "notas": [
+   "Las seis cifras de antes del Órbigo eran idénticas a las de la fila de debajo en la misma tabla, Torío y Bernesga. Las de ahora casi coinciden con las de la fila de encima, Tuerto. Parece una fila mal copiada que se ha arreglado, pero el anexo no lo explica y no lo podemos asegurar.",
+   "El anexo de los datos no menciona el cambio. El informe principal no lo hemos mirado.",
+   "El nivel de alerta no cambia: en esos seis meses era «normalidad» y lo sigue siendo."
+  ],
+  "principal": {
+   "tipo": "corregida",
+   "que": "Órbigo (León), índice de escasez, de 0 a 1",
+   "periodo": "mayo de 2026",
+   "antes": "0,490",
+   "ahora": "0,889",
+   "dif": "+0,399"
+  }
+ },
+ {
+  "noche": "2026-12-16",
+  "id": "ine-ipc",
+  "n": 1,
+  "cambios": [
+   {
+    "tipo": "corregida",
+    "que": "",
+    "periodo": "noviembre de 2026",
+    "antes": "4,1",
+    "ahora": "4,0",
+    "unidad": "%",
+    "dif": "−0,1",
+    "avisada": true
+   }
+  ],
+  "notas": [
+   "A final de mes el INE da un avance, y dos semanas después, la cifra definitiva."
+  ],
+  "principal": {
+   "tipo": "corregida",
+   "que": "",
+   "periodo": "noviembre de 2026",
+   "antes": "4,1",
+   "ahora": "4,0",
+   "unidad": "%",
+   "dif": "−0,1",
+   "avisada": true
+  }
+ }
+]

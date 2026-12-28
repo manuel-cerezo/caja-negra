@@ -1,0 +1,173 @@
+// Lógica pura de la lista de todos los datos (OD-102): de los ficheros de public/data a una ficha por dato,
+// con su última cifra, su fecha y su línea. No se guarda en el repo: vite.config.ts la calcula al servir y
+// al construir (/data/lista.json) y src/prerender.tsx la usa para el HTML.
+
+const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
+const n = (v, d = 0) => nf(d).format(v).replace("-", "−");
+const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const ult = (s) => s.at(-1);
+const suma = (a) => a.reduce((x, y) => x + (y ?? 0), 0);
+const media = (a) => suma(a) / a.length;
+const DIA = 86400000;
+
+/** El último día de un periodo: «2026», «2026-Q3», «2026-11», «2026-W47» o un día. */
+export function finDe(p) {
+  let m;
+  if (/^\d{4}$/.test(p)) return `${p}-12-31`;
+  if ((m = /^(\d{4})-Q(\d)$/.exec(p))) return new Date(Date.UTC(+m[1], m[2] * 3, 0)).toISOString().slice(0, 10);
+  if ((m = /^(\d{4})-(\d\d)$/.exec(p))) return new Date(Date.UTC(+m[1], +m[2], 0)).toISOString().slice(0, 10);
+  if ((m = /^(\d{4})-W(\d\d)$/.exec(p))) {
+    const cuatro = Date.UTC(+m[1], 0, 4), lunes = cuatro - ((new Date(cuatro).getUTCDay() + 6) % 7) * DIA;
+    return new Date(lunes + (m[2] * 7 - 1) * DIA).toISOString().slice(0, 10);
+  }
+  return p.slice(0, 10);
+}
+/** Un periodo en corto, para la columna de la fecha. */
+export function enCorto(p) {
+  let m;
+  if (/^\d{4}$/.test(p)) return p;
+  if ((m = /^(\d{4})-Q(\d)$/.exec(p))) return `${m[2]}.º trim. ${m[1]}`;
+  if ((m = /^(\d{4})-(\d\d)$/.exec(p))) return `${MES[m[2] - 1]} ${m[1]}`;
+  const d = finDe(p);
+  return `${+d.slice(8)} ${MES[d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
+}
+const largo = (d, conDia) => `${conDia ? `${+d.slice(8)} de ` : ""}${MESES[d.slice(5, 7) - 1]} de ${d.slice(0, 4)}`;
+const redondo = (s, k) => s.slice(-k).map((v) => (v == null ? null : +v.toPrecision(5)));
+/** Quita del final lo que aún no se ha publicado. */
+const hastaDato = (periodos, valores) => {
+  let i = valores.length - 1;
+  while (i >= 0 && valores[i] == null) i--;
+  return [periodos[i], valores[i], valores.slice(0, i + 1)];
+};
+
+/**
+ * Cuántos días puede tardar un dato, desde el último que hay, antes de decir que está parado: lo que suele
+ * tardar en salir más un margen. Lo que no está aquí no se vigila (sale una vez al año o sin fecha).
+ */
+const PLAZO = {
+  ipc: 60, comida: 80, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, hipotecas: 130, euribor: 60, alquiler: 330,
+  epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, turistas: 100, pasajeros: 270, internet: 130,
+  poblacion: 270, defunciones: 90, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330,
+  embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
+  electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
+};
+/** Lo que se sabe de por qué está parado un dato. */
+const PORQUE = {
+  "inflacion-ue": "Avisado: Eurostat archivó esta tabla y publica otra, con una clasificación nueva.",
+  subterraneas: "El fichero no se ha vuelto a tocar, aunque en su nombre pone «mensual». No sabemos si han avisado.",
+  trafico: "El informe suele salir cada mañana. No sabemos si han avisado.",
+};
+
+/** `lee(nombre)` devuelve un JSON de public/data («caja/comida»). Sale { hoy, temas: [{ tema, datos }] }. */
+export function lista(lee) {
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const hoy = lee("cambios").noches[0].noche;
+  /** De una serie [[periodo, valor]]. */
+  const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
+  /** De dos listas a la par. */
+  const deListas = (periodos, valores, d, k = 48, por = 1) => { const [p, v, s] = hastaDato(periodos, valores); return { cifra: n(v / por, d), hasta: p, serie: redondo(s, k) }; };
+  /** La cifra `i` de una página de la caja negra, con una serie de su primer gráfico. */
+  const deCaja = (f, i = 0, cual = 0, k = 48) => {
+    const { cifras, graficos: [g], hasta } = caja[f];
+    return { cifra: n(cifras[i].valor, cifras[i].decimales), hasta, serie: g ? redondo(hastaDato(g.periodos, g.series[cual].valores)[2], k) : null };
+  };
+  const emb = lee("embalses"), carb = lee("carburantes"), carbH = lee("carburantes-historico"), ace = lee("aceite"), viv = lee("vivienda"), hip = lee("hipotecas");
+  const paro = lee("paro-registrado"), afi = lee("afiliados"), aer = lee("aeropuertos"), fib = lee("banda-ancha"), pad = lee("padron"), def = lee("defunciones"), tra = lee("trafico"), cri = lee("criminalidad");
+  const llu = lee("lluvia-acumulada"), rio = lee("rios").stations.filter((s) => s.flow != null && s.normal != null), sub = lee("subterraneas"), esc = lee("escasez"), bal = lee("baleares").reserves, ceu = lee("ceuta-melilla"), gc = lee("presas-gran-canaria"), can = lee("agua-canarias"), ten = lee("captaciones-tenerife");
+  const ele = lee("electricidad"), hid = lee("hidraulica"), tem = lee("temperatura"), inc = lee("incendios"), cip = lee("cipaj");
+
+  const donde = caja["vivienda-comunidades"].cifras[1], espera = caja["lista-de-espera-comunidades"].cifras[0], { catalogo, pib, paro: paroUE, inflacion, terremotos: ter } = caja.cifras;
+  const pozos = sub.stations.filter((s) => s.level), grados = tem.places.filter((p) => p.temp != null && p.normal != null).map((p) => p.temp - p.normal), calor = media(grados);
+  const mesEnCurso = finDe(tra.until.slice(0, 7)) === tra.until ? null : `${tra.year}-${+tra.until.slice(5, 7)}`;
+  const carretera = Object.entries(tra.months).flatMap(([a, m]) => m.map((v, i) => [`${a}-${i + 1}`, v])).filter(([p, v]) => v != null && p !== mesEnCurso).map((x) => x[1]);
+  const quemadas = suma(inc.weeks), pozosTf = suma(Object.values(ten.counts));
+
+  const TEMAS = [
+    ["Precios y vivienda", [
+      ["ipc", "Subida de los precios (IPC)", "Cuánto han subido en un año", "INE", de(ind.IPC290750, 1), "%", ["ine-ipc", "ine-tablas-ipc"], "/indicadores"],
+      ["comida", "Precio de la comida", "Cuánto han subido la comida y la bebida en un año", "INE", deCaja("comida"), "%", ["ine-ipc-grupos"], "/comida"],
+      ["gasolina", "Gasolina y diésel", "El litro de gasolina 95, de media", "Transición Ecológica", { ...deListas(carbH.dates, carbH.spain.g95, 3, 120), cifra: n(carb.spain.g95, 3), hasta: carb.date }, "€/l", ["carburantes"], "/carburantes"],
+      ["aceite", "Aceite de oliva", "El kilo de virgen extra al salir de la almazara", "Comisión Europea", deListas(ace.weeks, ace.spain.extra, 2, 104, 100), "€/kg", [], "/aceite"],
+      ["vivienda", "Precio de la vivienda", "Cuánto han subido las casas en un año", "INE", de(ind.IPV1376, 1), "%", ["ine-precio-vivienda"], "/indicadores"],
+      ["vivienda-comunidades", "Precio de la vivienda por comunidades", `Donde más sube, ${donde.texto.split(",")[0]}`, "INE", deCaja("vivienda-comunidades", 1, 1), "%", ["ine-vivienda-comunidades"], "/vivienda-comunidades"],
+      ["metro", "Valor del metro cuadrado", "A cuánto se tasa, de media", "Ministerio de Vivienda", deListas(viv.quarters, viv.spain, 0, 80), "€/m²", ["mivau-valor-tasado"], "/vivienda"],
+      ["hipotecas", "Hipotecas firmadas", "Hipotecas de vivienda en un mes", "INE", de(ind.HPT34618, 0, 72), "", ["ine-hipotecas"], "/indicadores"],
+      ["euribor", "Euríbor", "El interés que mueve las hipotecas", "Banco de España", de(hip.D_1NBAF472, 3, 120), "%", [], "/euribor"],
+      ["alquiler", "Alquiler en Cataluña", "Lo que se paga al mes en Barcelona", "Generalitat", deCaja("alquiler-cataluna"), "€", ["cat-alquiler"], "/alquiler-cataluna"],
+    ]],
+    ["Trabajo", [
+      ["epa", "Tasa de paro (EPA)", "Quien busca trabajo y no lo tiene", "INE", de(ind.EPA452434, 2), "%", ["ine-tasa-paro", "ine-paro-provincias"], "/paro"],
+      ["apuntados", "Parados apuntados", "Personas en las oficinas de empleo", "SEPE", deListas(paro.months, paro.spain, 0), "", ["sepe-paro-2026", "sepe-paro-2025"], "/paro"],
+      ["contratos", "Contratos firmados", "Contratos en un mes", "SEPE", (() => { const { graficos: [g] } = caja.contratos; return { ...deCaja("contratos"), serie: g.periodos.map((_, i) => suma(g.series.map((s) => s.valores[i]))) }; })(), "", ["sepe-contratos-2026"], "/contratos"],
+      ["afiliados", "Afiliados a la Seguridad Social", "Gente trabajando dada de alta", "Seguridad Social", deListas(afi.months, afi.spain, 0), "", ["ss-afiliados"], "/paro"],
+    ]],
+    ["Economía", [
+      ["pib", "Crecimiento de la economía (PIB)", "Cuánto crece en un año", "INE", de(ind.CNTR6723, 1), "%", ["ine-pib"], "/indicadores"],
+      ["pib-ue", "PIB, comparado con la UE", "España, con la cuenta de Eurostat", "Eurostat", de(pib, 1), "%", ["eurostat-pib"], "/europa"],
+      ["paro-ue", "Paro, comparado con la UE", "España, con la cuenta de Eurostat", "Eurostat", de(paroUE, 1, 72), "%", ["eurostat-paro"], "/europa"],
+      ["inflacion-ue", "Inflación, comparada con la UE", "España, con la cuenta de Eurostat", "Eurostat", de(inflacion, 1, 72), "%", ["eurostat-inflacion"], "/europa"],
+      ["deuda", "Deuda pública", "Lo que deben todas las administraciones, frente a lo que produce el país", "Eurostat", deCaja("deuda-publica"), "% del PIB", ["eurostat-deficit-deuda"], "/deuda-publica"],
+      ["turistas", "Turistas extranjeros", "Los que entran en un mes", "INE", de(ind.FREG337, 0, 72), "", ["ine-turistas"], "/indicadores"],
+      ["pasajeros", "Pasajeros de avión", "Los que embarcan en un mes", "Eurostat", { cifra: n(aer.total.passengers), hasta: aer.month }, "", ["eurostat-aeropuertos"], "/aviones"],
+      ["internet", "Internet en casa", "Líneas de fibra", "CNMC", deListas(fib.months, fib.spain.fibre, 0, 120), "", ["cnmc-banda-ancha"], "/banda-ancha"],
+    ]],
+    ["Población y muertes", [
+      ["poblacion", "Población de España", "Cuántos vivimos aquí", "INE", de(ind.ECP320, 0), "", ["ine-poblacion", "ine-poblacion-provincias"], "/indicadores"],
+      ["padron", "Población de cada municipio", `Los ${n(pad.spain.municipalities)} municipios, en el padrón`, "INE", { ...deListas(pad.years.map((a) => `${a}-01-01`), pad.spain.population, 0) }, "", ["ine-tablas-padron"], "/padron"],
+      // Las dos últimas semanas del INE se quedan muy cortas y luego suben: la página tampoco las cuenta.
+      ["defunciones", "Defunciones de cada semana", "Cuántas personas mueren en una semana", "INE", (() => { const [, , s] = hastaDato(def.weeks, def.spain), fin = s.length - 2; return deListas(def.weeks.slice(0, fin), s.slice(0, fin), 0, 104); })(), "", ["ine-defunciones"], "/defunciones"],
+    ]],
+    ["Carretera y delitos", [
+      ["trafico", "Muertos en carretera", "En lo que va de año", "DGT", { cifra: n(tra.spain.deaths.current), hasta: tra.until, serie: redondo(carretera, 60) }, "", ["dgt-24h", "dgt-24h-provincias", "dgt-anuario"], "/trafico"],
+      ["delitos", "Delitos por provincia", `Los conocidos de enero a ${MESES[cri.until.slice(5, 7) - 1]}`, "Interior", deListas(cri.years.map(() => cri.until), cri.spain.total, 0), "", ["interior-delitos"], "/criminalidad"],
+      ["delitos-cataluna", "Delitos en Cataluña", "Los que conocen los Mossos en un mes", "Generalitat", deCaja("delitos-cataluna"), "", ["cat-delitos"], "/delitos-cataluna"],
+    ]],
+    ["Sanidad", [
+      ["espera", "Lista de espera para operarse", "Personas esperando", "Ministerio de Sanidad", deCaja("lista-de-espera"), "", ["sanidad-espera"], "/lista-de-espera"],
+      ["espera-comunidades", "Lista de espera por comunidades", `La más larga, ${espera.texto.replace(/^de media para operarse /, "").split(",")[0]}`, "Ministerio de Sanidad", deCaja("lista-de-espera-comunidades"), "días", ["sanidad-espera-comunidades"], "/lista-de-espera-comunidades"],
+    ]],
+    ["Agua", [
+      ["embalses", "Embalses", "Cómo de llenos están", "Transición Ecológica", { ...de(emb.history, 1, 156), hasta: emb.date }, "%", ["miteco-embalses", "miteco-embalses-historico"], "/embalses"],
+      ["lluvia", "Lluvia", "Litros por metro cuadrado desde octubre, en la Península", "Transición Ecológica", { cifra: n(llu.peninsula.rain), hasta: llu.date }, "l/m²", ["miteco-lluvia"], "/lluvia"],
+      ["rios", "Caudal de los ríos", `Puntos con menos agua de lo normal, de ${rio.length}`, "Transición Ecológica", { cifra: n(rio.filter((s) => s.flow < s.normal).length), hasta: lee("rios").date }, "", ["miteco-rios"], "/rios"],
+      ["subterraneas", "Agua bajo tierra", `Pozos con el nivel bajo, de ${pozos.length}`, "Transición Ecológica", { cifra: n(pozos.filter((s) => s.level === "bajo").length), hasta: sub.month, serie: redondo(sub.history.map((h) => h[1]), 60) }, "", ["miteco-subterraneas"], "/embalses#aguas-subterraneas"],
+      ["escasez", "Escasez de agua", `Zonas en alerta o emergencia, de ${n(suma(Object.values(esc.count)))}`, "Transición Ecológica", { cifra: n(esc.count.alerta + esc.count.emergencia), hasta: esc.date.slice(0, 7) }, "", ["miteco-escasez"], "/embalses#escasez"],
+      ["baleares", "Reservas de Baleares", "Cómo de llenos están los acuíferos", "Govern balear", { cifra: n(bal.total), hasta: bal.month }, "%", ["baleares-reservas"], "/embalses/cuenca/mallorca"],
+      ["ceuta-melilla", "Embalses de Ceuta y Melilla", "Lo que guardan los tres", "C. H. del Guadalquivir", { cifra: n(suma(ceu.reservoirs.map((r) => r.volume)), 2), hasta: ceu.updated.slice(0, 10) }, "hm³", ["chg-ceuta-melilla"], "/embalses/cuenca/ceuta"],
+      ["gran-canaria", "Presas de Gran Canaria", "Cómo de llenas están", "Consejo Insular de Aguas", deListas(gc.months.map((m) => m.month), gc.months.map((m) => m.percent), 1), "%", ["gran-canaria-presas"], "/embalses/cuenca/gran-canaria"],
+      ["desalada", "Agua desalada en Canarias", "La que sale de las desaladoras en un año, sin La Palma", "Transición Ecológica", { cifra: n(suma(Object.values(can.islands).map((i) => ult(i.desalinated)))), cuando: ult(can.years) }, "hm³", [], "/embalses/cuenca/tenerife"],
+      ["tenerife", "Pozos y galerías de Tenerife", "Obras para sacar agua del subsuelo, una a una", "Consejo Insular de Aguas", { cifra: n(pozosTf), hasta: ten.updated.slice(0, 10) }, "", [], "/embalses/cuenca/tenerife"],
+    ]],
+    ["Energía, tiempo y tierra", [
+      ["electricidad", "Electricidad", "La que sale de fuentes renovables", "Red Eléctrica", { cifra: n(ult(ele.weeks).renewable, 1), hasta: ult(ele.weeks).end, serie: redondo(ele.weeks.map((w) => w.renewable), 52) }, "%", [], "/electricidad"],
+      ["hidraulica", "Electricidad de los embalses", "La que se saca del agua, del total", "Red Eléctrica", { cifra: n(hid.week.share, 1), hasta: hid.week.end, serie: redondo(hid.months.map((m) => m.share), 12) }, "%", [], "/embalses"],
+      ["temperatura", "Temperatura", "Diferencia con lo normal, de media, en una semana", "AEMET", { cifra: `${calor > 0 ? "+" : ""}${n(calor, 1)}`, hasta: tem.to }, "°C", [], "/temperatura"],
+      ["incendios", "Superficie quemada", "Hectáreas en lo que va de año", "Copernicus", { cifra: n(quemadas), hasta: inc.until, serie: redondo([...Object.values(inc.history).map((h) => h.total), quemadas], 40) }, "ha", ["effis-totales", "effis-semanas"], "/incendios"],
+      ["aire-cataluna", "Aire de Cataluña", "Dióxido de nitrógeno, media de un día", "Generalitat", deCaja("aire-cataluna"), "µg/m³", ["cat-aire"], "/aire-cataluna"],
+      ["aire-euskadi", "Aire de Euskadi", "Dióxido de nitrógeno, media de un día", "Gobierno Vasco", deCaja("aire-euskadi"), "µg/m³", ["euskadi-aire"], "/aire-euskadi"],
+      ["terremotos", "Terremotos", "Los de los últimos 30 días", "Instituto Geográfico Nacional", { cifra: n(ter.cuantos), hasta: ter.hasta, serie: ter.porDia }, "", ["ign-terremotos"], "/terremotos"],
+    ]],
+    ["Catálogo y elecciones", [
+      ["organismos", "Datos que publica cada organismo", "Conjuntos de datos en el catálogo", "datos.gob.es", { cifra: n(catalogo.conjuntos), hasta: hoy }, "", ["catalogo-organismos"], "/datos-gob-es"],
+      ["catalogo", "Buscador del catálogo", "Fichas del Estado, sin las del INE", "datos.gob.es", { cifra: n(catalogo.estado), hasta: hoy }, "", ["catalogo-estado"], "/datasets"],
+      ["cipaj", "Anuncios del CIPAJ de Zaragoza", "Anuncios para jóvenes, ahora mismo", "Ayuntamiento de Zaragoza", { cifra: n(cip.total), hasta: cip.checked }, "", [], "/datasets/l01502973-anuncios-para-jovenes-del-cipaj"],
+      ["elecciones", "Elecciones generales", "Dónde están los resultados oficiales", "Interior y otros", { cifra: "1996 – 2026", cuando: "" }, "", [], "/elecciones"],
+    ]],
+  ];
+
+  return {
+    hoy,
+    temas: TEMAS.map(([tema, datos]) => ({
+      tema,
+      datos: datos.map(([id, nombre, que, quien, { cifra, hasta, cuando, serie = null }, unidad, fuentes, ruta]) => {
+        const fin = hasta && finDe(hasta), dias = fin ? Math.round((Date.parse(hoy) - Date.parse(fin)) / DIA) : 0;
+        const conDia = hasta && /^\d{4}-\d\d-\d\d/.test(hasta);
+        return {
+          id, nombre, que, quien, cifra, unidad, fecha: cuando ?? enCorto(hasta), serie, fuentes, ruta,
+          ...(PLAZO[id] && dias > PLAZO[id] ? { parada: { desde: largo(fin, conDia), corto: enCorto(hasta), dias, porque: PORQUE[id] ?? "No sabemos por qué." } } : {}),
+        };
+      }),
+    })),
+  };
+}

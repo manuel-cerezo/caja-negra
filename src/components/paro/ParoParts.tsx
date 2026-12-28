@@ -1,5 +1,6 @@
+import { ProvincePageLink } from "@/components/ProvincePageLink";
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense } from "react";
-import { Link } from "react-router-dom";
 import { Spinner } from "@/components/ui/States";
 import type { Affiliates, RegisteredUnemployment, UnemploymentMap } from "@/lib/api/paro";
 import { formatEuroPeriod } from "@/lib/api/eurostat";
@@ -20,28 +21,21 @@ const ParoChart = lazyChart(() => import("@/components/charts/ParoChart"));
 
 const millionsFmt = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** «2,42» and «millones de personas», or «98.200» and «personas»: the figure, big, and its unit. */
+/** «2,42» and «millones», or «98.200» and «personas»: the figure, big, and its unit, short enough to go beside it. */
 function bigFigure(count: number, unit: string): [string, string] {
-  return count >= 1_000_000 ? [millionsFmt.format(count / 1_000_000), `millones de ${unit}`] : [formatPeople(count), unit];
+  return count >= 1_000_000 ? [millionsFmt.format(count / 1_000_000), "millones"] : [formatPeople(count), unit];
 }
 
 /** A figure of every month, big, with its changes in a month and in a year. */
 function MonthlyFigure({ title, figures, unit }: { title: string; figures: RegisteredFigures; unit: string }) {
   const [number, label] = bigFigure(figures.count, unit);
   return (
-    <div>
-      <dt className="text-xl text-foreground">
-        {title}, {monthAndYear(figures.month)}
-      </dt>
-      <dd className="mt-1">
-        <span className="text-5xl font-medium leading-none tabular-nums text-foreground">{number}</span>{" "}
-        <span className="text-lg text-muted">{label}</span>
-        <p className="mt-2 text-[15px] leading-snug text-muted">
-          {formatChange(figures.monthPercent)} frente a {monthName(figures.previousMonth)} y {formatChange(figures.yearPercent)}{" "}
-          frente a hace un año.
-        </p>
-      </dd>
-    </div>
+    <Cifra
+      valor={number}
+      unidad={label}
+      texto={`${title}, ${monthAndYear(figures.month)}`}
+      nota={`${formatChange(figures.monthPercent)} frente a ${monthName(figures.previousMonth)} y ${formatChange(figures.yearPercent)} frente a hace un año.`}
+    />
   );
 }
 
@@ -56,22 +50,18 @@ interface FiguresProps {
 /** Registered unemployment, the rate of the EPA and the affiliates to the Social Security, in big figures. */
 export function ParoFigures({ figures, rate, rates, affiliates }: FiguresProps) {
   return (
-    <dl className="grid gap-x-10 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-2 lg:grid-cols-3">
+    <Cifras className="sm:grid-cols-2 lg:grid-cols-3">
       <MonthlyFigure title="Paro registrado" figures={figures} unit="personas" />
       {rate !== null && rates && (
-        <div>
-          <dt className="text-xl text-foreground">Tasa de paro (EPA), {formatEuroPeriod(rates.period)}</dt>
-          <dd className="mt-1">
-            <span className="text-5xl font-medium leading-none tabular-nums text-foreground">{formatRate(rate)}</span>{" "}
-            <span className="text-lg text-muted">%</span>
-            <p className="mt-2 text-[15px] leading-snug text-muted">
-              {rate === rates.spain ? "La EPA sale cada tres meses; el paro registrado, cada mes." : compareRate(rate - rates.spain)}
-            </p>
-          </dd>
-        </div>
+        <Cifra
+          valor={formatRate(rate)}
+          unidad="%"
+          texto={`Tasa de paro (EPA), ${formatEuroPeriod(rates.period)}`}
+          nota={rate === rates.spain ? "La EPA sale cada tres meses; el paro registrado, cada mes." : compareRate(rate - rates.spain)}
+        />
       )}
       {affiliates && <MonthlyFigure title="Afiliados a la Seguridad Social" figures={affiliates} unit="afiliados" />}
-    </dl>
+    </Cifras>
   );
 }
 
@@ -105,7 +95,6 @@ export function AffiliatesEvolution({ data, code, place }: { data: Affiliates; c
           data={data}
           code={code}
           name="Afiliados"
-          color={3}
           label={`Afiliados a la Seguridad Social en ${place}, cada mes`}
         />
       </Suspense>
@@ -119,14 +108,15 @@ export function ParoProvinceList({ provinces, current }: { provinces: Unemployme
     <ul className="grid grid-cols-1 gap-x-5 border-t border-foreground min-[420px]:grid-cols-2 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4">
       {provinces.map((p) => (
         <li key={p.code}>
-          <Link
+          <ProvincePageLink
             to={paroProvincePath(p.name)}
             aria-current={p.code === current ? "page" : undefined}
-            className="flex items-baseline justify-between gap-2 border-b border-border py-2 hover:bg-land aria-[current=page]:bg-land"
+            className="flex items-baseline justify-between gap-2 border-b border-border py-2"
+            linkClass="hover:bg-land aria-[current=page]:bg-land"
           >
             <span className="text-lg font-medium leading-tight text-foreground">{p.name}</span>
             <span className="whitespace-nowrap text-sm tabular-nums text-muted">{formatChange(p.figures.yearPercent)}</span>
-          </Link>
+          </ProvincePageLink>
         </li>
       ))}
     </ul>

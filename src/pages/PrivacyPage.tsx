@@ -11,7 +11,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="mb-2 text-2xl">Qué medimos</h2>
           <p>Este proyecto de Manuel Cerezo usa PostHog en su región europea para conocer las páginas visitadas,
-            la procedencia de las visitas, el dispositivo, las búsquedas, las interacciones con el mapa y el teletexto,
+            la procedencia de las visitas, el dispositivo, las búsquedas, las interacciones con las tablas y el teletexto,
             los errores y la velocidad de carga. No hay cuentas de usuario, perfiles personales ni grabaciones de sesiones.</p>
         </section>
         <section>

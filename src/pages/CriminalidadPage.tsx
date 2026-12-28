@@ -1,3 +1,4 @@
+import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -105,14 +106,11 @@ function Summary({ data, place }: { data: KnownCrime; place: CrimePlace }) {
       <p className="mb-4 text-muted">
         {place.name}, {monthsText(data)} de {data.year}:
       </p>
-      <dl className="grid gap-x-8 gap-y-6 border-t border-foreground pt-4 sm:grid-cols-3">
+      <Cifras>
         {figures.map(([value, label]) => (
-          <div key={label} className="flex flex-col-reverse justify-end">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mb-1 whitespace-nowrap text-5xl font-medium leading-none tabular-nums text-foreground">{value}</dd>
-          </div>
+          <Cifra key={label} valor={value} texto={label} />
         ))}
-      </dl>
+      </Cifras>
 
       <p className="mt-8 max-w-2xl text-[17px] leading-relaxed">
         En esos meses se conocieron unos <strong className="font-semibold">{roundCases(cases)} delitos</strong> {place.inside}, frente a{" "}

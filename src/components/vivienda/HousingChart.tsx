@@ -23,8 +23,8 @@ export default function HousingChart({ data, province, label }: Props) {
     return timeSeriesOption(
       data.quarters.map(formatEuroPeriod),
       [
-        { name: "España", color: t.series[1], values: data.spain },
-        ...(code && name ? [{ name, color: t.series[2], values: data.provinces[code] }] : []),
+        { name: "España", color: t.accent, values: data.spain },
+        ...(code && name ? [{ name, color: t.series[1], values: data.provinces[code] }] : []),
       ],
       t,
       {

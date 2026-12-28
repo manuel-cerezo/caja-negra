@@ -2,12 +2,19 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CheapestStations, FuelPrices } from "@/lib/api/carburantes";
 import { formatPrice } from "@/lib/carburantes";
 import { cheapestStationsQuery, fuelPricesQuery } from "@/lib/queries";
 import CarburantesPage from "./CarburantesPage";
 import CarburantesProvinciaPage from "./CarburantesProvinciaPage";
+
+// Las páginas de provincia están aparcadas (OD-102): su código se sigue probando como si no lo estuvieran.
+const provinces = vi.hoisted(() => ({ PROVINCE_PAGES: true }));
+vi.mock("@/lib/provincePages", () => provinces);
+afterEach(() => {
+  provinces.PROVINCE_PAGES = true;
+});
 
 const read = (file: string) => JSON.parse(readFileSync(`public/data/${file}`, "utf8"));
 const prices: FuelPrices = read("carburantes.json");
@@ -40,6 +47,14 @@ describe("the page of the fuels", () => {
     expect(markup).toContain('href="/carburantes/santa-cruz-de-tenerife"');
     expect(markup).toContain("Geoportal de Gasolineras");
     expect(markup).toContain("CC BY 4.0");
+  });
+
+  it("names the provinces, without links, while their pages are parked", () => {
+    provinces.PROVINCE_PAGES = false;
+    const markup = html("/carburantes");
+    expect(markup).toContain("<span>Cádiz</span>");
+    expect(markup).not.toMatch(/href="\/carburantes\//);
+    expect(markup).not.toContain("Pulsa en una provincia");
   });
 });
 

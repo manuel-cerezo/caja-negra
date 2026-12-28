@@ -3,7 +3,6 @@ import EChart from "./EChart";
 import { chartTheme, timeSeriesOption } from "./options";
 import { useTheme } from "@/lib/useTheme";
 import type { MonthlyByProvince } from "@/lib/api/paro";
-import type { SeriesColor } from "./options";
 import { monthAndYear } from "@/lib/unemployment";
 
 const SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -15,11 +14,10 @@ interface Props {
   label: string;
   /** Of the line, in its tooltip: «Paro registrado» or «Afiliados». */
   name?: string;
-  color?: SeriesColor;
 }
 
 /** Registered unemployment or affiliates of every month, in Spain or in a province. */
-export default function ParoChart({ data, code, label, name = "Paro registrado", color = 2 }: Props) {
+export default function ParoChart({ data, code, label, name = "Paro registrado" }: Props) {
   const { theme } = useTheme();
 
   const option = useMemo(() => {
@@ -34,7 +32,7 @@ export default function ParoChart({ data, code, label, name = "Paro registrado",
         return [categories[i], month.endsWith("-01") ? `${name} ${month.slice(2, 4)}` : name];
       }),
     );
-    return timeSeriesOption(categories, [{ name, color: t.series[color], values }], t, {
+    return timeSeriesOption(categories, [{ name, color: t.accent, values }], t, {
       unit: "personas",
       decimals: 0,
       zoom: false,
@@ -42,7 +40,7 @@ export default function ParoChart({ data, code, label, name = "Paro registrado",
       labelWhen: (i) => monthOf(data.months[i]) % 3 === 0,
       axisLabel: (category) => short.get(category) ?? category,
     });
-  }, [data, code, name, color, theme]);
+  }, [data, code, name, theme]);
 
   return <EChart option={option} height={280} ariaLabel={label} />;
 }

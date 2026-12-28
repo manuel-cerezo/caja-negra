@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { basinPath, groupByBasin } from "./embalses";
 import { linkPreviews } from "./linkPreviews";
+import { PAGINAS_CAJA } from "./cajaPaginas";
+import { PROVINCE_PAGES } from "./provincePages";
 import { groupByProvince, provincePath } from "./provincias";
 import { SITE_URL, sitemap, structuredData } from "./seo";
 
@@ -13,6 +15,7 @@ const indicators = readJson("indicadores.json");
 const balearic = readJson("baleares.json");
 const tenerife = readJson("captaciones-tenerife.json");
 const fuel = readJson("carburantes.json");
+const cambios = readJson("cambios.json");
 
 describe("structuredData", () => {
   it("places a reservoir in its basin", () => {
@@ -147,11 +150,11 @@ describe("structuredData", () => {
     expect(dataset.temporalCoverage).toBeUndefined();
   });
 
-  it("describes the passengers of the airports on the home page", () => {
-    const [, dataset] = structuredData("", snapshot, { airports }) as [{}, any];
+  it("describes the passengers of the airports in their page", () => {
+    const [dataset] = structuredData("aviones", snapshot, { airports }) as any[];
     expect(dataset).toMatchObject({
       "@type": "Dataset",
-      url: `${SITE_URL}/?capa=aeropuertos`,
+      url: `${SITE_URL}/aviones`,
       dateModified: airports.updated,
       temporalCoverage: airports.month,
       creator: { name: "Eurostat" },
@@ -159,16 +162,33 @@ describe("structuredData", () => {
     });
   });
 
-  it("describes the recent earthquakes of the IGN on the home page", () => {
-    const [, , dataset] = structuredData("", snapshot, { airports, earthquakes }) as [{}, {}, any];
+  it("describes the recent earthquakes of the IGN in their page", () => {
+    const [dataset] = structuredData("terremotos", snapshot, { earthquakes }) as any[];
     expect(dataset).toMatchObject({
       "@type": "Dataset",
-      url: `${SITE_URL}/?capa=terremotos`,
+      url: `${SITE_URL}/terremotos`,
       dateModified: earthquakes.updated,
       creator: { name: "Instituto Geográfico Nacional" },
       isBasedOn: earthquakes.source.url,
       distribution: { contentUrl: `${SITE_URL}/data/terremotos.json` },
     });
+  });
+
+  it("describes the pages made from what is recorded every night, with their sources and conditions", () => {
+    for (const slug of PAGINAS_CAJA) {
+      const [dataset] = structuredData(slug, snapshot) as any[];
+      expect(dataset, slug).toMatchObject({ "@type": "Dataset", url: `${SITE_URL}/${slug}`, distribution: { contentUrl: `${SITE_URL}/data/caja/${slug}.json` } });
+      expect(dataset.creator.length, slug).toBeGreaterThan(0);
+      expect(dataset.license[0], slug).toMatch(/^https:/);
+    }
+  });
+
+  it("describes the figures that have changed, and each change after them", () => {
+    const [dataset] = structuredData("cambios", snapshot, { cambios }) as any[];
+    expect(dataset).toMatchObject({ "@type": "Dataset", url: `${SITE_URL}/cambios`, dateModified: cambios.noches[0].noche });
+    const [{ noche, id }] = cambios.correcciones;
+    const [breadcrumb] = structuredData(`cambios/${noche}/${id}`, snapshot) as any[];
+    expect(breadcrumb.itemListElement).toHaveLength(2);
   });
 
   it("describes the series of the INE, the Banco de España and Eurostat", () => {
@@ -270,7 +290,7 @@ describe("sitemap", () => {
     ]);
   });
 
-  it("lists every reservoir, basin and province, dated with the bulletin", () => {
+  it("lists every reservoir and basin, dated with the bulletin", () => {
     const xml = sitemap(linkPreviews(snapshot).map((p) => p.path), snapshot.date);
     for (const r of snapshot.reservoirs) {
       expect(xml, r.slug).toContain(`<loc>${SITE_URL}/embalses/${r.slug}</loc><lastmod>${snapshot.date}</lastmod>`);
@@ -279,7 +299,8 @@ describe("sitemap", () => {
       expect(xml, basin.name).toContain(`<loc>${SITE_URL}${basinPath(basin.name)}</loc><lastmod>${snapshot.date}</lastmod>`);
     }
     for (const province of groupByProvince(snapshot.reservoirs)) {
-      expect(xml, province.name).toContain(`<loc>${SITE_URL}${provincePath(province.name)}</loc><lastmod>${snapshot.date}</lastmod>`);
+      // Parked for now (provincePages.ts): out of the sitemap, like any address that redirects.
+      expect(xml.includes(`<loc>${SITE_URL}${provincePath(province.name)}</loc><lastmod>${snapshot.date}</lastmod>`), province.name).toBe(PROVINCE_PAGES);
     }
     // The aliases redirect: they aren't pages.
     expect(xml).not.toContain("/embalses/las-cogotas<");

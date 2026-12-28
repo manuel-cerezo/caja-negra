@@ -34,7 +34,7 @@ describe("indicatorsDescription", () => {
 describe("fullTitle", () => {
   it("adds the name of the site while it fits", () => {
     expect(fullTitle("Embalses del Tajo hoy: al 52 %")).toBe("Embalses del Tajo hoy: al 52 % | OpenData");
-    expect(fullTitle("")).toBe("OpenData | El mapa de los datos abiertos de España");
+    expect(fullTitle("")).toBe("OpenData | Los datos públicos de España y cómo cambian");
   });
 
   it("leaves it out before Google cuts the title", () => {
@@ -46,7 +46,7 @@ describe("fullTitle", () => {
     for (const { path, title } of linkPreviews(readJson("embalses.json"), readJson("carburantes.json"), readJson("hipotecas.json"), readJson("electricidad.json"), {
       registered: readJson("paro-registrado.json"),
       rates: readJson("paro-provincias.json"),
-    }, readJson("trafico.json"), readJson("vivienda.json"), readJson("defunciones.json"), readJson("aceite.json"), readJson("banda-ancha.json"), readJson("incendios.json"), readJson("padron.json"), readJson("criminalidad.json"))) {
+    }, readJson("trafico.json"), readJson("vivienda.json"), readJson("defunciones.json"), readJson("aceite.json"), readJson("banda-ancha.json"), readJson("incendios.json"), readJson("padron.json"), readJson("criminalidad.json"), readJson("cambios.json"))) {
       expect(fullTitle(title).length, path).toBeLessThan(MAX_TITLE);
     }
   });

@@ -36,7 +36,7 @@ describe("the page of fixed broadband", () => {
     expect(markup).toMatch(/<h1[^>]*>Fibra, ADSL y cable: el internet fijo en España<\/h1>/);
     expect(markup).toContain(`España, en ${periodText(last.month)}:`);
     expect(markup).toContain(`${formatMillions(last.fibre!)} son de fibra`);
-    expect(markup).toContain(`>${formatRate(data.rate)}</span>`);
+    expect(markup).toContain(`>${formatRate(data.rate)}<`);
     expect(markup).toContain(`En cada provincia, en ${data.year}`);
     // The years, the 52 provinces, Spain and two headers.
     expect(markup.match(/<tr>/g)!.length).toBe(broadbandYears(data).length + 52 + 1 + 2);

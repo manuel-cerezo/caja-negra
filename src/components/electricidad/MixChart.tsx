@@ -32,7 +32,7 @@ export default function MixChart({ weeks }: { weeks: ElectricityWeek[] }) {
         : "",
     );
     return {
-      grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true, show: true, backgroundColor: t.land, borderColor: t.frame },
+      grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
       legend: {
         // One line: on a phone it scrolls instead of covering the chart.
         type: "scroll",
