@@ -564,9 +564,12 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   (normalidad, prealerta, alerta o emergencia) no va escrito: es el color de la celda. El script lee
   con `pdfjs-dist` los textos y los rectángulos de color del PDF, los cruza por su posición y
   clasifica el color por su tono; no lo deduce del índice, porque los planes de sequía tienen reglas
-  para entrar y salir de cada escenario. Si un color no se reconoce, falta una demarcación, hay menos
-  de 110 UTE o el informe es más antiguo que el publicado, no se publica (`findProblem`). Las
-  demarcaciones de las comunidades autónomas (Galicia Costa, Cataluña, País Vasco, Andalucía…) no
+  para entrar y salir de cada escenario. La cabecera de las tablas trae los meses en un renglón o,
+  desde el informe de diciembre de 2026, con el año debajo: se leen las dos formas, y los meses tienen
+  que ir seguidos hasta el de la fecha. Si una cabecera no se entiende, un color no se reconoce,
+  falta una demarcación, hay menos de 110 UTE o el informe es más antiguo que el publicado, no se
+  publica (`findProblem` y `parseAnnex`). Las demarcaciones de las comunidades autónomas (Galicia
+  Costa, Cataluña, País Vasco, Andalucía…) no
   están en el anexo, así que no salen. El informe sale una vez al mes, sin día fijo: se
   [mira cada tres días](#actualización-de-los-datos), primero solo con la página y la cabecera del PDF (`scripts/mirar-escasez.mjs`),
   y solo descarga, lee y sube algo cuando hay informe nuevo. La página cita el informe, su anexo, la fecha de la
