@@ -2,8 +2,8 @@
 // y en las islas, y escribe public/data/temperatura.json con lo normal de esas fechas
 // (normales 1991-2020). Uso: AEMET_API_KEY=... npm run temperatura   (Node 22, sin dependencias)
 //
-// La clave es gratuita (https://opendata.aemet.es/centrodedescargas/altaUsuario). En GitHub
-// Actions está en el secreto AEMET_API_KEY.
+// La clave es gratuita (https://opendata.aemet.es/centrodedescargas/altaUsuario) y caduca. La que se
+// usa está solo en el servidor de los datos: ver «Temperatura» en el README.
 import { readFile, writeFile } from "node:fs/promises";
 import { addDays, buildTemperature, findProblem, lastDay, normalsIdOf, parseNumber, PLACES, serialize } from "./temperatura.mjs";
 

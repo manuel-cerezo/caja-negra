@@ -345,6 +345,15 @@ export function falloDelHook(salida) {
 }
 
 /**
+ * Si al hook solo le ha faltado tiempo: todas las pruebas que fallan han pasado de su límite. Con la
+ * máquina cargada ocurre, y no es culpa de ningún dato. Vitest pone el error tras las líneas FAIL.
+ */
+export function soloPorTiempo(salida) {
+  const errores = [...salida.matchAll(/^ *FAIL .+\n(?! *FAIL )(.*)$/gm)].map((m) => m[1]);
+  return errores.length > 0 && errores.every((e) => /^Error: (?:Test|Hook) timed out in \d+ms/.test(e));
+}
+
+/**
  * Los elementos de `lista` que hacen fallar `comprueba(elementos)`, partiendo por la mitad: con uno
  * malo entre ocho son seis comprobaciones, y no ocho. Cada mitad se prueba junto con lo ya dado por
  * bueno, así que lo que queda al quitar los malos ha pasado junto.

@@ -12,7 +12,8 @@
 //      y se sigue con el siguiente.
 //   5. Un solo push a main con todos los commits, con el hook pre-push. Hasta 3 intentos, y antes de
 //      cada uno se integra lo nuevo de main. Nunca --force ni --no-verify. Si el hook falla, busca
-//      qué dato lo hace fallar, lo aparta y sube los demás.
+//      qué dato lo hace fallar, lo aparta y sube los demás. Si es que a las pruebas les ha faltado
+//      tiempo, no culpa a ninguno: lo reintenta y, si no, la tanda falla y se repite en la siguiente.
 //
 // Uso: node scripts/servidor/actualizar-datos.mjs [--clon RUTA] [--solo DATO,DATO] [--sin-subir]
 //      node scripts/servidor/actualizar-datos.mjs --estado
@@ -61,6 +62,7 @@ import {
   mensajeOpcionales,
   resumen,
   sinEstrenar,
+  soloPorTiempo,
   tocaAvisar,
   turnoPendiente,
 } from "./datos-servidor.mjs";
@@ -377,6 +379,8 @@ async function integra(pedidos) {
   return quedan;
 }
 
+const sinTiempo = (salida) => `A las pruebas del hook les ha faltado tiempo (${falloDelHook(salida)}): la máquina va muy cargada`;
+
 /** De los datos que se iban a subir, los que hacen fallar el hook. */
 async function apartaMalos(pedidos, salidaDelPush) {
   let vueltas = 0;
@@ -390,6 +394,7 @@ async function apartaMalos(pedidos, salidaDelPush) {
     const { codigo, salida } = await ejecuta(enTurno(MINUTOS_HOOK, orden));
     // Tardar mucho no es culpa de ningún dato.
     if (codigo === 124 || codigo === 137) throw new Error(`Las comprobaciones del hook han pasado de ${MINUTOS_HOOK} minutos.`);
+    if (codigo !== 0 && soloPorTiempo(salida)) throw new Error(`${sinTiempo(salida)}. No se ha publicado nada.`);
     if (codigo !== 0) for (const p of lista) motivos.set(p, falloDelHook(salida));
     return codigo === 0;
   };
@@ -426,7 +431,9 @@ async function sube(pedidos) {
       return;
     }
     const delHook = ![MOVIDO, 124, 137].includes(codigo) && !salida.includes(HOOK_BIEN);
-    if (delHook) {
+    const lento = delHook && soloPorTiempo(salida);
+    if (lento) aviso(`${sinTiempo(salida)}.`);
+    if (delHook && !lento) {
       const buenos = await apartaMalos(quedan, salida);
       // Con el malo fuera no es un reintento de lo mismo.
       if (buenos.length < quedan.length) {
@@ -434,7 +441,9 @@ async function sube(pedidos) {
         continue;
       }
     }
-    if (intento === INTENTOS) throw new Error(`El push ha fallado ${INTENTOS} veces. No se ha publicado nada.`);
+    if (intento === INTENTOS) {
+      throw new Error(`El push ha fallado ${INTENTOS} veces. ${lento ? `${sinTiempo(salida)}. ` : ""}No se ha publicado nada.`);
+    }
     log(`El push no ha salido (intento ${intento} de ${INTENTOS}): traigo main y lo vuelvo a intentar.`);
     await espera(intento++);
   }

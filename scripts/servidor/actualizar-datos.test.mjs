@@ -78,12 +78,17 @@ const AVISO = `#!/bin/sh
 echo "aviso $# $(echo "$1" | tr '\\n' '|')" >> "$CUADERNO"
 [ -z "$FALSO_SIN_AVISO" ]
 `;
-// Falla si hay datos malos, si main está roto o, con FALSO_HOOK_FALLA, las primeras N veces.
+// Falla si hay datos malos, si main está roto o, con FALSO_HOOK_FALLA, las primeras N veces. Con
+// FALSO_HOOK_SERIE se dice qué hace cada vez: «bien», «falla» o «lento» (una prueba sin tiempo).
 const HOOK = `#!/bin/sh
 cat >/dev/null
 echo "hook $(grep -lE 'nuevo|malo' public/data/*.json | xargs -rn1 basename -s .json | tr '\\n' ' ')token=$NODE_AUTH_TOKEN ci=$CI" >> "$CUADERNO"
 if [ -n "$FALSO_CHOCA" ] && [ ! -f "$CUADERNO.choque" ]; then touch "$CUADERNO.choque"; otra; fi
 if [ "$(grep -c ^hook "$CUADERNO")" -le "\${FALSO_HOOK_FALLA:-0}" ] || [ -n "$FALSO_MAIN_ROTO" ]; then echo " FAIL  lento.test.ts > tarda"; exit 1; fi
+case $(echo "$FALSO_HOOK_SERIE" | cut -d' ' -f"$(grep -c ^hook "$CUADERNO")" -s) in
+  falla) echo " FAIL  x.test.ts > cuadra"; echo "AssertionError: 1"; exit 1 ;;
+  lento) echo " FAIL  padron.test.mjs > acepta"; echo "Error: Test timed out in 5000ms."; exit 1 ;;
+esac
 malo=$(grep -l malo public/data/*.json) && { echo " FAIL  src/lib/x.test.ts > $malo cuadra"; exit 1; }
 echo "pre-push: todo en orden en 0 s."
 `;
@@ -294,6 +299,35 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     expect(codigo).toBe(0);
     expect(m.commits()).toHaveLength(2);
     expect(m.pasos("systemctl")).toEqual([]);
+  });
+
+  it.concurrent("si a las pruebas les falta tiempo, lo reintenta sin culpar al dato", async () => {
+    const m = mundo();
+    const { codigo, salida } = await m.lanza({ falso: { trafico: "nuevo" }, FALSO_HOOK_SERIE: "lento lento bien" }, "--solo", "trafico");
+    expect(codigo).toBe(0);
+    expect(salida).toContain("AVISO: A las pruebas del hook les ha faltado tiempo (padron.test.mjs > acepta)");
+    expect(m.commits()).toHaveLength(1);
+    expect(m.pasos("hook")).toHaveLength(3);
+    expect(m.pasos("systemctl")).toEqual([]);
+  });
+
+  it.concurrent.each([
+    ["siempre", "lento lento lento", "El push ha fallado 3 veces. A las pruebas del hook les ha faltado tiempo"],
+    ["con el dato, después de que main pase", "falla bien lento", "A las pruebas del hook les ha faltado tiempo"],
+  ])("si les falta tiempo %s, falla la tanda y el dato sigue pendiente", async (_caso, serie, motivo) => {
+    const m = mundo();
+    const { codigo, salida } = await m.lanza({ falso: { trafico: "nuevo" }, FALSO_HOOK_SERIE: serie }, "--solo", "trafico");
+    // Con 1, systemd manda el aviso de la tanda entera.
+    expect(codigo).toBe(1);
+    expect(salida).toContain(`ERROR: ${motivo}`);
+    expect(m.commits()).toEqual([]);
+    expect(m.pasos("hook")).toHaveLength(3);
+    expect(m.estado().trafico.seguidos).toBeUndefined();
+    expect(git(m.clon, "for-each-ref", "refs/apartados")).toBe("");
+    expect(m.pasos("systemctl")).toEqual([]);
+    // En la tanda siguiente le sigue tocando, y sale.
+    await m.lanza({ falso: { trafico: "nuevo" }, DATOS_AHORA: "2026-12-28T13:40" });
+    expect(m.commits()).toHaveLength(1);
   });
 
   it.concurrent("si main ya no pasa el hook, falla la tanda, sin culpar a nadie, y se repite entera", async () => {

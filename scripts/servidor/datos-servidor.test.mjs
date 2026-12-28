@@ -18,6 +18,7 @@ import {
   mensajeOpcionales,
   proximoTurno,
   resumen,
+  soloPorTiempo,
   tocaAvisar,
   turnoPendiente,
   ultimoTurno,
@@ -147,6 +148,17 @@ describe("falloDe", () => {
 it("falloDelHook dice qué prueba falla o, si no, qué paso", () => {
   expect(falloDelHook(" FAIL  src/lib/x.test.ts > cuadra\nAssertionError\npre-push: `npm run check` ha fallado.")).toBe("src/lib/x.test.ts > cuadra");
   expect(falloDelHook("pre-push: `npm run build` ha fallado. No se sube nada")).toBe("npm run build");
+});
+
+it("soloPorTiempo: solo si todas las pruebas que fallan han pasado de su límite", () => {
+  const lenta = " FAIL  scripts/padron.test.mjs > findProblem > acepta lo publicado\nError: Test timed out in 5000ms.\nIf this is a long-running test\n\n";
+  const dos = " FAIL  a.test.ts > una\n FAIL  a.test.ts > otra\nError: Test timed out in 5000ms.\n\n";
+  const mala = " FAIL  src/lib/x.test.ts > cuadra\nAssertionError: expected 1 to be 2\n\n";
+  expect(soloPorTiempo(lenta)).toBe(true);
+  expect(soloPorTiempo(lenta + dos)).toBe(true);
+  expect(soloPorTiempo(lenta + mala)).toBe(false);
+  expect(soloPorTiempo(mala + dos)).toBe(false);
+  expect(soloPorTiempo("pre-push: `npm run build` ha fallado. No se sube nada")).toBe(false);
 });
 
 describe("culpables", () => {
