@@ -23,14 +23,24 @@ export function ultimoDeCada(datos = DATOS) {
   return ultimos;
 }
 
-/** Todo lo distinto que ha traído una fuente, de lo más viejo a lo más nuevo: para las que solo enseñan lo último. */
+/**
+ * El nombre de una fuente sin su periodo: «cat-aire-2027-01» y «cat-aire» son la misma. Las que llevan el mes o el
+ * año en la dirección se graban por periodos, cada uno como una fuente aparte (OD-109).
+ */
+export const familia = (id) => id.replace(/-20\d\d(?:-(?:\d\d|t\d|s\d))?$/, "");
+
+/** Lo último de cada periodo de una fuente, del más viejo al más nuevo: [{ fuente, archivo… }]. */
+export const periodosDe = (cual, ultimos) =>
+  [...ultimos.values()].filter((l) => familia(l.fuente) === cual).sort((a, b) => (a.fuente < b.fuente ? -1 : 1));
+
+/** Todo lo distinto que ha traído una fuente, sea de su periodo que sea, de lo más viejo a lo más nuevo: para las que solo enseñan lo último. */
 export function todosDe(fuente, datos = DATOS) {
   const vistos = new Map();
   for (const f of readdirSync(join(datos, "registro")).filter((n) => n.endsWith(".jsonl")).sort()) {
     for (const linea of readFileSync(join(datos, "registro", f), "utf8").split("\n")) {
       if (!linea.startsWith("{") || !linea.endsWith("}")) continue;
       const l = JSON.parse(linea);
-      if (l.tipo !== "intento" || l.fuente !== fuente || !l.archivo) continue;
+      if (l.tipo !== "intento" || familia(l.fuente) !== fuente || !l.archivo) continue;
       vistos.delete(l.sha256); // si vuelve a una versión de antes, cuenta como la última
       vistos.set(l.sha256, l);
     }

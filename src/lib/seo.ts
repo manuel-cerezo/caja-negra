@@ -4,7 +4,7 @@ import { EURIBOR, MORTGAGE_INDICATORS } from "@/constants/ineIndicators";
 import { INE_INDICATORS } from "@/constants/ineIndicators";
 import type { AirportPassengers } from "./api/aeropuertos";
 import type { Cambios } from "./api/caja";
-import { CAMBIOS_PATH, fuente, fuentes } from "./caja";
+import { CAMBIOS_PATH, enlaceDe, fuente, fuentes } from "./caja";
 import { TEXTOS } from "./cajaPaginas";
 import { CAMBIOS } from "./cajaSeo";
 import type { FuelPrices } from "./api/carburantes";
@@ -268,7 +268,7 @@ const changesDataset = ({ desde, noches }: Cambios) => ({
 });
 
 /** The pages made from what is recorded every night, each with the sources it comes from. */
-const recordedDataset = (slug: string) => {
+const recordedDataset = (slug: string, cambios?: Cambios) => {
   const origins = fuentes.filter((f) => f.ruta === `/${slug}`);
   return {
     "@context": "https://schema.org",
@@ -282,7 +282,7 @@ const recordedDataset = (slug: string) => {
     creator: [...new Set(origins.map((f) => f.quien))].map((name) => ({ "@type": "Organization", name })),
     creditText: TEXTOS[slug].origen,
     license: [...new Set(origins.map((f) => f.condiciones))],
-    isBasedOn: origins.map((f) => f.enlace),
+    isBasedOn: origins.map((f) => enlaceDe(f, cambios)),
     distribution: download(`caja/${slug}.json`),
   };
 };
@@ -747,7 +747,7 @@ export function structuredData(path: string, snapshot: ReservoirSnapshot, data: 
   if (path.startsWith(`${CAMBIOS_PATH.slice(1)}/`)) {
     return [breadcrumb([{ name: CAMBIOS.titulo, path: CAMBIOS_PATH.slice(1) }, { name: fuente(path.split("/")[2])?.nombre ?? "Cambio", path }])];
   }
-  if (path in TEXTOS) return [recordedDataset(path)];
+  if (path in TEXTOS) return [recordedDataset(path, data.cambios)];
   if (path === "embalses") return [dataset(snapshot, data.archiveStart)];
   if (path === "indicadores") return data.ine ? [indicatorsDataset(data.ine)] : [];
   if (path === "europa") return [europeDataset()];

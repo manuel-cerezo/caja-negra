@@ -71,6 +71,16 @@ describe("los contratos del SEPE", () => {
     expect(r.tablas[1].filas).toHaveLength(52);
   });
 
+  it("en febrero junta el fichero del año nuevo con el del anterior", () => {
+    const fichero = (mes, cuantos) => ["Título", columnas.join(";"), ...municipios.map((l) => l.replace("202611", mes).replace(";10;2;2;3;2", `;${cuantos};2;2;3;2`))].join("\n");
+    const r = contratos(fichero("202612", 10), fichero("202701", 20));
+    expect(r.hasta).toBe("2027-01");
+    expect(r.graficos[0].periodos).toEqual(["2026-12", "2027-01"]);
+    expect(r.cifras[2]).toMatchObject({ valor: 162_000, texto: "en lo que va de 2027" });
+    expect(r.tablas[1].pie[2]).toBe(100);
+    expect(() => contratos(fichero("202612", 10).replace("Total Contratos", "Otra"), fichero("202701", 20))).toThrow("cambian de columnas");
+  });
+
   it("no publica un mes al que le faltan municipios", () => {
     expect(() => contratos(["Título", columnas.join(";"), ...municipios.slice(0, 4000)].join("\n"))).toThrow("faltan municipios");
   });
@@ -143,15 +153,26 @@ describe("el aire", () => {
 
   it("Cataluña: el último día es el último completo, no el que está a medias", () => {
     const texto = [`nom_estacio,data,contaminant,${horas.join(",")}`, fila("A", "2026-12-26", "NO2", 24, 10), fila("B", "2026-12-26", "NO2", 24, 30), fila("A", "2026-12-27", "NO2", 5, 90), fila("B", "2026-12-27", "NO2", 5, 90)].join("\n");
-    const r = aireCataluna(texto);
+    const r = aireCataluna([texto]);
     expect(r.hasta).toBe("2026-12-26");
     expect(r.cifras[0].valor).toBe(20);
     expect(r.tablas[0].filas.map((f) => f[0])).toEqual(["B", "A"]);
   });
 
+  it("Cataluña: en enero sigue la línea de diciembre, y como mucho van 31 días", () => {
+    const mes = (m, dias) => [`nom_estacio,data,contaminant,${horas.join(",")}`, ...dias.map((d) => fila("A", `${m}-${String(d).padStart(2, "0")}`, "NO2", 24, d))].join("\n");
+    const r = aireCataluna([mes("2026-12", Array.from({ length: 31 }, (_, i) => i + 1)), mes("2027-01", [1, 2])]);
+    expect(r.hasta).toBe("2027-01-02");
+    expect(r.graficos[0].periodos).toHaveLength(31);
+    expect([r.graficos[0].periodos[0], r.graficos[0].periodos.at(-3)]).toEqual(["2026-12-03", "2026-12-31"]);
+    expect(r.graficos[0].series[0].valores.slice(-3)).toEqual([31, 1, 2]);
+  });
+
   it("Euskadi: lee los CSV del zip, con el día al revés y la coma decimal", () => {
     const csv = ["Date;Hour;NO2 (µg/m3);PM2,5 (µg/m3)", ...horas.map((_, i) => `27/12/2026;${i}:00;12,5;4`)].join("\n");
-    const r = aireEuskadi(zipSync({ "datos_horarios/AV_GASTEIZ.csv": strToU8(csv), "datos_diarios/OTRA.csv": strToU8("x") }));
+    const zip = (texto) => zipSync({ "datos_horarios/AV_GASTEIZ.csv": strToU8(texto), "datos_diarios/OTRA.csv": strToU8("x") });
+    const r = aireEuskadi([zip(csv)]);
+    expect(aireEuskadi([zip(csv), zip(csv.replaceAll("27/12/2026", "01/01/2027"))]).graficos[0].periodos).toEqual(["2026-12-27", "2027-01-01"]);
     expect(r.hasta).toBe("2026-12-27");
     expect(r.cifras.map((c) => c.valor)).toEqual([12.5, 4]);
     expect(r.tablas[0].filas).toEqual([["Av. Gasteiz", 12.5, null, 4, null]]);

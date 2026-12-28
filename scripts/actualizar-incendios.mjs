@@ -30,8 +30,15 @@ const getWeekly = (year) => get(`weekly?country=ESP&year=${year}`);
 
 const totals = readTotals(await get("estimatesbycountry?country=ESP"));
 let year = thisYear;
-let raw = await getWeekly(year);
-let weeks = closedWeeks(readWeeks(raw, year), year, today);
+let raw, weeks = [];
+try {
+  raw = await getWeekly(year);
+  weeks = closedWeeks(readWeeks(raw, year), year, today);
+} catch (error) {
+  // EFFIS puede tardar en abrir el año: en enero no es un fallo.
+  if (today > `${thisYear}-01-21`) throw error;
+  console.log(`${error.message}. Aún no hay datos de ${thisYear}.`);
+}
 if (!weeks.length) {
   // En los primeros días de enero aún no hay ninguna semana del año nuevo: se queda el anterior.
   year = thisYear - 1;
@@ -51,7 +58,8 @@ async function refresh(years) {
   }
 }
 const stale = staleYears(published?.history, totals, year);
-for (let y = year - 1; published?.history[y]; y--) if (!stale.includes(y)) history[y] = published.history[y];
+// En enero falta el año que acaba de cerrar: los demás se conservan.
+for (let y = year - 1; y >= FIRST_YEAR; y--) if (!stale.includes(y)) history[y] = published.history[y];
 await refresh(stale);
 
 // La media de la fuente es la de todos los años anteriores a hoy. Si no es la nuestra, algún año ha

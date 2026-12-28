@@ -36,6 +36,9 @@ describe("las recetas", () => {
     expect(anos.series[0].valores[0]).toBe(120);
     expect(meses.periodos.slice(-3)).toEqual(["2026-09", "2026-10", "2026-11"]);
     expect(meses.series[0].valores.slice(-3)).toEqual([2, null, 19]);
+    // La página de 2026 se vuelve a grabar después de la de 2027: manda la del mes más nuevo.
+    const enero = pagina({ ano: 2027, mes: "ENE", valor: 2e6, total: 38e6 }), dic = pagina({ mes: "DIC", valor: 1e6, total: 19e6 });
+    expect(recetas([dic, enero, dic], antes, gente)).toMatchObject({ hasta: "2027-01", cifras: [{ valor: 38 }, {}, {}] });
     expect(() => recetas([pagina()], {}, gente)).toThrow("faltan los meses de antes");
   });
 });
