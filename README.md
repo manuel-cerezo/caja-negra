@@ -111,6 +111,74 @@ El panel calcula sus métricas sobre una **muestra** reciente del catálogo
 (varias páginas obtenidas en paralelo) para mantener acotado el coste de red;
 reflejan tendencias, no el total exacto del catálogo (~90.000 conjuntos).
 
+### Actualización de los datos
+
+Los datos que se actualizan por lotes los descarga y los sube a `main` un **servidor Linux** (OD-98),
+con un temporizador de usuario de systemd, sin `sudo` ni puertos. Antes lo hacían las acciones de
+`.github/workflows/`, que se quedan solo para lanzarlas a mano (`workflow_dispatch`) si el servidor
+falta. La excepción es la **temperatura**, que sigue en GitHub con su horario: su clave de AEMET solo
+está allí. Los precios de los [carburantes](#carburantes) tienen su propio servicio.
+
+- **La tabla de tareas** es `TAREAS`, en `scripts/servidor/datos-servidor.mjs`: qué ejecuta cada dato,
+  qué ficheros puede subir, cuándo toca, su límite de tiempo y el mensaje de su commit. Un test
+  comprueba que cada dato lo publica el servidor o GitHub, nunca los dos ni ninguno.
+- **Cuándo**, en hora de España. Hay seis tandas al día, y en cada una salen juntos los que tocan:
+
+  | Tanda | Datos |
+  | --- | --- |
+  | 9:20 | Embalses, indicadores, Ceuta y Melilla, CIPAJ |
+  | 11:20 | Embalses, indicadores, tráfico, paro registrado, afiliados; los viernes, aceite; los miércoles, defunciones; los sábados, incendios; y los de unos días al mes: aeropuertos (5, 12, 19 y 26), Baleares (6, 13, 20 y 27), presas de Gran Canaria (2, 7, 12, 17, 22 y 27), vivienda (3, 9, 15, 21 y 27), captaciones (9), banda ancha (28) y, en diciembre y enero, padrón (cada cuatro días) |
+  | 13:40 | Embalses, indicadores; los días 4 y 18, criminalidad |
+  | 15:20 | Embalses; cada tres días, escasez |
+  | 17:20 | Embalses, hipotecas |
+  | 19:20 | Embalses |
+
+  Los embalses, de martes a viernes; los indicadores, el paro y los afiliados, de lunes a viernes; los
+  demás sin día, a diario. De 1:00 a 8:00 no se hace nada.
+- **Ningún turno se pierde:** de cada dato se guarda el último turno hecho, y toca si hay uno posterior.
+  Si el servidor estaba apagado, la tanda anterior seguía en marcha o el push no salió, sale en la tanda
+  siguiente, aunque sea otro día.
+- **Qué hace una tanda** (`scripts/servidor/actualizar-datos.mjs`): pone su clon igual que
+  `origin/main`, hace `npm ci` solo si ha cambiado `package-lock.json`, descarga los datos que tocan de
+  uno en uno, con un commit por dato que haya cambiado, y los sube todos en **un solo push**. Así el
+  hook `pre-push` y la build de Cloudflare corren una vez. Si no hay cambios, no sube nada. Hasta 3
+  intentos, con lo nuevo de `main` integrado; nunca `--force` ni `--no-verify`. Si alguien ha publicado
+  el mismo dato mientras tanto, no lo pisa.
+- **Un dato que falla no para a los demás.** Se queda lo publicado y se vuelve a probar en su próximo
+  turno. También cuenta como fallo que el script no pueda leer la fuente, conserve lo anterior y acabe
+  bien (`::warning::… Se conserva…`): en GitHub eso sale en verde. «Sin cambios» es ir bien.
+- **Si unos datos nuevos tumban el hook** (hay pruebas que leen lo publicado), pasa el mismo hook a
+  `main` sin ellos y luego por mitades hasta dar con el dato, lo aparta y sube los demás. El commit
+  apartado se queda en `refs/apartados/<dato>` del clon. Si lo que falla es `main`, o no se encuentra al
+  culpable, no se sube nada, falla la tanda entera y se repite en la siguiente.
+- **Embalses:** la lluvia, los ríos, la electricidad y las aguas subterráneas van en la misma pasada y
+  son opcionales: si fallan, el boletín se publica igual y queda un aviso. Con boletín nuevo se rehacen
+  las [miniaturas](#miniaturas-al-compartir), también opcionales.
+- **Cómo va cada dato:** `scripts/servidor/instalar-datos.sh estado` dice, con los que fallan primero,
+  su última vez buena, su última publicación, su último fallo con el motivo y cuándo le toca. El log,
+  `journalctl --user -u opendata-datos` (con `-p warning`, solo avisos y fallos).
+- **Avisos:** al empezar a fallar un dato se lanza `opendata-dato@<dato>`, que queda en fallo con su
+  nombre (`systemctl --user --failed`) hasta que el dato va bien. Si sigue fallando se vuelve a lanzar
+  una vez por semana o, si cambia el motivo, como mucho una vez al día. A los que a veces no responden
+  se les dejan pasar uno o dos fallos (`tolera`). Si falla la tanda entera, el que queda en fallo es
+  `opendata-datos`. Para recibir un mensaje, un `OnFailure=` en esos dos servicios.
+- **Repetir uno ya:** `scripts/servidor/actualizar-datos.mjs --solo aceite`, desde el clon. Con
+  `--sin-subir` para antes de subir y no apunta nada.
+- **Necesita** `git` con credenciales para subir, Node y npm en el `PATH`, y `flock` y `timeout`. El
+  fichero con `NODE_AUTH_TOKEN` (`~/.config/savia.env`) solo se lee para `npm ci`. Si existe la orden
+  `turno`, que reparte los trabajos pesados, el hook y las miniaturas esperan en su cola corta. Para que
+  funcione sin la sesión abierta, el usuario necesita `loginctl enable-linger`.
+- **Clon:** `~/.local/share/opendata-datos/opendata`, solo para esto: cada tanda descarta sus cambios
+  locales, y el script se niega a correr en un repositorio sin `opendata.datos=clon` en su
+  configuración. Nunca hay dos tandas a la vez.
+- **Instalar, activar y parar:** `scripts/servidor/instalar-datos.sh` con `instalar` (clona y copia las
+  unidades, sin activar nada; se repite si cambian las unidades), `activar`, `desactivar` y
+  `desinstalar`. Los cambios de la tabla o del script se aplican solos, en la tanda siguiente a la que
+  los trae.
+- **Devolver un dato a GitHub:** en el mismo commit, `enGitHub: "motivo"` en su fila y el `schedule` en
+  su acción. Al revés, para traerlo. Lo que necesita una clave la lee de `~/.config/opendata-datos.env`
+  (permisos 600, una línea `VARIABLE=valor`), y solo se le da a ese dato.
+
 ### Embalses
 
 Los datos son del boletín hidrológico semanal del MITECO, que pide citar la
@@ -123,8 +191,8 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
 `/data/embalses-historico.csv` y `/data/embalses-historico.json` (serie desde 1988).
 
 - **Último boletín:** `public/data/embalses.json`, que genera `npm run embalses`.
-  El flujo `.github/workflows/embalses.yml` lo ejecuta varias veces de martes a
-  viernes y hace commit en `main` solo si el dato cambia. El script no publica
+  Se mira [seis veces al día](#actualización-de-los-datos) de martes a
+  viernes y solo hay commit en `main` si el dato cambia. El script no publica
   boletines incompletos o inverosímiles: en ese caso falla y se conserva el anterior.
   De cada embalse con central guarda también la electricidad, en GWh, que podría
   producir con el agua de ahora y con el embalse lleno (`energia_actual` y `energia_total`).
@@ -142,7 +210,7 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   embalse y fecha. Una consulta agrupada con `having` localiza las fechas con copias;
   solo de esas baja las filas y rehace sus sumas, por España y por cuenca, y también limpia
   las lecturas por embalse y `Embalses_Mapa`. Se queda la última carga (el OBJECTID más
-  alto), que es la que corrige a las anteriores, y lo avisa en el log de la acción con un
+  alto), que es la que corrige a las anteriores, y lo avisa en el log con un
   `::warning`. Si las copias difieren en agua o capacidad más del 0,1 % de la capacidad
   de esa semana, no publica.
 - **Histórico de España y de cada cuenca desde 1988:** `public/data/embalses-historico.json`,
@@ -292,7 +360,7 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
 - **Semanas repetidas:** si el Ministerio carga dos veces una semana, como hizo con los
   embalses el 8/12/2026, los scripts de la lluvia y de los ríos cuentan un solo dato por
   estación y fecha, con la misma regla que los embalses: se quedan con la última carga (el
-  OBJECTID más alto) y lo avisan en el log de la acción con un `::warning`
+  OBJECTID más alto) y lo avisan en el log con un `::warning`
   (`scripts/duplicados.mjs`, con tests). `actualizar-lluvia.mjs` y `actualizar-rios.mjs`
   limpian las filas que bajan de los servicios `_Mapa` y `_Total`. La lluvia acumulada se
   suma en el servidor: una consulta agrupada con `having` (por fecha y estación; el campo
@@ -329,7 +397,7 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   por encima de 40 °C o a más de 15 grados de lo normal), ni una semana anterior a la publicada o
   de hace más de tres semanas (`findProblem`).
 - La acción `temperatura.yml` lo mira cada día a las 9:23 y a las 17:23 UTC y solo sube algo si
-  llega un día nuevo. Antes de subir pasa lint, tests y build.
+  llega un día nuevo. Es la única programada en GitHub: la clave de AEMET solo está allí. Antes de subir pasa lint, tests y build.
 - Sale en el mapa de la portada (`?capa=temperatura`). Cada punto es un lugar, con el color de
   su diferencia con lo normal: menos de un grado es lo normal, y tres o más, mucho más frío o
   mucho más calor. También sale en la tabla del mapa, en cada cuenca (sus capitales) y en las
@@ -393,7 +461,7 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   variación total superior al 30 %. Revisa también los saltos interanuales de cada aeropuerto:
   entre la mitad y 1,6 veces si tenía al menos 100.000 pasajeros, y entre 0,1 y 10 veces si tenía
   al menos 1000. Si falla la descarga o una comprobación, avisa y conserva el fichero anterior.
-  `.github/workflows/aeropuertos.yml` reintenta los días 5, 12, 19 y 26 de cada mes; solo hace
+  Se [reintenta](#actualización-de-los-datos) los días 5, 12, 19 y 26 de cada mes; solo hace
   commit si cambian los datos, no por una nueva fecha global de Eurostat. Si la consulta completa
   devuelve 413 o una respuesta asíncrona, el script descarga mes a mes, con reintentos de red.
 - **Mapa:** la capa `/?capa=aeropuertos` dibuja un círculo por aeropuerto, con área proporcional
@@ -499,8 +567,8 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   para entrar y salir de cada escenario. Si un color no se reconoce, falta una demarcación, hay menos
   de 110 UTE o el informe es más antiguo que el publicado, no se publica (`findProblem`). Las
   demarcaciones de las comunidades autónomas (Galicia Costa, Cataluña, País Vasco, Andalucía…) no
-  están en el anexo, así que no salen. El informe sale una vez al mes, sin día fijo: el flujo `.github/workflows/escasez.yml` lo
-  mira cada tres días, primero solo con la página y la cabecera del PDF (`scripts/mirar-escasez.mjs`),
+  están en el anexo, así que no salen. El informe sale una vez al mes, sin día fijo: se
+  [mira cada tres días](#actualización-de-los-datos), primero solo con la página y la cabecera del PDF (`scripts/mirar-escasez.mjs`),
   y solo descarga, lee y sube algo cuando hay informe nuevo. La página cita el informe, su anexo, la fecha de la
   situación y la de publicación (la cabecera `Last-Modified` del PDF).
 
@@ -633,8 +701,8 @@ y lee los valores numéricos de sus medias ponderadas: Mallorca, Menorca, Eiviss
 el conjunto de Baleares y, si la hoja lo incluye, Illes Pitiüses. No calcula una
 media simple entre islas ni atribuye a Formentera una cifra que no tiene.
 La lógica pura y sus pruebas están en `scripts/baleares.mjs` y `scripts/baleares.test.mjs`.
-El flujo `.github/workflows/baleares.yml` lo consulta mensualmente con reintentos
-los días 6, 13, 20 y 27, y solo publica cuando cambian los datos.
+Se consulta mensualmente, [con reintentos](#actualización-de-los-datos)
+los días 6, 13, 20 y 27, y solo se publica cuando cambian los datos.
 
 La hoja disponible el 12 de diciembre de 2026 se llama
 `Reserves_Hidriques_2026_10_com_sempre_editable_es.ods`: todavía es de octubre,
@@ -677,7 +745,7 @@ Los embalses del Renegado y del Infierno (Ceuta) y de Las Adelfas (Melilla) no s
 boletín semanal del Ministerio. Los publica al momento el
 [SAIH Guadalquivir](https://www.chguadalquivir.es/saih/CeutaMelilla.aspx), de la Confederación
 Hidrográfica del Guadalquivir. El script `scripts/actualizar-ceuta-melilla.mjs` lee esa página
-una vez al día (flujo `.github/workflows/ceuta-melilla.yml`, a las 8:17 UTC, la hora de la primera pasada de embalses) y guarda, de cada
+[una vez al día](#actualización-de-los-datos), con la primera pasada de embalses, y guarda, de cada
 embalse, la capacidad, el volumen y el porcentaje en hm³, el nivel y el máximo normal, con la
 hora de la lectura que da la página («Actualizados: …», hora peninsular). La página va en
 Latin-1 y con coma decimal. La lógica pura y sus pruebas están en `scripts/ceuta-melilla.mjs`
@@ -687,7 +755,7 @@ Antes de escribir se comprueba que están los tres embalses, que el porcentaje c
 volumen y su capacidad, que la capacidad no cambia, que la lectura no es anterior a la publicada
 ni futura y que no hay saltos de más de 40 puntos. Si algo falla, o el SAIH no responde, el
 script avisa y conserva la lectura anterior. La página responde desde GitHub Actions
-(comprobado el 17/12/2026).
+(comprobado el 17/12/2026) y desde el servidor (el 28).
 
 Son **datos no contrastados**. El [aviso legal del SAIH](https://www.chguadalquivir.es/saih/AvisoLegal.aspx)
 autoriza la reproducción citando el origen: junto a las cifras figuran «Fuente: SAIH Guadalquivir
@@ -713,8 +781,8 @@ busca en esa página el Excel más reciente, lo lee y guarda, de cada presa, la 
 (en m³), la altura y la altura máxima del último mes con las siete leídas, y el total de las siete
 a fin de cada mes del libro. Un mes en el que falta alguna presa no entra en la serie (en enero de
 2025 no se leyó El Mulato). Si la hoja del año nuevo aún no tiene meses, toma el último de la hoja
-anterior. El flujo `.github/workflows/presas-gran-canaria.yml` lo mira los días 2, 7, 12, 17, 22
-y 27 de cada mes y solo hace commit si cambia. La lógica pura y sus pruebas están en
+anterior. Se [mira](#actualización-de-los-datos) los días 2, 7, 12, 17, 22
+y 27 de cada mes y solo hay commit si cambia. La lógica pura y sus pruebas están en
 `scripts/presas-gran-canaria.mjs` y `scripts/presas-gran-canaria.test.mjs`, con el Excel real en
 `scripts/fixtures/`.
 
@@ -771,9 +839,8 @@ columna, una fila viene cortada, un caudal no es un número, falta alguno de los
 1985 a 2022 o uno de los ya publicados, hay menos filas de las esperadas o un 5 % menos que
 la versión anterior, hay códigos repetidos, una obra cae fuera de Tenerife, una obra pasa
 de 1000 l/s, un total anual sale de lo verosímil (galerías 1000–9000 l/s, pozos 500–4000) o
-cambia más de un 20 % respecto a lo publicado. El flujo `.github/workflows/captaciones.yml`
-lo ejecuta el día 9 de cada mes con `continue-on-error` y solo sube algo si los datos
-cambian.
+cambia más de un 20 % respecto a lo publicado. Se [mira](#actualización-de-los-datos)
+el día 9 de cada mes y solo se sube algo si los datos cambian.
 
 La ficha `/embalses/cuenca/tenerife` muestra, debajo de «De dónde sale el agua», un resumen
 con cifras redondeadas, la gráfica del caudal de galerías y pozos y un mapa con las 1.839
@@ -805,7 +872,7 @@ La ficha de cada isla canaria dice cuánta agua desalada y regenerada se suminis
 - **Regla de publicación** (`findProblem`): deben estar las siete islas, con cinco años que acaben en
   el del informe y cifras verosímiles. No se pisa lo publicado con un informe anterior, con menos
   datos o con una cifra que cambie más de la mitad.
-- **Cuándo:** es anual, así que se lanza a mano cuando sale un informe nuevo, sin acción de GitHub.
+- **Cuándo:** es anual, así que se lanza a mano cuando sale un informe nuevo, sin nada programado.
   Espera 10 segundos entre peticiones, como pide el `robots.txt` del Ministerio. Al cambiar de
   informe hay que repasar las notas de La Palma y La Gomera (`NOTES` en `src/lib/canaryWater.ts`).
 - **Lo que no se usa:** el ISTAC publica cada dos años cifras de toda Canarias, no por isla, y su
@@ -847,8 +914,7 @@ el HTML prerenderizado.
 
 La API del INE no envía cabeceras CORS, así que el navegador no puede leerla.
 `npm run indicadores` descarga las series de `src/constants/ineIndicators.ts` en
-`public/data/indicadores.json`, y `.github/workflows/indicadores.yml` lo ejecuta
-tres veces cada día laborable. El mismo script guarda en
+`public/data/indicadores.json`, [tres veces cada día laborable](#actualización-de-los-datos). El mismo script guarda en
 `public/data/paro-provincias.json` la tasa de paro de cada provincia. Para añadir un indicador basta con declararlo en
 ese archivo y volver a ejecutar el script.
 
@@ -896,8 +962,7 @@ la gasolina y la del paro, se enlazan entre sí (`src/components/ProvinceLinks.t
 - **Regla de publicación:** al menos 13 meses con las 52 provincias, un total de España entre 1 y
   6 millones, un cambio de menos del 15 % frente al mes anterior y ningún mes más antiguo que el ya
   publicado. Si falla la descarga o una comprobación, avisa y conserva el fichero anterior.
-- **Acción:** `.github/workflows/paro-registrado.yml` lo ejecuta cada día laborable a las 8:41 UTC y
-  solo sube algo si cambia. Antes de subir pasa lint, tests y build. `sede.sepe.gob.es` a veces no
+- **Cuándo:** se [mira](#actualización-de-los-datos) cada día laborable y solo se sube algo si cambia. `sede.sepe.gob.es` a veces no
   acepta la conexión (timeout), desde GitHub y desde España: el script reintenta tres veces y, si no,
   conserva el fichero y lo vuelve a probar al día siguiente.
 
@@ -935,9 +1000,9 @@ con Ceuta muy por encima).
   30 millones, un cambio de menos del 5 % frente al mes anterior, unas provincias que sumen el total
   (±0,1 %) y ningún mes más antiguo que el ya publicado. Si falla la descarga o una comprobación,
   avisa y conserva el fichero anterior.
-- **Acción:** `.github/workflows/afiliados.yml` lo ejecuta cada día laborable a las 8:53 UTC y solo
-  sube algo si cambia. Antes de subir pasa lint, tests y build. Desde GitHub responde en un par de
-  segundos (sonda del 17/12/2026). Desde España el servidor tarda a veces más de 10 s en aceptar la
+- **Cuándo:** se [mira](#actualización-de-los-datos) cada día laborable y solo se sube algo si cambia.
+  Desde el 18/12/2026 la dirección del fichero da 404, desde GitHub y desde el servidor, y sale lo último
+  bueno, hasta noviembre. Desde España el servidor tarda a veces más de 10 s en aceptar la
   conexión: por eso el script descarga con `node:https` y no con `fetch`, que corta a los 10 s.
 
 ### Euríbor e hipotecas
@@ -954,7 +1019,7 @@ hipotecario del Banco de España:
 `npm run hipotecas` las descarga de la API del Banco de España
 (`app.bde.es/bierest/resources/srdatosapp/listaSeries?series=…&rango=MAX`, que sí envía
 CORS) en `public/data/hipotecas.json`, con el mismo formato que `indicadores.json`, y
-`.github/workflows/hipotecas.yml` lo ejecuta una vez al día. Antes de escribir,
+se [mira](#actualización-de-los-datos) una vez al día. Antes de escribir,
 `scripts/hipotecas.mjs` comprueba que cada serie empiece en 1999, no repita meses, no traiga
 tipos absurdos y no sea más vieja que la publicada.
 
@@ -1100,15 +1165,15 @@ provincia.
   en el anuario; los meses del año deben sumar los fallecidos del año; los dos PDF deben ser del mismo
   día y no anterior al publicado; ningún mes puede pasar de 600 muertos. Si algo falla, no se publica
   y se conserva el fichero anterior. Si el anuario y el informe diario no dan lo mismo para el año
-  anterior, el log de la acción lo avisa.
+  anterior, el log lo avisa.
 - **Si los dos PDF no son del mismo día** (OD-89): la CDN de la DGT (Akamai) a veces sirve una copia
   vieja de uno de los dos; en diciembre de 2026, las provincias hasta el 15 con el resumen hasta el 16.
   El script los pide otra vez al servidor, sin la copia guardada (`?v=…`). Si aún no coinciden, nunca
   mezcla cifras de días distintos: conserva lo publicado, que es de un solo día y lo dice en la página,
-  avisa en el log (`::warning::`) y la acción acaba bien. Falla solo si no hay nada publicado o si lo
+  avisa en el log (`::warning::`) y el script acaba bien. Falla solo si no hay nada publicado o si lo
   publicado se queda más de 7 días por detrás del PDF más reciente (`pairReports` en `scripts/trafico.mjs`).
-- **Acción:** `.github/workflows/trafico.yml` lo ejecuta cada día a las 10:23 UTC (el informe sale
-  hacia las 9, hora de España) y solo sube algo si cambia. La DGT responde desde GitHub Actions
+- **Cuándo:** se [mira](#actualización-de-los-datos) cada día a las 11:20 (el informe sale
+  hacia las 9, hora de España) y solo se sube algo si cambia. La DGT responde desde GitHub Actions
   (comprobado el 18/12/2026).
 
 ### Valor de la vivienda
@@ -1145,9 +1210,9 @@ menú: también se llega desde «Vivienda» en `/indicadores`.
   trimestre; la media de España, entre la más barata y la más cara; un trimestre ya terminado y no
   anterior al publicado; y no más del 10 % de los valores publicados cambiados. Si falla, se conserva el
   fichero anterior. El Ministerio no ha revisado trimestres pasados: las copias del XLS de octubre de
-  2022 y enero de 2026 coinciden con el fichero de hoy. Si lo hace, el log de la acción lo avisa.
-- **Acción:** `.github/workflows/vivienda.yml` lo mira los días 3, 9, 15, 21 y 27 de cada mes y solo sube
-  algo si cambia un valor, no por una fecha nueva del fichero. Antes de subir pasa lint, tests y build.
+  2022 y enero de 2026 coinciden con el fichero de hoy. Si lo hace, el log lo avisa.
+- **Cuándo:** se [mira](#actualización-de-los-datos) los días 3, 9, 15, 21 y 27 de cada mes y solo se sube
+  algo si cambia un valor, no por una fecha nueva del fichero.
   En diciembre de 2026 el último trimestre es el segundo: el Ministerio aplazó el tercero «por motivos
   técnicos», sin nueva fecha.
 
@@ -1193,9 +1258,9 @@ ya elegida. No está en el menú: se llega desde «Demografía» en `/indicadore
   más de un 5 %. Por arriba no hay límite por comunidad: en Ceuta, el INE da 86 defunciones en la semana del
   27 de julio al 2 de agosto de 2026, frente a una decena en las demás. Se muestra tal cual, con un aviso
   bajo el gráfico (`farAbove`).
-- **Acción:** `.github/workflows/defunciones.yml` lo mira cada miércoles a las 9:37 UTC. El INE publica una
+- **Cuándo:** se [mira](#actualización-de-los-datos) cada miércoles a las 11:20. El INE publica una
   vez al mes, un miércoles a las 9:00 de España (la próxima, el 20 de enero de 2027), aunque a veces corrige
-  algo entre medias. Solo sube algo si la tabla ha cambiado y tras pasar lint, tests y build.
+  algo entre medias. Solo se sube algo si la tabla ha cambiado.
 
 ### Precio del aceite de oliva en origen
 
@@ -1232,9 +1297,9 @@ el último precio de cada mercado. No está en el menú: se llega desde «Econom
   al menos tres mercados; y de lo ya publicado no desaparece nada, ni cambia más de un 15 % ni en más del 10 % de los
   precios. Las revisiones pequeñas salen en el log. Si pasan más de tres semanas sin datos nuevos, el log avisa
   (`::warning::`).
-- **Acción:** `.github/workflows/aceite.yml` lo mira cada viernes a las 9:47 UTC. España comunica los precios de una semana
-  antes del miércoles siguiente a mediodía. Solo sube algo si cambia un precio y tras pasar lint, tests y build. Falta
-  comprobar que la API responde desde GitHub Actions.
+- **Cuándo:** se [mira](#actualización-de-los-datos) cada viernes. España comunica los precios de una semana
+  antes del miércoles siguiente a mediodía. Solo se sube algo si cambia un precio. Desde GitHub Actions dio un 504 la
+  única vez que se probó (25/12/2026); desde el servidor responde.
 
 ### Banda ancha fija
 
@@ -1279,8 +1344,7 @@ CNMC solo se ha hecho esto: ni operadores, ni móvil, ni energía.
   menos de un 5 % de la de España en diciembre de ese año; y de lo ya publicado no desaparece nada ni cambia un
   total más de un 5 %. Los meses corregidos salen en el log. Si pasan más de cuatro meses sin datos nuevos, el log
   avisa (`::warning::`).
-- **Acción:** `.github/workflows/banda-ancha.yml` lo mira el 28 de cada mes a las 10:11 UTC. Solo sube algo si cambia un dato
-  y tras pasar lint, tests y build. Falta comprobar que la CNMC responde desde GitHub Actions.
+- **Cuándo:** se [mira](#actualización-de-los-datos) el 28 de cada mes. Solo se sube algo si cambia un dato.
 
 ### Superficie quemada por incendios
 
@@ -1321,8 +1385,7 @@ desde el final de `/indicadores` y de `/embalses`. No tiene perímetros, comunid
   lo publicado; lo quemado este año no baja más de un 20 %, ni el total de otro año cambia más de eso. Un año muy malo
   pasa: solo se para por encima de tres millones de hectáreas, que sería un cambio de unidad (el peor, 2025, tiene
   393.079). Si pasan más de tres semanas sin datos nuevos, el log avisa (`::warning::`).
-- **Acción:** `.github/workflows/incendios.yml` lo mira cada sábado a las 9:37 UTC. Solo sube algo si cambia un dato y tras pasar
-  lint, tests y build. Falta comprobar que la API responde desde GitHub Actions.
+- **Cuándo:** se [mira](#actualización-de-los-datos) cada sábado. Solo se sube algo si cambia un dato.
 
 ### Población por municipio
 
@@ -1367,9 +1430,8 @@ provincia (`ProvinceLinks`).
   municipios ya publicados; y no más del 1 % de los valores publicados cambiados. Si falla, no se escribe nada.
 - **Comprobado** el 25/12/2026 con la tabla 2852 del INE (población por provincias, que acaba en 2021): de
   1.300 sumas por provincia y año coinciden 1.299. La de Almería en 1996 se queda 76 personas por debajo.
-- **Acción:** `.github/workflows/padron.yml` lo mira cada cuatro días en diciembre y enero. El script
-  compara antes la fecha de la tabla y, si es la publicada, no descarga nada. Antes de subir pasa lint,
-  tests y build. `npm run padron -- --forzar` la descarga aunque no haya cambiado.
+- **Cuándo:** se [mira](#actualización-de-los-datos) cada cuatro días en diciembre y enero. El script
+  compara antes la fecha de la tabla y, si es la publicada, no descarga nada. `npm run padron -- --forzar` la descarga aunque no haya cambiado.
 
 ### Delitos conocidos por provincia
 
@@ -1405,8 +1467,7 @@ final de `/indicadores`.
 - **Regla de publicación** (`findProblem`): todas las provincias, años y tipos; que las partes sumen; tasas y saltos verosímiles; nada
   anterior a lo publicado, ni correcciones de más del 5 %. Un hueco o un texto donde va un número es un error, nunca un cero. Si
   aún no está la población del año, no se publica.
-- **Acción:** `.github/workflows/criminalidad.yml` lo mira los días 4 y 18 de cada mes a las 10:53 UTC. Solo sube algo si cambia un dato y
-  tras pasar lint, tests y build. Falta comprobar que el portal responde desde GitHub Actions.
+- **Cuándo:** se [mira](#actualización-de-los-datos) los días 4 y 18 de cada mes. Solo se sube algo si cambia un dato.
 
 ### Anuncios del CIPAJ
 
@@ -1419,8 +1480,8 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 - **Fuente:** el servicio de datos abiertos del Ayuntamiento de Zaragoza,
   [`/sede/servicio/anuncio-juventud`](https://www.zaragoza.es/sede/servicio/anuncio-juventud.json)
   y sus tipos (`/tipo.json`). `npm run cipaj` (`scripts/actualizar-cipaj.mjs`, con
-  la lógica en `scripts/cipaj.mjs`) escribe `public/data/cipaj.json`. Lo ejecuta
-  cada mañana la acción `cipaj.yml`, que solo sube un commit si cambian los
+  la lógica en `scripts/cipaj.mjs`) escribe `public/data/cipaj.json`. Se
+  [mira cada mañana](#actualización-de-los-datos), y solo hay commit si cambian los
   anuncios o si la última comprobación tiene ya una semana (la página dice su
   fecha).
 - **Estado el 17/12/2026:** el servicio responde, pero con 0 anuncios; los tipos
@@ -1587,7 +1648,7 @@ El resto de páginas sigue las mismas reglas (OD-71):
   precios de los carburantes. Las demás no lo llevan, porque una
   fecha falsa hace que Google deje de fiarse de todas. Están todas las fichas de
   embalse, de cuenca y de provincia, y los alias no, porque redirigen. Como el sitemap sale del
-  build, cada boletín nuevo (el flujo `embalses.yml` sube a `main` y Cloudflare
+  build, cada boletín nuevo (se sube a `main` y Cloudflare
   Pages vuelve a construir) lo rehace con la fecha nueva.
 
 Cada página nueva se añade en `src/routes.tsx` y en `src/lib/linkPreviews.ts`.
@@ -1734,8 +1795,8 @@ cada `git push`; si algo falla, no se sube nada. Tarda menos de un minuto en Woo
 `npm ci` ejecutan `prepare` (`scripts/activar-hooks.mjs`), que pone
 `core.hooksPath = .githooks` en la configuración del repositorio, compartida por todos
 sus worktrees. En CI (`CI`, `GITHUB_ACTIONS` o `CF_PAGES`) no se activa, y el hook
-tampoco se ejecuta si `CI` o `GITHUB_ACTIONS` están definidas: las acciones de datos
-suben sin pasar por él. El hook comprueba lo que hay en disco, así que avisa si hay
+tampoco se ejecuta si `CI` o `GITHUB_ACTIONS` están definidas: las acciones de datos de GitHub
+suben sin pasar por él; el servidor que actualiza los datos sí lo pasa. El hook comprueba lo que hay en disco, así que avisa si hay
 cambios sin commit. `.gitattributes` lo guarda con LF para que `sh` lo acepte también
 en Windows.
 
@@ -1859,9 +1920,10 @@ Ajustes del proyecto en Cloudflare Pages:
   más de un minuto. Cloudflare reparte 3.000 minutos de build al mes entre todos los
   proyectos de la cuenta; opendata hace unos 115 builds al mes y gasta unos 150 minutos
   (unos 90 antes de los tests).
-- Las acciones de GitHub (`.github/workflows/`) solo actualizan datos: algunas fuentes
-  no tienen CORS, se actualizan por lotes o solo responden desde GitHub (geobloqueo). Las
-  comprobaciones del código no van en Actions: las hace el hook `pre-push` en local
+- Los datos sin CORS o que se actualizan por lotes los sube a `main` un servidor (ver
+  [Actualización de los datos](#actualización-de-los-datos)). Las acciones de GitHub
+  (`.github/workflows/`) solo actualizan datos: la temperatura, con su horario, y las demás,
+  a mano. Las comprobaciones del código no van en Actions: las hace el hook `pre-push` en local
   (ver Scripts) y Cloudflare antes de desplegar.
 - Cada página tiene su HTML (ver Buscadores). Las direcciones sin fichero reciben
   `404.html`, que es la propia app, salvo las fichas del catálogo

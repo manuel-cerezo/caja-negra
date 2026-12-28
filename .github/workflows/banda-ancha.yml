@@ -1,12 +1,13 @@
 name: Actualizar la banda ancha fija
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # La CNMC publica cada mes, casi siempre en la segunda quincena y sin día fijo, los datos de unos dos
-# meses antes; los de las provincias, una vez al año, después del verano. Se mira el 28 de cada mes y
-# solo hay commit (y despliegue) si algo ha cambiado. Si trae algo raro o incompleto, el script falla
-# y se conserva el fichero anterior. Hora en UTC.
+# meses antes; los de las provincias, una vez al año, después del verano. Solo hay commit (y
+# despliegue) si algo ha cambiado. Si trae algo raro o incompleto, el script falla y se conserva el
+# fichero anterior.
 on:
-  schedule:
-    - cron: "11 10 28 * *"
   workflow_dispatch:
 
 permissions:

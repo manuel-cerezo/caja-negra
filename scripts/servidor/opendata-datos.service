@@ -1,0 +1,25 @@
+# Actualiza los datos programados de OpenData y los sube a main (OD-98).
+# Lo instala instalar-datos.sh; ver «Actualización de los datos» en el README.
+[Unit]
+Description=OpenData: tanda de datos
+
+[Service]
+Type=oneshot
+# systemd no carga la consola: aquí hacen falta node, npm, git, gh (las credenciales de git) y turno.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=DATOS_TOKEN_FILE=%h/.config/savia.env
+Environment=DATOS_CLAVES_FILE=%h/.config/opendata-datos.env
+# Para avisar de un dato que falla se lanza esta unidad, que queda en fallo con su nombre.
+Environment=DATOS_UNIDAD=opendata-dato
+# Sin Google Chrome instalado, las miniaturas se hacen con el Chromium de Playwright.
+Environment=MINIATURAS_CANAL=chromium
+ExecStart=/usr/bin/env node %h/.local/share/opendata-datos/opendata/scripts/servidor/actualizar-datos.mjs
+# 75: ya había otra en marcha, lanzada a mano. No es un fallo.
+SuccessExitStatus=75
+# Una tanda normal son minutos, pero el push espera en la cola de `turno`. Lo que no se haga aquí
+# sale en la tanda siguiente.
+TimeoutStartSec=6h
+SyslogIdentifier=opendata-datos
+UMask=0077
+NoNewPrivileges=yes
+Nice=10

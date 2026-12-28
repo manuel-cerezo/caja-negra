@@ -1,12 +1,12 @@
 name: Actualizar el precio del aceite de oliva
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # España comunica a la Comisión Europea los precios de cada semana antes del miércoles siguiente a
-# mediodía (Reglamento 2017/1185). Se mira cada viernes, con margen, y solo hay commit (y
-# despliegue) si algún precio ha cambiado. Si trae algo raro o incompleto, el script falla y se
-# conserva el fichero anterior. Hora en UTC.
+# mediodía (Reglamento 2017/1185). Solo hay commit (y despliegue) si algún precio ha cambiado. Si
+# trae algo raro o incompleto, el script falla y se conserva el fichero anterior.
 on:
-  schedule:
-    - cron: "47 9 * * 5"
   workflow_dispatch:
 
 permissions:

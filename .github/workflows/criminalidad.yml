@@ -1,12 +1,13 @@
 name: Actualizar los delitos conocidos por provincia
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # El Ministerio del Interior publica un balance cada trimestre, entre uno y cuatro meses después de que
-# acabe, sin día fijo. Se mira dos veces al mes: son dos peticiones, y solo si hay un balance nuevo (o la
-# última tabla ha cambiado) se piden las de los demás años y la población del INE. Si trae algo raro o
-# incompleto, el script falla y se conserva el fichero de antes. Hora en UTC.
+# acabe, sin día fijo. Son dos peticiones, y solo si hay un balance nuevo (o la última tabla ha cambiado)
+# se piden las de los demás años y la población del INE. Si trae algo raro o incompleto, el script falla
+# y se conserva el fichero de antes.
 on:
-  schedule:
-    - cron: "53 10 4,18 * *"
   workflow_dispatch:
 
 permissions:

@@ -1,13 +1,13 @@
 name: Actualizar los afiliados a la Seguridad Social
 
-# La Seguridad Social da los afiliados medios de cada mes el segundo día laborable del
-# siguiente, y pone al día su tabla por provincias unos días después. Se mira cada día
-# laborable y solo hay commit (y despliegue) si llega un mes nuevo o cambia uno. Horas en UTC.
-# Si w6.seg-social.es no responde, el script reintenta y, si sigue sin responder, avisa y
-# conserva el fichero anterior; al día siguiente lo vuelve a probar.
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
+# La Seguridad Social da los afiliados medios de cada mes el segundo día laborable del siguiente, y
+# pone al día su tabla por provincias unos días después. Solo hay commit (y despliegue) si llega un
+# mes nuevo o cambia uno. Ojo: si w6.seg-social.es no responde, el script lo avisa y conserva el
+# fichero anterior, y la acción acaba en verde.
 on:
-  schedule:
-    - cron: "53 8 * * 1-5"
   workflow_dispatch:
 
 permissions:

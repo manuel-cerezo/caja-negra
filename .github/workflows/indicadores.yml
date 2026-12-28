@@ -1,11 +1,11 @@
 name: Actualizar indicadores
 
-# El INE publica a las 9:00 (hora peninsular) de los días laborables: se mira
-# después y al mediodía, y solo hay commit (y despliegue) si algún dato ha
-# cambiado. Horas en UTC.
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
+# El INE publica a las 9:00 (hora peninsular) de los días laborables. Solo hay commit
+# (y despliegue) si algún dato ha cambiado.
 on:
-  schedule:
-    - cron: "23 7,8,11 * * 1-5"
   workflow_dispatch:
 
 permissions:

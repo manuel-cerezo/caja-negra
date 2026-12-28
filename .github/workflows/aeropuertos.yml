@@ -1,9 +1,10 @@
 name: Actualizar pasajeros de los aeropuertos
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
+# Eurostat publica por lotes y con retraso. Solo hay commit (y despliegue) si algo ha cambiado.
 on:
-  schedule:
-    # Eurostat publica por lotes y con retraso: reintentar sin commits si no cambia.
-    - cron: "27 10 5,12,19,26 * *"
   workflow_dispatch:
 
 permissions:

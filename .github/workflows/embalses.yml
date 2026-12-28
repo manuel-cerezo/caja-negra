@@ -1,11 +1,11 @@
 name: Actualizar embalses
 
-# El MITECO publica el boletín los martes a mediodía, pero los festivos lo
-# retrasan y la API puede ir un día por detrás: se mira varias veces de martes a
-# viernes y solo hay commit (y despliegue) si el dato ha cambiado. Horas en UTC.
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
+# El MITECO publica el boletín los martes a mediodía, pero los festivos lo retrasan y la API puede ir
+# un día por detrás. Solo hay commit (y despliegue) si el dato ha cambiado.
 on:
-  schedule:
-    - cron: "17 8-18/2 * * 2-5"
   workflow_dispatch:
 
 permissions:

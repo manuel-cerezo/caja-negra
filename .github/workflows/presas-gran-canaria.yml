@@ -1,9 +1,11 @@
 name: Actualizar presas de Gran Canaria
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
+# El Consejo Insular de Aguas publica el nivel a fin de mes unos días después. Solo hay commit (y
+# despliegue) si algo ha cambiado.
 on:
-  schedule:
-    # El Consejo Insular de Aguas publica el nivel a fin de mes unos días después: mirar cada cinco días, sin commits si no cambia.
-    - cron: "23 8 2,7,12,17,22,27 * *"
   workflow_dispatch:
 
 permissions:

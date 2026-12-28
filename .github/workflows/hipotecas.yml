@@ -1,12 +1,12 @@
 name: Actualizar Euríbor e hipotecas
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # El Banco de España publica la media del Euríbor de cada mes en sus primeros días
-# laborables, y el tipo medio de las hipotecas unos días después. Se mira una vez al
-# día, por la tarde, y solo hay commit (y despliegue) si algún dato ha cambiado.
-# Hora en UTC.
+# laborables, y el tipo medio de las hipotecas unos días después. Solo hay commit
+# (y despliegue) si algún dato ha cambiado.
 on:
-  schedule:
-    - cron: "41 15 * * *"
   workflow_dispatch:
 
 permissions:
