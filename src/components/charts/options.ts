@@ -332,9 +332,9 @@ export function timeSeriesOption(
       axisLabel: {
         color: t.text,
         fontFamily: FONT,
-        // The first one starts with the chart and the last one ends with it, instead of being cut.
-        alignMinLabel: "left",
-        alignMaxLabel: "right",
+        // The first one starts with the chart and the last one ends with it, instead of being cut. A year fits as it is.
+        ...(categories.every((c) => c.length <= 4) ? {} : { alignMinLabel: "left", alignMaxLabel: "right" }),
+        minMargin: 6,
         ...(labelWhen ? { interval: labelWhen } : {}),
         hideOverlap: true,
         ...(axisLabel ? { formatter: axisLabel } : {}),
