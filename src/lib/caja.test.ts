@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { lista } from "../../scripts/lista.mjs";
 import type { Cambios, Noche } from "./api/caja";
-import { antesAhora, CAPAS, cuandoFue, deQue, esRomano, estadoDe, estadoDeVarias, fuentes, fuentesDe, TEMAS, titular, vistazo } from "./caja";
+import { antesAhora, CAPAS, comparada, cuandoFue, deQue, esRomano, estadoDe, estadoDeVarias, fuentes, fuentesDe, TEMAS, titular, vistazo } from "./caja";
 import { cambioTextos } from "./cajaSeo";
 import { cambiosFeed } from "./cambiosFeed";
 import { MAX_TITLE } from "./pagesSeo";
@@ -50,6 +50,13 @@ describe("lo que cambió anoche, en palabras", () => {
     expect(estadoDe(noche, "ine-ipc")).toBe("igual");
     expect(estadoDeVarias(noche, ["ine-ipc", "carburantes", "ign-terremotos"])).toBe("corregida");
     expect(estadoDeVarias(noche, [])).toBeNull();
+  });
+
+  it("una fuente recién llegada no se compara hasta su segunda noche", () => {
+    const nueva = fuentes.find((f) => f.desde)!;
+    expect(comparada({ ...noche, noche: nueva.desde! }, nueva)).toBe(false);
+    expect(comparada({ ...noche, noche: "2026-12-30" }, nueva)).toBe(true);
+    expect(comparada(noche, fuentes.find((f) => f.id === "carburantes")!)).toBe(true);
   });
 
   it("antes y ahora", () => {

@@ -15,6 +15,9 @@ export function formatDate(iso: string | null): string {
   return Number.isNaN(date.getTime()) ? "—" : dateFmt.format(date);
 }
 
+/** «2026-12-22» → «22 dic 2026». */
+export const fechaCorta = (iso: string) => formatDate(iso).replace(/^(\d+) de (\p{L}{3})\p{L}* de /u, "$1 $2 ");
+
 export function formatBytes(bytes: number | null): string {
   if (bytes == null || Number.isNaN(bytes) || bytes <= 0) return "—";
   const units = ["B", "KB", "MB", "GB", "TB"];

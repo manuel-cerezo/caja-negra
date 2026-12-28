@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Errata } from "@/components/caja/Errata";
 import type { Cambios } from "@/lib/api/caja";
-import { cambioPath, correccionesDe, cuandoFue, deQue, DICE, estadoDe, LICENCIAS, MARCAS, mayuscula, type Fuente } from "@/lib/caja";
+import { cambioPath, comparada, correccionesDe, cuandoFue, deQue, DICE, estadoDe, LICENCIAS, MARCAS, mayuscula, type Fuente } from "@/lib/caja";
 import { formatDate } from "@/lib/format";
 
 /** De dónde salen las cifras de una página: quién las publica, qué hizo anoche cada fuente y lo que se le ha visto cambiar. */
@@ -73,11 +73,11 @@ function Datos({ fuente: f, cambios }: { fuente: Fuente; cambios: Cambios }) {
         </div>
         <div>
           <dt>{mayuscula(cuandoFue(noche.noche))}</dt>
-          <dd>{mayuscula(DICE[estadoDe(noche, f.id)])}</dd>
+          <dd>{comparada(noche, f) ? mayuscula(DICE[estadoDe(noche, f.id)]) : "Acabamos de empezar a grabarla"}</dd>
         </div>
         <div>
           <dt>Correcciones</dt>
-          <dd>{veces ? `${veces} ${veces === 1 ? "vista" : "vistas"}` : `Ninguna desde el ${formatDate(cambios.desde)}`}</dd>
+          <dd>{veces ? `${veces} ${veces === 1 ? "vista" : "vistas"}` : `Ninguna desde el ${formatDate(f.desde ?? cambios.desde)}`}</dd>
         </div>
         <div>
           <dt>Reutilizar</dt>

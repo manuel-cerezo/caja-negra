@@ -16,6 +16,8 @@ export interface Fuente {
   licencia: "by" | "bysa" | "cita" | "rd" | "cat";
   condiciones: string;
   enlace: string;
+  /** La primera noche que se grabó, si fue después que las demás. */
+  desde?: string;
 }
 
 export const DATOS_PATH = "/datos";
@@ -66,6 +68,8 @@ export const DICE: Record<Estado, string> = {
   "sin pedir": "no se llegó a pedir",
   igual: "igual que la noche anterior",
 };
+/** Si ya hay dos noches suyas que comparar. */
+export const comparada = (noche: Noche, f: Fuente) => !f.desde || noche.noche > f.desde;
 export const estadoDe = (noche: Noche, id: string): Estado => noche.movidas.find((m) => m.id === id)?.estado ?? "igual";
 const PESO: Estado[] = ["corregida", "por mirar", "con datos nuevos", "sin respuesta", "sin leer", "sin pedir", "sin importancia", "igual"];
 /** El estado que más dice de varias fuentes, o null si el dato no sale de ninguna que se grabe. */

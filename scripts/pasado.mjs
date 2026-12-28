@@ -3,6 +3,7 @@
 //   scripts/datos/pasado.json              lo que las páginas de la caja negra ponen delante de lo suyo
 //   public/data/caja/historia-<cual>.json  gráficos sueltos, para páginas que tienen su propio fichero
 import { unzipSync } from "fflate";
+import { parseCount } from "./paro-registrado.mjs";
 import { agrupa, conCabecera, exige, latin1, leerCsv, media, numero, redondea, suma } from "./caja-comun.mjs";
 
 /**
@@ -82,16 +83,17 @@ export function anoAireEuskadi(zip, gases) {
 export function graficoAire(anos, nombres) {
   const periodos = Object.keys(anos).sort(), series = Object.entries(nombres).map(([g, nombre]) => ({ nombre, valores: periodos.map((a) => ((anos[a][g]?.[1] ?? 0) >= 5 ? anos[a][g][0] : null)) }));
   const desde = periodos.findIndex((_, i) => series.some((s) => s.valores[i] != null));
-  return { nota: "Media del año de todas las estaciones que midieron al menos nueve meses. Cada año hay más estaciones y no siempre en el mismo sitio.", periodos: periodos.slice(desde), unidad: "µg/m³", decimales: 1, desdeCero: true, series: series.map((s) => ({ ...s, valores: s.valores.slice(desde) })).filter((s) => s.valores.some((v) => v != null)) };
+  return { nota: "Media del año de todas las estaciones que midieron al menos nueve meses. Cada año hay más y no siempre en el mismo sitio. Donde falta la línea, midieron menos de cinco.", periodos: periodos.slice(desde), unidad: "µg/m³", decimales: 1, desdeCero: true, series: series.map((s) => ({ ...s, valores: s.valores.slice(desde) })).filter((s) => s.valores.some((v) => v != null)) };
 }
 
 /* ---------- SEPE: el paro de cada mes ---------- */
 
+/** Desde 2022 los municipios con menos de cinco van tapados: cuentan como en paro-registrado.mjs. */
 export function paroMeses(texto) {
   const lineas = leerCsv(texto, ";"), cabecera = lineas.find((l) => /^C[oó]digo mes/i.test(l[0].trim())).map((c) => c.trim().toLowerCase()), total = cabecera.indexOf("total paro registrado");
   exige(total > 0, "el paro del SEPE ha cambiado de columnas");
   const meses = {}, cuantos = {};
-  for (const f of lineas) if (/^\d{6}$/.test(f[0].trim())) { const m = `${f[0].trim().slice(0, 4)}-${f[0].trim().slice(4)}`; meses[m] = (meses[m] ?? 0) + (Number(f[total]) || 0); cuantos[m] = (cuantos[m] ?? 0) + 1; }
+  for (const f of lineas) if (/^\d{6}$/.test(f[0].trim())) { const m = `${f[0].trim().slice(0, 4)}-${f[0].trim().slice(4)}`; meses[m] = (meses[m] ?? 0) + (parseCount(f[total].trim()) ?? 0); cuantos[m] = (cuantos[m] ?? 0) + 1; }
   for (const [m, n] of Object.entries(cuantos)) exige(n > 8000, `a ${m} le faltan municipios`);
   return meses;
 }

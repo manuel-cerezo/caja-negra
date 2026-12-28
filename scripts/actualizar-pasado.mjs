@@ -87,7 +87,7 @@ const HISTORIAS = {
     const periodos = anos.flatMap((a) => Array.from({ length: 12 }, (_, i) => `${a}-${String(i + 1).padStart(2, "0")}`)), faltan = periodos.filter((m) => !(m in meses));
     // En los ficheros del SEPE no están estos meses: se pidieron tres veces y miden siempre lo mismo.
     exige(faltan.join() === [...Array.from({ length: 8 }, (_, i) => `2013-${String(i + 5).padStart(2, "0")}`), "2020-12"].join(), `al paro le faltan ${faltan.join(", ")}`);
-    return historia("paro", [{ titulo: "El paro desde 2006", nota: "Personas apuntadas en las oficinas de empleo al acabar cada mes, sumando todos los municipios. Los huecos, de mayo a diciembre de 2013 y diciembre de 2020, no están en los ficheros del SEPE. De 2022 a octubre de 2024 faltan unos pocos miles: el SEPE no da la cifra de los municipios con menos de cinco.", periodos, unidad: "", decimales: 0, desdeCero: true, series: [{ nombre: "Paro registrado", valores: periodos.map((p) => meses[p] ?? null) }] }]);
+    return historia("paro", [{ titulo: "El paro desde 2006", nota: "Personas apuntadas en las oficinas de empleo al acabar cada mes, sumando todos los municipios. Los huecos, de mayo a diciembre de 2013 y diciembre de 2020, no están en los ficheros del SEPE.", periodos, unidad: "", decimales: 0, desdeCero: true, series: [{ nombre: "Paro registrado", valores: periodos.map((p) => meses[p] ?? null) }] }]);
   },
   carburantes: () => {
     const meses = {};

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COMUNIDADES } from "./caja-comun.mjs";
-import { leerRecetas, nombrePropio, recetas, tablasHtml } from "./caja-sanidad.mjs";
+import { leerAbortosPdf, leerRecetas, nombrePropio, recetas, tablasHtml } from "./caja-sanidad.mjs";
 
 const nf = (v) => new Intl.NumberFormat("es-ES", { useGrouping: "always" }).format(v);
 const COLS = ["MES", "", "", "ACUM", "", "", "DOCE", "", ""];
@@ -61,5 +61,21 @@ describe("lo publicado cuadra", () => {
     const suma = (t) => t.filas.reduce((s, f) => s + f[t.columnas.findIndex((c) => c.id === "total")], 0);
     expect(suma(porComunidad)).toBeLessThan(cifras[0].valor);
     expect(Math.abs(suma(partes) - cifras[0].valor)).toBeLessThan(10);
+  });
+});
+
+describe("los abortos de los informes en PDF", () => {
+  const pagina = (...lineas) => ({ texts: lineas.map((str, y) => ({ str, x0: 0, y1: y * 10 })) });
+  const totales = "Abortos realizados 98.462 91.664 88.269 94.796 94.123 93.131";
+
+  it("casan cada año con su total y su tasa", () => {
+    const leidos = leerAbortosPdf([pagina("Índice"), pagina("2009 2010 2011 2012 2013 2014", totales, "Tasa por 1.000 mujeres 9,50 8,80 8,60 9,40 9,40 9,40")]);
+    expect(leidos["2009"]).toEqual([98462, 9.5]);
+    expect(leidos["2014"]).toEqual([93131, 9.4]);
+  });
+
+  it("si falta un año o no está la serie, no se inventan nada", () => {
+    expect(() => leerAbortosPdf([pagina("2009 2010 2011 2012 2013", totales, "Tasa 9,50 8,80 8,60 9,40 9,40 9,40")])).toThrow("no cuadra");
+    expect(leerAbortosPdf([pagina("Índice")])).toBeNull();
   });
 });
