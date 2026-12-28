@@ -1,0 +1,17 @@
+{
+  "name": "caja-negra",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "vitest run",
+    "comparar": "node comparar.mjs"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "vitest": "^3.0.0"
+  }
+}

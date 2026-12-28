@@ -1,0 +1,10 @@
+[Unit]
+Description=Caja negra: graba los datos públicos de la noche
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/caja-negra/caja-negra grabar
+TimeoutStartSec=3h
+UMask=0077
+NoNewPrivileges=yes
+Nice=10

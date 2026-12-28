@@ -1,0 +1,502 @@
+// Lee cada fuente de la caja negra como una lista de cifras con nombre, para poder comparar dos noches.
+//
+// Un lector recibe los bytes de una respuesta y devuelve { filas, columnas, rotulos?, partir?, foto?, ventana?, bajas? }:
+//   filas     Map de clave → [celdas, periodo, marca, abierta]
+//               celdas   los valores de esa fila, como texto o número; "" o null es un hueco
+//               periodo  de cuándo es el dato, en un texto que se ordena bien («2026-11», «2026Q3»)
+//               marca    "provisional" o "estimado" si la fuente lo dice; "definitivo" si dice que lo es
+//               abierta  true si el periodo no ha acabado y es normal que la cifra se mueva
+//   columnas  nombre de cada celda; o una función que lo da para una clave
+//   rotulos   Map de clave → texto para leerla, si la clave no se entiende sola
+//   partir    si las celdas van juntas en un texto, cómo separarlas (solo se hace con las filas que cambian)
+//   foto      true si la fuente solo enseña el momento actual: no guarda historia
+//   ventana   true si la fuente va soltando lo más viejo: que falte no es que lo hayan quitado
+//   bajas     true si es normal que una fila deje de estar, como una gasolinera que cierra
+import { strFromU8, unzipSync } from "fflate";
+import { parseAnnex } from "./opendata/escasez.mjs";
+import { readPdf } from "./opendata/pdf.mjs";
+import { leerXls } from "./xls.mjs";
+import { pdfLines, readDaily, readProvinces } from "./opendata/trafico.mjs";
+
+export const hueco = (v) => v === null || v === undefined || v === "" || v === ".." || v === "." || v === ":";
+const dos = (n) => String(n).padStart(2, "0");
+const utf8 = (b) => new TextDecoder().decode(b); // quita la marca BOM
+const latin1 = (b) => new TextDecoder("windows-1252").decode(b);
+const json = (b) => JSON.parse(utf8(b));
+const dia = (ms) => new Date(ms).toISOString().slice(0, 10);
+/** «1.495.733» o «-1,7» → número; lo demás se queda como está. */
+const espanol = (t) => {
+  const s = t.trim();
+  return /^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(s) ? Number(s.replace(/\./g, "").replace(",", ".")) : s;
+};
+const punto = (t) => (/^-?\d+(\.\d+)?$/.test(t.trim()) ? Number(t) : t.trim());
+/** Filas de un CSV, con comillas dobles. */
+export function csv(texto, sep) {
+  if (!texto.includes('"')) return texto.split(/\r?\n/).filter(Boolean).map((l) => l.split(sep));
+  const filas = [];
+  let fila = [], celda = "", dentro = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (dentro) {
+      if (c !== '"') celda += c;
+      else if (texto[i + 1] === '"') { celda += '"'; i++; } else dentro = false;
+    } else if (c === '"') dentro = true;
+    else if (c === sep) { fila.push(celda); celda = ""; } else if (c === "\n" || c === "\r") {
+      if (celda || fila.length) { fila.push(celda); filas.push(fila); }
+      fila = []; celda = "";
+    } else celda += c;
+  }
+  if (celda || fila.length) { fila.push(celda); filas.push(fila); }
+  return filas;
+}
+/** Apunta una fila y no deja que dos se pisen: si la clave se repite, el lector está mal. */
+function mapa() {
+  const filas = new Map();
+  return { filas, pon(clave, celdas, periodo = "", marca = null, abierta = false) {
+    if (filas.has(clave)) throw new Error(`clave repetida: ${clave}`);
+    filas.set(clave, [celdas, periodo, marca, abierta]);
+  } };
+}
+const exige = (cuenta, que) => { if (!cuenta) throw new Error(`no se reconoce ${que}`); };
+
+// ------------------------------------------------------------------ INE
+const TIPO = { 1: "definitivo", 2: "provisional", 3: "provisional", 5: "estimado", Definitivo: "definitivo", Provisional: "provisional", Avance: "provisional", Estimado: "estimado" };
+const DIA_UNO = { "1 de enero de": "-01", "1 de abril de": "-04", "1 de julio de": "-07", "1 de octubre de": "-10" };
+/** El periodo del INE: del 1 al 12, meses; del 19 al 22, trimestres; del 29 en adelante, semanas. */
+const periodoIne = ({ Anyo: a, FK_Periodo: p, T3_Periodo: t, Fecha: f }) =>
+  t ? `${a}${DIA_UNO[t.trim()] ?? ` · ${t}`}` : p <= 12 ? `${a}-${dos(p)}` : p >= 19 && p <= 22 ? `${a}-T${p - 18}` : p >= 29 && p <= 81 ? `${a}-S${dos(p - 28)}` : `${a} · ${p} · ${f}`;
+const datosIne = (m, serie, prefijo, ceroEsHueco) => {
+  for (const d of serie.Data) {
+    const p = periodoIne(d);
+    m.pon(prefijo + p, [d.Secreto || (ceroEsHueco && d.Valor === 0) ? null : d.Valor], p, TIPO[d.FK_TipoDato ?? d.T3_TipoDato] ?? null);
+  }
+};
+const serieIne = (ceroEsHueco = false) => (b) => {
+  const m = mapa(), s = json(b);
+  exige(s.Data?.length, "la serie del INE");
+  datosIne(m, s, "", ceroEsHueco);
+  return { filas: m.filas, columnas: ["valor"] };
+};
+const seriesIne = (b) => {
+  const m = mapa();
+  for (const s of json(b)) datosIne(m, s, `${s.Nombre.trim()} · `);
+  return { filas: m.filas, columnas: ["valor"] };
+};
+const csvIne = (b) => {
+  const m = mapa(), [, ...filas] = csv(utf8(b), ";");
+  for (const f of filas) {
+    const p = f.at(-2);
+    m.pon(f.slice(0, -1).filter(Boolean).join(" · "), [espanol(f.at(-1))], /(\d{4})$/.test(p) && !/^\d/.test(p) ? p.slice(-4) : p);
+  }
+  return { filas: m.filas, columnas: ["valor"] };
+};
+const tablasIne = (b) => {
+  const m = mapa(), rotulos = new Map();
+  for (const t of json(b)) {
+    const cuando = new Date(t.Ultima_Modificacion.replace(/ CES?T /, " "));
+    m.pon(String(t.Id), [t.Nombre, t.Anyo_Periodo_fin ?? null, t.Ultima_Modificacion], Number.isNaN(+cuando) ? t.Ultima_Modificacion : cuando.toISOString());
+    rotulos.set(String(t.Id), t.Nombre);
+  }
+  return { filas: m.filas, columnas: ["nombre", "último año", "última modificación"], rotulos, foto: true };
+};
+
+// ------------------------------------------------------------------ Eurostat
+const ESTADO = { p: "provisional", e: "estimado" };
+export const eurostat = (b) => {
+  const d = json(b), m = mapa();
+  const cats = d.id.map((k) => Object.entries(d.dimension[k].category.index).sort((x, y) => x[1] - y[1]).map(([c]) => c));
+  const t = d.id.indexOf("time");
+  for (const i of new Set([...Object.keys(d.value), ...Object.keys(d.status ?? {})])) {
+    let resto = Number(i);
+    const partes = [];
+    for (let j = d.id.length - 1; j >= 0; j--) { partes[j] = cats[j][resto % d.size[j]]; resto = Math.floor(resto / d.size[j]); }
+    const nombre = partes.filter((_, j) => j !== t && d.size[j] > 1);
+    m.pon([...nombre, partes[t]].join(" · "), [d.value[i] ?? null], partes[t], ESTADO[(d.status?.[i] ?? "").match(/[pe]/)?.[0]] ?? null);
+  }
+  return { filas: m.filas, columnas: ["valor"] };
+};
+
+// ------------------------------------------------------------------ Mapas del Ministerio (ArcGIS)
+const arcgis = (clave, columnas, fecha, { foto = true, nombre } = {}) => (b) => {
+  const m = mapa(), rotulos = new Map(), { features } = json(b);
+  exige(features?.length, "el mapa del Ministerio");
+  for (const { attributes: a } of features) {
+    const p = fecha && a[fecha] ? dia(a[fecha]) : "";
+    const k = clave ? String(a[clave] ?? a.OBJECTID) : p;
+    m.pon(k, Object.keys(columnas).map((c) => a[c]), p);
+    if (nombre) rotulos.set(k, nombre(a));
+  }
+  return { filas: m.filas, columnas: Object.values(columnas), rotulos, foto };
+};
+
+// ------------------------------------------------------------------ CSV sueltos
+const sepe = (b) => {
+  const m = mapa(), [, cab, ...filas] = csv(latin1(b), ";");
+  const limpia = cab.map((c) => c.trim().replace(/\s+/g, " "));
+  exige(/^C.digo mes/.test(limpia[0]) && /^total /i.test(limpia[8]), "la cabecera del SEPE");
+  for (const f of filas) m.pon(`${f[6]} ${f[7].trim()} (${f[5].trim()}) · ${f[0]}`, f.slice(8).map(espanol), f[0]);
+  return { filas: m.filas, columnas: limpia.slice(8) };
+};
+const valorTasado = (b) => {
+  const m = mapa(), [, ...filas] = csv(utf8(b), ";");
+  for (const [nivel, , ccaa, , prov, ano, t, v] of filas) m.pon(`${[nivel, ccaa, prov].filter(Boolean).join(" · ")} · ${ano}-T${t}`, [punto(v ?? "") || null], `${ano}-T${t}`);
+  return { filas: m.filas, columnas: ["€/m²"] };
+};
+const cnmc = (b) => {
+  const m = mapa(), [cab, ...filas] = csv(utf8(b), ";");
+  const corte = cab.indexOf("Unidades") + 1;
+  exige(corte > 1, "la cabecera de la CNMC");
+  for (const f of filas) m.pon(f.slice(1, corte).filter((x) => x && x !== "N/A" && x !== "Unidades" && x !== "España").join(" · ") + ` · ${f[0]}`, f.slice(corte).map(espanol), f[0]);
+  return { filas: m.filas, columnas: cab.slice(corte) };
+};
+/** Un CSV de la Generalitat: qué columnas son la clave, cuáles las cifras y de cuándo es cada fila. */
+const gencat = (clave, cifras, periodo) => (b) => {
+  const m = mapa(), [cab, ...filas] = csv(utf8(b), ",");
+  const de = Object.fromEntries(cab.map((c, i) => [c, i]));
+  exige([...clave, ...Object.keys(cifras)].every((c) => c in de), "la cabecera de la Generalitat");
+  for (const f of filas) {
+    const p = periodo((c) => f[de[c]]);
+    m.pon([...clave.map((c) => f[de[c]]), p].join(" · "), Object.keys(cifras).map((c) => punto(f[de[c]] ?? "")), p);
+  }
+  return { filas: m.filas, columnas: Object.values(cifras) };
+};
+const HORAS = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`h${dos(i + 1)}`, `${i + 1} h`]));
+const TRIMESTRES = { "gener-març": "T1", "abril-juny": "T2", "juliol-setembre": "T3", "octubre-desembre": "T4", "gener-juny": "T1-T2", "gener-setembre": "T1-T3", "gener-desembre": "T1-T4" };
+/** El último día que trae cada fichero puede estar a medias. */
+const ultimoAbierto = (lector) => (b) => {
+  const l = lector(b);
+  let fin = "";
+  for (const [, p] of l.filas.values()) if (p > fin) fin = p;
+  for (const f of l.filas.values()) f[3] = f[1] === fin;
+  return l;
+};
+
+// ------------------------------------------------------------------ Terremotos, gasolineras, incendios y catálogo
+const terremotos = (b) => {
+  const m = mapa(), rotulos = new Map(), lista = utf8(b).split("dias30")[1];
+  exige(lista, "la lista de 30 días");
+  // Línea a línea: algún nombre trae comillas sin escapar y el fichero entero no es un JSON válido.
+  for (const l of lista.split("\n")) {
+    if (!l.includes('"evid"')) continue;
+    const c = (k) => (l.match(new RegExp(`"${k}":"([^"]*)"`))?.[1] ?? "").trim();
+    const lugar = (l.match(/"loc":"(.*?)","tipoint"/)?.[1] ?? "").trim();
+    const [, lon, lat] = l.match(/"coordinates":\[(-?[\d.]+), ?(-?[\d.]+)/) ?? [];
+    m.pon(c("evid"), [punto(c("mag")), c("intensidad"), punto(c("depth")), lugar, punto(lat ?? ""), punto(lon ?? ""), c("fecha")], c("fecha"));
+    rotulos.set(c("evid"), `${lugar}, ${c("fecha").slice(0, 16)}`);
+  }
+  exige(m.filas.size, "ningún terremoto");
+  return { filas: m.filas, columnas: ["magnitud", "intensidad", "profundidad", "lugar", "latitud", "longitud", "hora"], rotulos, ventana: true };
+};
+const carburantes = (b) => {
+  const m = mapa(), rotulos = new Map(), d = json(b);
+  const [dd, mm, aa] = d.Fecha.split(" ")[0].split("/");
+  const precios = Object.keys(d.ListaEESSPrecio[0]).filter((k) => k.startsWith("Precio ")).sort();
+  for (const e of d.ListaEESSPrecio) {
+    m.pon(e.IDEESS, [...precios.map((k) => espanol(e[k] ?? "")), e.Horario], `${aa}-${dos(mm)}-${dos(dd)}`);
+    rotulos.set(e.IDEESS, `${e["Rótulo"]}, ${e["Dirección"]}, ${e.Municipio} (${e.Provincia})`);
+  }
+  return { filas: m.filas, columnas: [...precios.map((k) => k.replace("Precio ", "")), "Horario"], rotulos, foto: true, bajas: true };
+};
+const incendiosAnos = (b) => {
+  const m = mapa(), d = json(b), fin = Math.max(...d.map((x) => x.year));
+  for (const x of d) m.pon(String(x.year), [x.ba, x.nf], String(x.year), null, x.year === fin);
+  return { filas: m.filas, columnas: ["hectáreas", "incendios"] };
+};
+const incendiosSemanas = (b) => {
+  const m = mapa(), d = json(b);
+  for (const [lista, nombre] of [["banfweekly", "en la semana"], ["banfcumulative", "desde enero"]]) {
+    exige(d[lista]?.length, `la lista «${lista}»`);
+    const fin = Math.max(...d[lista].filter((x) => x.area_ha != null).map((x) => x.week));
+    for (const x of d[lista]) m.pon(`semana ${x.week}, ${nombre}`, [x.area_ha, x.events], `S${dos(x.week)}`, null, x.week === fin);
+  }
+  return { filas: m.filas, columnas: ["hectáreas", "incendios"] };
+};
+/** El catálogo no dice de cuándo es: vale la noche en que se grabó. */
+const catalogo = (columna) => (b, { noche }) => {
+  const m = mapa(), [, ...filas] = csv(utf8(b), ",");
+  for (const [clave, v] of filas) m.pon(clave.replace(/^https?:\/\/datos\.gob\.es\//, ""), columna ? [punto(v)] : ["está"], noche);
+  return { filas: m.filas, columnas: [columna ?? "ficha"], foto: true };
+};
+
+// ------------------------------------------------------------------ Aire de Euskadi: un CSV por estación, en un zip
+const euskadi = (b) => {
+  const m = mapa(), cabeceras = new Map();
+  for (const [fichero, bytes] of Object.entries(unzipSync(b))) {
+    const lineas = latin1(bytes).split(/\r?\n/);
+    const estacion = fichero.replace(/\.csv$/i, "");
+    // Los ficheros por horas llevan la hora en la segunda columna; los diarios, ya la primera medida.
+    const cab = lineas[0].split(";").map((c) => c.trim()), horas = /^hour/i.test(cab[1] ?? "");
+    exige(cab[0] === "Date", `la cabecera de ${estacion}`);
+    cabeceras.set(estacion, cab.slice(horas ? 2 : 1));
+    let fin = "";
+    const suyas = [];
+    for (let i = 1; i < lineas.length; i++) {
+      const l = lineas[i], a = l.indexOf(";"), z = horas ? l.indexOf(";", a + 1) : a;
+      if (a < 0 || z < 0) continue; // sin ninguna medida
+      const cuando = `${l.slice(6, 10)}-${l.slice(3, 5)}-${l.slice(0, 2)}${horas ? ` ${l.slice(a + 1, z)}` : ""}`, resto = l.slice(z + 1);
+      if (!/[^;\s]/.test(resto)) continue;
+      const fila = [resto, cuando, null, false];
+      suyas.push(fila);
+      m.filas.set(`${estacion} · ${cuando}`, fila);
+      if (cuando > fin) fin = cuando;
+    }
+    // La última hora (o el último día) de cada estación, a veces a medias al grabar.
+    for (const f of suyas) if (f[1] === fin) f[3] = true;
+  }
+  exige(m.filas.size, "ninguna medida");
+  return { filas: m.filas, columnas: (clave) => cabeceras.get(clave.slice(0, clave.lastIndexOf(" · "))), partir: (t) => t.split(";").map(espanol) };
+};
+
+// ------------------------------------------------------------------ Hojas de cálculo
+const letras = (r) => r.match(/^[A-Z]+/)[0];
+const sinXml = (t) => t.replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+/** Las hojas de un XLSX: { nombre: [[["B9", valor], …] por fila] }. */
+export function xlsx(b) {
+  const zip = unzipSync(b, { filter: (f) => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(f.name) });
+  const lee = (n) => (zip[n] ? strFromU8(zip[n]) : "");
+  const textos = [...lee("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => [...m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, "").matchAll(/<t(?: [^>]*)?>([\s\S]*?)<\/t>/g)].map((t) => sinXml(t[1])).join("").trim());
+  const rutas = Object.fromEntries([...lee("xl/_rels/workbook.xml.rels").matchAll(/<Relationship [^>]*>/g)].map(([r]) => [r.match(/ Id="([^"]+)"/)[1], r.match(/ Target="([^"]+)"/)[1].replace(/^\/xl\//, "")]));
+  const hojas = {};
+  for (const [h] of lee("xl/workbook.xml").matchAll(/<sheet [^>]*>/g)) {
+    const xml = lee(`xl/${rutas[h.match(/ r:id="([^"]+)"/)[1]]}`);
+    hojas[sinXml(h.match(/ name="([^"]+)"/)[1])] = [...xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)].map(([, fila]) =>
+      [...fila.matchAll(/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].flatMap(([, ref, atributos, dentro = ""]) => {
+        const v = dentro.match(/<v>([\s\S]*?)<\/v>/)?.[1];
+        if (v === undefined) return [];
+        return [[ref, / t="s"/.test(atributos) ? textos[+v] : / t="str"/.test(atributos) ? sinXml(v) : Number.isFinite(+v) ? +v : v]];
+      }));
+  }
+  return hojas;
+}
+/** Cada número de cada hoja, con el rótulo de su fila y de su columna. */
+const anuario = (b) => {
+  const m = mapa(), rotulos = new Map();
+  for (const [hoja, filas] of Object.entries(xlsx(b))) {
+    const cabecera = {};
+    for (const fila of filas) {
+      // La primera celda da nombre a la fila; los textos que caen encima de un número, a la columna.
+      const rotulo = fila[0]?.[1] ?? "";
+      for (const [ref, v] of fila) {
+        if (typeof v === "string") { cabecera[letras(ref)] = v; continue; }
+        const clave = `${hoja}!${ref}`;
+        m.pon(clave, [v], "");
+        rotulos.set(clave, [hoja, rotulo, cabecera[letras(ref)]].filter((x) => x !== undefined && x !== "").join(" · "));
+      }
+    }
+  }
+  return { filas: m.filas, columnas: ["valor"], rotulos };
+};
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const presasGranCanaria = (b) => {
+  const m = mapa();
+  for (const [ano, filas] of Object.entries(xlsx(b))) {
+    const mes = {};
+    let presa = "";
+    for (const fila of filas) {
+      for (const [ref, v] of fila) if (typeof v === "string" && MESES.includes(v.trim().toLowerCase())) mes[letras(ref)] = MESES.indexOf(v.trim().toLowerCase()) + 1;
+      const de = Object.fromEntries(fila.map(([ref, v]) => [letras(ref), v]));
+      if (typeof de.B === "string") presa = de.B.trim();
+      // Las otras dos filas de cada presa salen de estas.
+      const que = /^altura/i.test(de.C ?? "") ? "altura" : /^volumen/i.test(de.C ?? "") ? "volumen" : null;
+      if (!que || !presa) continue;
+      for (const [l, n] of Object.entries(mes)) if (de[l] !== undefined) m.pon(`${presa} · ${que} · ${ano}-${dos(n)}`, [typeof de[l] === "string" ? punto(de[l]) : de[l]], `${ano}-${dos(n)}`);
+    }
+  }
+  exige(m.filas.size > 50, "la hoja de las presas");
+  return { filas: m.filas, columnas: ["valor"] };
+};
+const MESES_BALEARES = [["gen", "ene"], ["feb"], ["mar"], ["ab"], ["mai", "may"], ["jun"], ["jul"], ["ag"], ["set", "sep"], ["oct"], ["nov"], ["des", "dic"]];
+const baleares = (b) => {
+  const xml = strFromU8(unzipSync(b, { filter: (f) => f.name === "content.xml" })["content.xml"]), m = mapa();
+  let meses = null;
+  for (const [fila] of xml.matchAll(/<table:table-row[\s\S]*?<\/table:table-row>/g)) {
+    const celdas = [];
+    for (const [celda, etiqueta] of fila.matchAll(/(<table:(?:covered-)?table-cell(?:\s[^>]*?)?)(?:\/>|>[\s\S]*?<\/table:(?:covered-)?table-cell>)/g)) {
+      const valor = etiqueta.match(/office:value="([^"]+)"/)?.[1], texto = sinXml(celda).trim();
+      const veces = Math.min(Number(etiqueta.match(/number-columns-repeated="(\d+)"/)?.[1] ?? 1), 40 - celdas.length);
+      for (let i = 0; i < veces; i++) celdas.push({ texto, valor });
+    }
+    const suyos = celdas.map(({ texto }) => {
+      const [, t, a] = texto.match(/^([a-zç]+)\.?-(\d\d)$/i) ?? [];
+      const n = t ? MESES_BALEARES.findIndex((x) => x.some((y) => t.toLowerCase().startsWith(y))) : -1;
+      return n < 0 ? null : `20${a}-${dos(n + 1)}`;
+    });
+    if (suyos.filter(Boolean).length >= 12) { meses = suyos; continue; }
+    if (!meses || !celdas[0]?.texto) continue;
+    celdas.forEach(({ valor }, i) => { if (meses[i] && valor !== undefined) m.pon(`${celdas[0].texto} · ${meses[i]}`, [Math.round(+valor * 1000) / 10], meses[i]); });
+  }
+  exige(m.filas.size > 100, "la tabla de Baleares");
+  return { filas: m.filas, columnas: ["% de reserva"], ventana: true };
+};
+
+// ------------------------------------------------------------------ PDF
+const escasez = async (b) => {
+  const m = mapa(), rotulos = new Map(), { months, districts } = parseAnnex(await readPdf(new Uint8Array(b)));
+  for (const d of districts) for (const u of d.units) months.forEach((mes, i) => {
+    m.pon(`${u.code} · ${mes}`, [u.history[i], u.scenarios[i]], mes);
+    rotulos.set(`${u.code} · ${mes}`, `${u.name} (${d.name}) · ${mes}`);
+  });
+  exige(m.filas.size > 1000, "la tabla de escasez");
+  return { filas: m.filas, columnas: ["índice", "nivel"], rotulos, ventana: true };
+};
+const MEDIDAS = [["deaths", "fallecidos"], ["fatalCrashes", "siniestros mortales"], ["hospitalized", "heridos hospitalizados"]];
+const trafico = async (b) => {
+  const m = mapa(), d = readDaily(await readPdf(new Uint8Array(b))), mesActual = +d.until.slice(5, 7);
+  for (const [cual, ano] of [["previous", d.year - 1], ["current", d.year]])
+    for (let i = 0; i < 12; i++) m.pon(`${ano}-${dos(i + 1)}`, MEDIDAS.map(([k]) => d[cual][k][i]), `${ano}-${dos(i + 1)}`, "provisional", i + 1 === mesActual);
+  return { filas: m.filas, columnas: MEDIDAS.map((x) => x[1]), ventana: true };
+};
+const traficoProvincias = async (b) => {
+  const m = mapa(), d = readProvinces(await readPdf(new Uint8Array(b)));
+  const ano = +d.until.slice(0, 4);
+  for (const [prov, x] of [...Object.entries(d.provinces), ["total", d.total]]) for (const [i, a] of [ano - 1, ano].entries())
+    m.pon(`provincia ${prov} · ${a}`, MEDIDAS.map(([k]) => x[k]?.[i]), d.until, "provisional");
+  return { filas: m.filas, columnas: MEDIDAS.map((x) => x[1]), foto: true };
+};
+/** Un informe que no debería volver a tocarse: basta con saber qué renglón ha cambiado. */
+const renglones = async (b) => {
+  const m = mapa();
+  pdfLines(await readPdf(new Uint8Array(b))).forEach((lineas, p) => lineas.forEach((l, i) => m.pon(`página ${p + 1}, renglón ${i + 1}`, [l.join(" ").replace(/\s+/g, " ")], "")));
+  exige(m.filas.size > 50, "el texto del informe");
+  return { filas: m.filas, columnas: ["texto"] };
+};
+
+// ------------------------------------------------------------------ Los demás
+const ceutaMelilla = (b) => {
+  const m = mapa(), html = latin1(b);
+  const [, d, me, a, h, mi] = sinXml(html).match(/Actualizados:\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d\d)/) ?? [];
+  exige(d, "la hora de la lectura");
+  const columnas = ["Volumen", "%", "Nivel"];
+  for (const [tabla] of html.matchAll(/<table[^>]*id="ContentPlaceHolder1_[^"]*_tabla"[\s\S]*?<\/table>/g)) {
+    const nombre = sinXml(tabla.match(/<caption[^>]*>([\s\S]*?)<\/caption>/)?.[1] ?? "").trim();
+    const v = Object.fromEntries([...tabla.matchAll(/<tr[\s\S]*?<\/tr>/g)].map(([f]) => [...f.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((c) => sinXml(c[1]).replace(/\s+/g, " ").trim())).filter((c) => c.length > 1).map((c) => [c[0], c.at(-1)]));
+    if ("Volumen" in v) m.pon(nombre.replace(/^\S+\s+/, ""), columnas.map((c) => espanol((v[c] ?? "").split(" ")[0])), `${a}-${dos(me)}-${dos(d)} ${dos(h)}:${mi}`);
+  }
+  exige(m.filas.size === 3, "los tres embalses");
+  return { filas: m.filas, columnas, foto: true };
+};
+/** Una tabla PC-Axis de la Seguridad Social. */
+const pcAxis = (b) => {
+  const texto = latin1(b), corte = texto.search(/^DATA=/m), claves = {}, m = mapa();
+  exige(corte > 0, "la tabla PC-Axis");
+  for (const [, k, v, lista] of texto.slice(0, corte).matchAll(/^([A-Z][A-Z0-9-]*)(?:\("([^"]*)"\))?=((?:"[^"]*"|[^;"])*);/gm)) {
+    const valores = [...lista.matchAll(/"([^"]*)"/g)].map((x) => x[1]);
+    if (v === undefined) claves[k] = valores; else (claves[k] ??= {})[v] = valores;
+  }
+  const ejes = [...(claves.STUB ?? []), ...(claves.HEADING ?? [])].map((v) => claves.VALUES[v]);
+  const datos = texto.slice(corte + 5).split(";")[0].split(/\s+/).filter(Boolean);
+  if (datos.length !== ejes.reduce((n, e) => n * e.length, 1)) throw new Error("la tabla PC-Axis no trae tantos datos como dice");
+  datos.forEach((v, i) => {
+    let resto = i;
+    const partes = [];
+    for (let j = ejes.length - 1; j >= 0; j--) { partes[j] = ejes[j][resto % ejes[j].length]; resto = Math.floor(resto / ejes[j].length); }
+    m.pon(partes.join(" · "), [punto(v.replace(/"/g, ""))], partes.find((p) => /^\d{6}$/.test(p.trim()))?.trim() ?? "");
+  });
+  return { filas: m.filas, columnas: ["valor"] };
+};
+
+// ------------------------------------------------------------------ Sanidad
+const MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const TILDES = { nbsp: " ", aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú", ntilde: "ñ", uuml: "ü", ccedil: "ç", ordm: "º", ordf: "ª" };
+const sinTildes = (t) => t.replace(/&([a-z]+);/gi, (todo, n) => { const l = TILDES[n.toLowerCase()]; return !l ? todo : /^[A-Z]/.test(n) ? l.toUpperCase() : l; });
+/** Las tablas de una página, como filas de textos. */
+export const tablasHtml = (html) => [...html.matchAll(/<table[\s\S]*?<\/table>/gi)].map(([t]) =>
+  [...t.matchAll(/<tr[\s\S]*?<\/tr>/gi)].map(([f]) => [...f.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((c) => sinXml(sinTildes(c[1])).replace(/\s+/g, " ").trim())));
+/** Envases, gasto y gasto por envase: el mes y el mismo mes del año anterior. */
+const recetas = (b) => {
+  const m = mapa(), html = utf8(b), tablas = tablasHtml(html);
+  // El mes solo lo dice el rótulo del acumulado de doce meses: «DIC 25-NOV 26».
+  const [, mes, ano] = tablas[0]?.[2]?.map((c) => /-\s*([A-Z]{3})\w*\s*(\d\d)$/i.exec(c)).find(Boolean) ?? [];
+  const n = MES.findIndex((x) => x.startsWith(mes?.toLowerCase())) + 1;
+  exige(n && tablas.length === 3, "la página de recetas");
+  tablas.forEach(([, , cabecera, ...filas], i) => {
+    if (cabecera[0] !== `20${ano}`) throw new Error("la tabla de recetas no es del año que dice");
+    for (const [comunidad, ...v] of filas) if (v.length > 5) for (const [k, a] of [[0, 2000 + +ano], [1, 1999 + +ano]])
+      m.pon(`${["envases", "gasto", "gasto por envase"][i]} · ${comunidad} · ${a}-${dos(n)}`, [espanol(v[k])], `${a}-${dos(n)}`);
+  });
+  exige(m.filas.size > 100, "las comunidades");
+  return { filas: m.filas, columnas: ["valor"], ventana: true };
+};
+/** Cada cifra, con su tabla, su fila y su columna. Unas tablas llevan los años en las filas y otras en las columnas. */
+const abortos = (b) => {
+  const m = mapa(), tablas = tablasHtml(utf8(b));
+  exige(tablas.length >= 5 && /I\.V\.E/.test(tablas[0][0].join()), "las tablas de abortos");
+  tablas.forEach((filas, i) => {
+    let cabecera = [], grupo = "";
+    for (const f of filas) {
+      const [nombre, ...datos] = f;
+      if (!datos.some((x) => /^\d[\d.]*(,\d+)?$/.test(x))) { if (datos.some(Boolean)) cabecera = f; else grupo = nombre ?? ""; continue; }
+      const columnas = cabecera.slice(-datos.length);
+      datos.forEach((x, j) => {
+        // «Total (%)» sale dos veces en la de centros públicos y privados.
+        const columna = `${columnas[j]}${columnas.indexOf(columnas[j]) < j ? " (2)" : ""}`;
+        if (x) m.pon([`tabla ${i + 1}`, grupo, nombre, columna].filter(Boolean).join(" · "), [espanol(x)], /\b(?:19|20)\d\d\b/.exec(`${nombre} ${columna}`)?.[0] ?? "");
+      });
+    }
+  });
+  return { filas: m.filas, columnas: ["valor"], ventana: true };
+};
+/** Un hospital por fila: camas, clase y de quién depende. */
+const hospitales = (b) => {
+  const m = mapa(), rotulos = new Map(), [cabecera, ...filas] = xlsx(b)["DIRECTORIO DE HOSPITALES"] ?? [[]];
+  const letra = (nombre) => letras(cabecera.find(([, v]) => v === nombre)?.[0] ?? "");
+  const cols = ["CAMAS", "Clase de Centro", "Dependencia Funcional"].map(letra), [ccn, cnh, nombre, municipio] = ["CCN", "CODCNH", "Nombre Centro", "Municipio"].map(letra);
+  exige(cols.every(Boolean) && cnh && filas.length > 500, "el directorio de hospitales");
+  for (const f of filas) {
+    const v = Object.fromEntries(f.map(([ref, x]) => [letras(ref), x])), clave = `${v[cnh]} · ${v[ccn] ?? ""}`;
+    if (!v[cnh]) continue;
+    m.pon(clave, cols.map((c, i) => (i ? v[c] ?? null : v[c] == null ? null : +v[c])));
+    rotulos.set(clave, `${v[nombre]} (${v[municipio]})`);
+  }
+  return { filas: m.filas, columnas: ["camas", "clase", "dependencia"], rotulos, bajas: true };
+};
+/** Las hojas de una serie por años; las demás repiten lo mismo de otra manera. */
+const gastoSanitario = (b) => {
+  const m = mapa(), hojas = leerXls(b);
+  for (const [hoja, filas] of Object.entries(hojas)) {
+    if (!/^Tabla (1\.[357]|3\.[1-5]\.\d+)$/.test(hoja)) continue;
+    let anos = [], grupo = "";
+    const veces = new Map();
+    for (const f of filas) {
+      const conAno = f.map((v) => /^(20\d\d)[a-z]?(\(\*\))?$/.exec(String(v ?? "").trim()));
+      if (conAno.filter(Boolean).length > 10) { anos = conAno.map((a, i) => (a && conAno.findIndex((x) => x?.[1] === a[1]) === i ? a : null)); continue; }
+      const nombre = f.find((v) => typeof v === "string")?.replace(/\s+/g, " ").trim(), datos = f.some((v) => typeof v === "number");
+      if (!datos) { if (nombre) grupo = nombre; continue; }
+      if (!nombre || !anos.length) continue; // los porcentajes salen de las cifras de arriba
+      const clave = `${hoja} · ${grupo} · ${nombre}`, n = (veces.get(clave) ?? 0) + 1;
+      veces.set(clave, n);
+      anos.forEach((a, i) => { if (a && typeof f[i] === "number") m.pon(`${clave}${n > 1 ? ` (${n})` : ""} · ${a[1]}`, [Math.round(f[i] * 100) / 100], a[1], a[2] ? "provisional" : null); });
+    }
+  }
+  exige(m.filas.size > 10_000, "las tablas del gasto sanitario");
+  return { filas: m.filas, columnas: ["miles de euros"] };
+};
+
+const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
+export const LECTORES = {
+  "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
+  "ine-defunciones": serieIne(true), // un 0 es una semana sin publicar
+  "ine-poblacion-provincias": seriesIne,
+  "ine-paro-provincias": csvIne, "ine-ipc-grupos": csvIne, "ine-vivienda-comunidades": csvIne, "interior-delitos": csvIne,
+  "ine-tablas-padron": tablasIne, "ine-tablas-ipc": tablasIne,
+  "sepe-paro-2026": sepe, "sepe-paro-2025": sepe, "sepe-contratos-2026": sepe,
+  "ss-afiliados": pcAxis,
+  "mivau-valor-tasado": valorTasado,
+  "dgt-24h": trafico, "dgt-24h-provincias": traficoProvincias, "dgt-anuario": anuario,
+  "eurostat-paro": eurostat, "eurostat-inflacion": eurostat, "eurostat-pib": eurostat, "eurostat-aeropuertos": eurostat, "eurostat-deficit-deuda": eurostat,
+  "miteco-embalses": arcgis("EMBALSE_ID", { agua_actual: "agua (hm³)", agua_total: "capacidad (hm³)" }, "fecha", { nombre: (a) => `${a.embalse_nombre} (${a.ambito_nombre})` }),
+  "miteco-embalses-historico": arcgis(null, { agua_actual: "agua (hm³)", agua_total: "capacidad (hm³)" }, "fecha", { foto: false }),
+  "miteco-lluvia": arcgis("PLUVIOMETRO_ID", { Precipitacion: "lluvia (mm)" }, "Fecha", { nombre: (a) => a.pluviometro_nombre }),
+  "miteco-rios": arcgis("cod_estaci", { caudal: "caudal (m³/s)" }, "fecha", { nombre: (a) => `${a.Rio} en ${a.Nombre}` }),
+  "miteco-subterraneas": arcgis("Código_Europeo", { Situacion: "situación", "Evolución": "evolución" }, null, { nombre: (a) => `${a["Nombre_piezómetro"] ?? a["Código_piezómetro_DH"] ?? "sin nombre"} (${a.Provincia})` }),
+  "miteco-escasez": escasez,
+  "baleares-reservas": baleares, "chg-ceuta-melilla": ceutaMelilla, "gran-canaria-presas": presasGranCanaria,
+  "ign-terremotos": terremotos, "effis-totales": incendiosAnos, "effis-semanas": incendiosSemanas,
+  "cnmc-banda-ancha": cnmc, carburantes,
+  "sanidad-espera": renglones, "sanidad-espera-comunidades": renglones,
+  "sanidad-recetas": recetas, "sanidad-abortos": abortos, "sanidad-hospitales": hospitales, "sanidad-gasto": gastoSanitario,
+  "cat-alquiler": gencat(["nom_territori", "codi_territorial"], { habitatges: "contratos", renda: "alquiler (€)" }, (c) => `${c("any")}-${TRIMESTRES[c("periode")] ?? c("periode")}`),
+  "cat-delitos": gencat(["regi_policial_rp", "rea_b_sica_policial_abp", "t_tol_codi_penal", "tipus_de_fet"], { coneguts: "conocidos", resolts: "resueltos", detencions: "detenciones" }, (c) => `${c("any")}-${dos(c("mes"))}`),
+  "cat-aire": ultimoAbierto(aireCat), "euskadi-aire": euskadi,
+  "catalogo-organismos": catalogo("conjuntos"), "catalogo-estado": catalogo(null),
+};

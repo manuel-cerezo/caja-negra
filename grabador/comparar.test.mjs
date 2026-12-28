@@ -1,0 +1,253 @@
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { strToU8, zipSync } from "fflate";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { TOPES, compararLecturas, compararNoche } from "./comparar.mjs";
+import { FUENTES } from "./fuentes.mjs";
+import { LECTORES } from "./lectores.mjs";
+import { sha256 } from "./nucleo.mjs";
+
+const lectura = (filas, resto = {}) => ({ columnas: ["valor"], ...resto, filas: new Map(Object.entries(filas).map(([k, [v, p = k, marca = null, abierta = false]]) => [k, [Array.isArray(v) ? v : [v], p, marca, abierta]])) });
+const tipos = (r) => r.cambios.map((c) => c.tipo);
+const lee = (id, texto, noche = "2026-12-28") => LECTORES[id](typeof texto === "string" ? Buffer.from(texto) : texto, { noche });
+const uno = async (id, a, b) => compararLecturas(await lee(id, a, "2026-12-27"), await lee(id, b));
+
+describe("qué le ha pasado a cada cifra", () => {
+  it("sin cambios no dice nada", () => {
+    expect(compararLecturas(lectura({ a: [1], b: [null] }), lectura({ a: [1], b: [""] }))).toEqual({ recuentos: {}, cambios: [], aviso: null });
+  });
+  it("mismo periodo y otro valor es una corrección, con lo que decía la fuente de ese dato", () => {
+    const r = compararLecturas(lectura({ "2026-10": [4.1, "2026-10", "provisional"], "2026-09": [3, "2026-09", "definitivo"], "2026-08": [2] }), lectura({ "2026-10": [4], "2026-09": [3.1], "2026-08": [2.5] }));
+    expect(r.recuentos).toEqual({ corregida: 3 });
+    expect(Object.fromEntries(r.cambios.map((c) => [c.clave, [c.antes, c.ahora, c.avisada]]))).toEqual({ "2026-10": [4.1, 4, true], "2026-09": [3, 3.1, false], "2026-08": [2, 2.5, null] });
+  });
+  it("un hueco que se llena, un valor que se borra, una fila nueva y una que desaparece", () => {
+    const r = compararLecturas(lectura({ a: [null], b: [2], c: [3], z: [1], y: [1] }), lectura({ a: [1], b: [""], d: [4], e: [null], z: [1], y: [1] }));
+    expect(r.recuentos).toEqual({ borrada: 1, desaparece: 1, rellenada: 1, nueva: 1 });
+    expect(tipos(r)).toEqual(["borrada", "desaparece", "rellenada", "nueva"]);
+  });
+  it("un cero no es un hueco", () => {
+    expect(compararLecturas(lectura({ a: [0] }), lectura({ a: [3] })).recuentos).toEqual({ corregida: 1 });
+    expect(compararLecturas(lectura({ a: [3] }), lectura({ a: [0] })).recuentos).toEqual({ corregida: 1 });
+  });
+  it("el periodo que no había acabado se completa: no es una corrección", () => {
+    expect(compararLecturas(lectura({ a: [10, "2026-12", "provisional", true] }), lectura({ a: [12, "2026-12"] })).recuentos).toEqual({ completada: 1 });
+  });
+  it("en una foto, otra fecha es dato nuevo y la misma fecha es corrección", () => {
+    const foto = { foto: true };
+    expect(compararLecturas(lectura({ x: [1, "2026-12-15"] }, foto), lectura({ x: [2, "2026-12-22"] }, foto)).recuentos).toEqual({ actualizada: 1 });
+    expect(compararLecturas(lectura({ x: [1, "2026-12-22"] }, foto), lectura({ x: [2, "2026-12-22"] }, foto)).recuentos).toEqual({ corregida: 1 });
+    expect(compararLecturas(lectura({ x: [1, ""] }, foto), lectura({ x: [2, ""] }, foto)).recuentos).toEqual({ actualizada: 1 });
+  });
+  it("lo viejo que se cae de la ventana no cuenta; lo que falta de en medio, sí", () => {
+    const v = { ventana: true };
+    const r = compararLecturas(lectura({ "2025-10": [1], "2025-11": [1], "2025-12": [1], "2026-01": [1] }, v), lectura({ "2025-11": [1], "2026-01": [1], "2026-02": [1] }, v));
+    expect(r.recuentos).toEqual({ desaparece: 1, nueva: 1, fuera: 1 });
+    expect(r.cambios.find((c) => c.tipo === "desaparece").clave).toBe("2025-12");
+    // Si la fuente no va soltando meses, que falte el principio de la historia es noticia.
+    expect(compararLecturas(lectura({ "2025-10": [1], "2025-11": [1] }), lectura({ "2025-11": [1] })).recuentos).toEqual({ desaparece: 1 });
+  });
+  it("las columnas se emparejan por su nombre, aunque cambien de sitio", () => {
+    const r = compararLecturas(lectura({ a: [[1, 2]], b: [[3, 4]] }, { columnas: ["NO", "O3"] }), lectura({ a: [[2, 1, 9]], b: [[4, 5, 9]] }, { columnas: ["O3", "NO", "CO"] }));
+    expect(r.recuentos).toEqual({ corregida: 1, rellenada: 2 });
+    expect(r.cambios[0]).toMatchObject({ clave: "b", columna: "NO", antes: 3, ahora: 5 });
+  });
+  it("si casi nada coincide o cambia casi todo, avisa", () => {
+    expect(compararLecturas(lectura({ a: [1], b: [1], c: [1] }), lectura({ x: [1], y: [1], z: [1] })).aviso).toMatch(/otro formato/);
+    const serie = (k) => lectura(Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`${i}`, [i * k + 1]])));
+    expect(compararLecturas(serie(1), serie(2)).aviso).toMatch(/otra base/);
+    expect(compararLecturas(serie(1), serie(1)).aviso).toBe(null);
+  });
+  it("cuenta todos los cambios aunque solo enumere los primeros, y las correcciones más grandes van delante", () => {
+    const n = TOPES.nueva + 30, nuevas = Object.fromEntries(Array.from({ length: n }, (_, i) => [`n${i}`, [i]]));
+    const base = Object.fromEntries(Array.from({ length: n }, (_, i) => [`v${i}`, [100]]));
+    const r = compararLecturas(lectura(base), lectura({ ...base, v3: [101], v7: [200], ...nuevas }));
+    expect(r.recuentos).toEqual({ corregida: 2, nueva: n });
+    expect(r.cambios.filter((c) => c.tipo === "nueva")).toHaveLength(TOPES.nueva);
+    expect(r.cambios.slice(0, 2).map((c) => c.clave)).toEqual(["v7", "v3"]);
+  });
+});
+
+describe("los lectores", () => {
+  it("hay uno por fuente y no sobra ninguno", () => {
+    expect(Object.keys(LECTORES).sort()).toEqual(FUENTES.map((f) => f.id).sort());
+  });
+  it("INE en JSON: periodo, provisional y ceros que son huecos", async () => {
+    const serie = (...d) => JSON.stringify({ Nombre: "x", Data: d.map(([p, v, t = 1]) => ({ Fecha: 0, FK_TipoDato: t, FK_Periodo: p, Anyo: 2026, Valor: v, Secreto: false })) });
+    const r = await uno("ine-ipc", serie([10, 4.1, 2], [9, 3]), serie([10, 4.0], [9, 3], [11, 4]));
+    expect(r.cambios).toEqual([
+      { tipo: "corregida", clave: "2026-10", periodo: "2026-10", antes: 4.1, ahora: 4, avisada: true },
+      { tipo: "nueva", clave: "2026-11", periodo: "2026-11", ahora: 4 },
+    ]);
+    expect((await uno("ine-defunciones", serie([79, 8100, 5], [80, 0, 5]), serie([79, 8287, 5], [80, 7900, 5]))).recuentos).toEqual({ corregida: 1, rellenada: 1 });
+    expect([...(await lee("ine-pib", serie([21, 2.7]))).filas.keys()]).toEqual(["2026-T3"]);
+  });
+  it("Sanidad: recetas, abortos y hospitales", async () => {
+    const tabla = (filas) => `<table>${filas.map((f) => `<tr>${f.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+    const dato = Array.from({ length: 20 }, (_, i) => [i ? `C${i}` : "ANDALUC&Iacute;A", "1.234", "1.200", "2,8", "9", "8", "1", "20", "19", "1"]);
+    const pagina = tabla([["COMUNIDAD", "Envases"], ["DATOS MENSUALES", "ACUMULADO"], ["2026", "2025", "%26/25", "2026", "2025", "%", "DIC 25-NOV 26", "DIC 24-NOV 25", "%"], ...dato]).repeat(3);
+    const r = await lee("sanidad-recetas", pagina);
+    expect(r.filas.get("envases · ANDALUCÍA · 2026-11")[0]).toEqual([1234]);
+    expect(r.filas.get("gasto · ANDALUCÍA · 2025-11")[0]).toEqual([1200]);
+    await expect(async () => lee("sanidad-recetas", "<p>nada</p>")).rejects.toThrow(/no se reconoce/);
+
+    const anos = tabla([["A&ntilde;o", "Total I.V.E.", "Tasa"], ["2025", "107.824", "12,48"], ["2024", "106.172", "12,36"]]);
+    const comunidades = tabla([["Comunidad", "año 2025"], ["Andaluc&iacute;a", "13,08"]]);
+    const dobles = tabla([["Año", "Públicos", "Privados"], ["Total (%)", "Total (%)"], ["2025", "22,03", "77,97"]]);
+    const a = await lee("sanidad-abortos", anos + comunidades.repeat(3) + dobles);
+    expect(a.filas.get("tabla 1 · 2025 · Total I.V.E.")).toEqual([[107824], "2025", null, false]);
+    expect(a.filas.get("tabla 2 · Andalucía · año 2025")).toEqual([[13.08], "2025", null, false]);
+    expect(a.filas.get("tabla 5 · 2025 · Total (%) (2)")[0]).toEqual([77.97]);
+
+    const texto = (v) => `<c r="${v[0]}" t="str"><v>${v[1]}</v></c>`;
+    const fila = (n, ...v) => `<row r="${n}">${v.map((x, i) => texto([`${"ABCDEFG"[i]}${n}`, x])).join("")}</row>`;
+    const libro = (camas) => zipSync({
+      "xl/workbook.xml": strToU8('<sheets><sheet name="DIRECTORIO DE HOSPITALES" r:id="r1"/></sheets>'),
+      "xl/_rels/workbook.xml.rels": strToU8('<Relationship Id="r1" Target="worksheets/sheet1.xml"/>'), "xl/sharedStrings.xml": strToU8(""),
+      "xl/worksheets/sheet1.xml": strToU8(fila(1, "CCN", "CODCNH", "Nombre Centro", "Municipio", "CAMAS", "Clase de Centro", "Dependencia Funcional") + Array.from({ length: 510 }, (_, i) => fila(i + 2, `9${i}`, `${i}`, `H${i}`, "Soria", camas, "General", "Privados")).join("")),
+    });
+    const h = await uno("sanidad-hospitales", libro(10), libro(12));
+    expect(h.recuentos).toEqual({ corregida: 510 });
+  });
+  it("CSV del INE: miles con punto, decimales con coma y huecos", async () => {
+    const cab = "\uFEFFTotal Nacional;Provincias;Indicador;Periodo;Total\r\n";
+    const r = await uno("ine-paro-provincias", `${cab};02 Albacete;Tasa;2026T3;12,50\r\n;02 Albacete;Tasa;2026T2;..\r\n`, `${cab};02 Albacete;Tasa;2026T3;12,5\r\n;02 Albacete;Tasa;2026T2;1.234,5\r\n`);
+    expect(r.cambios).toEqual([{ tipo: "rellenada", clave: "02 Albacete · Tasa · 2026T2", periodo: "2026T2", antes: null, ahora: 1234.5 }]);
+  });
+  it("Eurostat: coloca cada valor en su país y su mes", async () => {
+    const d = (value, status = {}) => JSON.stringify({ id: ["freq", "geo", "time"], size: [1, 2, 2], value, status, dimension: { freq: { category: { index: { M: 0 } } }, geo: { category: { index: { ES: 0, FR: 1 } } }, time: { category: { index: { "2026-09": 0, "2026-10": 1 } } } } });
+    const r = await uno("eurostat-paro", d({ 0: 9.8, 1: 9.6, 2: 7.5 }, { 1: "p" }), d({ 0: 9.8, 1: 9.5, 2: 7.5, 3: 7.6 }));
+    expect(r.cambios).toEqual([
+      { tipo: "corregida", clave: "ES · 2026-10", periodo: "2026-10", antes: 9.6, ahora: 9.5, avisada: true },
+      { tipo: "nueva", clave: "FR · 2026-10", periodo: "2026-10", ahora: 7.6 },
+    ]);
+  });
+  it("embalses: la semana siguiente es dato nuevo; la misma semana, corrección", async () => {
+    const d = (fecha, agua) => JSON.stringify({ features: [{ attributes: { EMBALSE_ID: 5, embalse_nombre: "Flix", ambito_nombre: "Ebro", agua_actual: agua, agua_total: 11, fecha: Date.parse(fecha) } }] });
+    expect((await uno("miteco-embalses", d("2026-12-22", 10), d("2026-12-29", 11))).recuentos).toEqual({ actualizada: 1 });
+    expect((await uno("miteco-embalses", d("2026-12-22", 10), d("2026-12-22", 11))).cambios[0]).toMatchObject({ tipo: "corregida", rotulo: "Flix (Ebro)", columna: "agua (hm³)" });
+  });
+  it("terremotos: la intensidad que cambia, con un nombre que trae comillas sin escapar", async () => {
+    const l = (id, hora, mag, int) => `{"type":"Feature","properties":{"evid":"${id}","fecha":"2026-12-${hora}","mag":"${mag}","intensidad":"${int}","depth":"5","loc":"E "LA ZUBIA".GR","tipoint":"x"},"geometry":{"coordinates":[-3.5, 37.1]}}`;
+    const d = (...x) => `var dias3 = {};\nvar dias30 = {"features":[\n${x.join(",\n")}\n]};`;
+    const r = await uno("ign-terremotos", d(l("a", "01 10:00:00", 2, ""), l("b", "26 11:32:17", 2.9, "III")), d(l("b", "26 11:32:17", 2.9, "II-III"), l("c", "27 01:00:00", 1.2, "")));
+    expect(r.recuentos).toEqual({ corregida: 1, nueva: 1, fuera: 1 });
+    expect(r.cambios[0]).toMatchObject({ clave: "b", columna: "intensidad", antes: "III", ahora: "II-III", rotulo: 'E "LA ZUBIA".GR, 2026-12-26 11:32' });
+  });
+  it("gasolineras: el precio del día es dato nuevo y la que cierra es una baja", async () => {
+    const d = (dia, ...e) => JSON.stringify({ Fecha: `${dia}/12/2026 0:00:00`, ListaEESSPrecio: e.map(([id, p]) => ({ IDEESS: id, "Precio Gasoleo A": p, "Precio Biodiesel": "", Horario: "L-D: 24H", "Rótulo": "X", "Dirección": "C", Municipio: "M", Provincia: "P" })) });
+    const r = await uno("carburantes", d(27, ["1", "1,489"], ["2", "1,5"], ["3", "1,6"]), d(28, ["1", "1,479"], ["2", "1,5"]));
+    expect(r.recuentos).toEqual({ actualizada: 1, baja: 1 });
+    expect(r.cambios).toMatchObject([{ antes: 1.489, ahora: 1.479, columna: "Gasoleo A" }, { clave: "3", antes: { "Gasoleo A": 1.6, Horario: "L-D: 24H" } }]);
+  });
+  it("aire de Euskadi: la última hora se completa y una anterior se corrige; diarios y por horas tienen otra cabecera", async () => {
+    const latin1 = (t) => Uint8Array.from(Buffer.from(t, "latin1"));
+    const d = (horas, dias) => zipSync({ "datos_horarios/A.csv": latin1(`Date;Hour  (GMT);NO2 (µg/m3);O3 (µg/m3)\r\n${horas}`), "datos_diarios/A.csv": latin1(`Date;NO2 (µg/m3)\r\n${dias}`) });
+    const r = await uno("euskadi-aire", d("26/12/2026;22:00;5;60\r\n26/12/2026;21:00;7,5;\r\n26/12/2026;20:00\r\n", "25/12/2026;9\r\n24/12/2026;8"), d("26/12/2026;23:00;4;61\r\n26/12/2026;22:00;5;63\r\n26/12/2026;21:00;7,6;\r\n26/12/2026;20:00\r\n", "25/12/2026;9\r\n24/12/2026;6"));
+    expect(r.recuentos).toEqual({ corregida: 2, completada: 1, nueva: 1 });
+    expect(r.cambios.map((c) => [c.clave, c.columna, c.antes, c.ahora])).toEqual([
+      ["datos_diarios/A · 2026-12-24", undefined, 8, 6],
+      ["datos_horarios/A · 2026-12-26 21:00", "NO2 (µg/m3)", 7.5, 7.6],
+      ["datos_horarios/A · 2026-12-26 22:00", "O3 (µg/m3)", 60, 63],
+      ["datos_horarios/A · 2026-12-26 23:00", undefined, undefined, { "NO2 (µg/m3)": 4, "O3 (µg/m3)": 61 }],
+    ]);
+  });
+  it("SEPE: deja «<5» como está y no confunde municipios", async () => {
+    const d = (x) => Buffer.from(`Paro por municipios;;;;;;;;;\r\nCódigo mes ;mes;Código de CA;Comunidad;Codigo Provincia;Provincia;Codigo Municipio; Municipio;total Paro Registrado;Paro hombre\r\n202611;Nov;1;And;4;Almería;4001;Abla;60;${x}\r\n202611;Nov;1;And;4;Almería;4002;Abrucena;1.060;<5\r\n`, "latin1");
+    expect((await uno("sepe-paro-2026", d("<5"), d("6"))).cambios).toEqual([{ tipo: "corregida", clave: "4001 Abla (Almería) · 202611", columna: "Paro hombre", periodo: "202611", antes: "<5", ahora: 6, avisada: null }]);
+  });
+  it("Generalitat: comas dentro de comillas", async () => {
+    const d = (n) => `"any","periode","codi_territorial","ambit_territorial","nom_territori","habitatges","renda"\n"2026","gener-març","1","Municipi","Pobla, la","${n}","689.1"\n`;
+    expect((await uno("cat-alquiler", d(10), d(12))).cambios).toEqual([{ tipo: "corregida", clave: "Pobla, la · 1 · 2026-T1", columna: "contratos", periodo: "2026-T1", antes: 10, ahora: 12, avisada: null }]);
+  });
+  it("hojas de cálculo: el número que cambia, con el rótulo de su fila y su columna", async () => {
+    const d = (n) => zipSync({
+      "xl/workbook.xml": strToU8('<workbook><sheets><sheet name="Víctimas" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+      "xl/_rels/workbook.xml.rels": strToU8('<Relationships><Relationship Id="rId1" Type="t" Target="worksheets/sheet1.xml"/></Relationships>'),
+      "xl/sharedStrings.xml": strToU8("<sst><si><t>Año</t></si><si><t>Muertos</t></si></sst>"),
+      "xl/worksheets/sheet1.xml": strToU8(`<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2"><v>2025</v></c><c r="B2" s="3"><v>${n}</v></c><c r="C2"/></row></sheetData></worksheet>`),
+    });
+    expect((await uno("dgt-anuario", d(1700), d(1712))).cambios).toEqual([{ tipo: "corregida", clave: "Víctimas!B2", rotulo: "Víctimas · 2025 · Muertos", periodo: "", antes: 1700, ahora: 1712, avisada: null }]);
+  });
+  it("afiliados: tabla PC-Axis", async () => {
+    const d = (n) => Buffer.from(`CHARSET="ANSI";\nSTUB="Provincia";\nHEADING="Mes";\nVALUES("Provincia")="Álava","Albacete";\nVALUES("Mes")="202610","202611";\nDATA=\n10 11\n20 ${n};\n`, "latin1");
+    expect((await uno("ss-afiliados", d(21), d(22.5))).cambios).toEqual([{ tipo: "corregida", clave: "Albacete · 202611", periodo: "202611", antes: 21, ahora: 22.5, avisada: null }]);
+    await expect(async () => lee("ss-afiliados", Buffer.from('STUB="A";\nVALUES("A")="x","y";\nDATA=\n1;\n'))).rejects.toThrow(/tantos datos/);
+  });
+  it("una clave repetida es un fallo, no se pisa en silencio", async () => {
+    const f = "\uFEFFa;Provincias;Periodo;Total\r\n;x;2026T1;1\r\n;x;2026T1;2\r\n";
+    await expect(async () => lee("ine-paro-provincias", f)).rejects.toThrow(/clave repetida/);
+  });
+});
+
+describe("una noche entera", () => {
+  let datos;
+  const hoja = (n) => `{"Data":[{"Anyo":2026,"FK_Periodo":10,"FK_TipoDato":1,"Valor":${n},"Secreto":false}]}`;
+  const guarda = (noche, fuente, texto) => {
+    const huella = sha256(Buffer.from(texto)), archivo = `contenido/${fuente}/${noche}_${huella.slice(0, 16)}.gz`;
+    mkdirSync(dirname(join(datos, archivo)), { recursive: true });
+    writeFileSync(join(datos, archivo), gzipSync(texto));
+    return { tipo: "intento", noche, hora: `${noche}T03:10:00Z`, fuente, sha256: huella, archivo };
+  };
+  const registro = (noche, fuentes, lineas) => writeFileSync(join(datos, "registro", `${noche}.jsonl`), [{ tipo: "inicio", noche, fuentes }, ...lineas].map((l) => JSON.stringify(l)).join("\n") + "\n");
+  beforeEach(() => { datos = mkdtempSync(join(tmpdir(), "comparar-")); mkdirSync(join(datos, "registro")); });
+  afterEach(() => rmSync(datos, { recursive: true, force: true }));
+
+  it("compara con la última respuesta buena y un fichero roto no para a los demás", async () => {
+    const f = ["ine-ipc", "ine-pib", "ine-hipotecas", "ine-turistas", "ine-poblacion", "ine-tasa-paro"], fallo = (noche, fuente) => ({ tipo: "intento", noche, hora: "h", fuente, resultado: "fallo", error: "responde 404" });
+    registro("2026-12-27", f, [guarda("2026-12-27", f[0], hoja(4.1)), guarda("2026-12-27", f[1], hoja(1)), guarda("2026-12-27", f[2], hoja(5)), fallo("2026-12-27", f[3]), guarda("2026-12-27", f[4], hoja(1))]);
+    registro("2026-12-28", f, [fallo("2026-12-28", f[0])]);
+    registro("2026-12-29", f, [guarda("2026-12-29", f[0], hoja(4)), guarda("2026-12-29", f[1], hoja(1)), guarda("2026-12-29", f[2], "{}"), guarda("2026-12-29", f[3], hoja(9)), guarda("2026-12-29", f[4], `${hoja(1)}\n`)]);
+    const r = await compararNoche(datos, "2026-12-29");
+    expect(Object.values(r.fuentes).map((x) => x.estado)).toEqual(["corregida", "igual", "sin leer", "primera", "sin importancia", "sin pedir"]);
+    expect(r.fuentes["ine-ipc"]).toMatchObject({ con: "2026-12-27", recuentos: { corregida: 1 } });
+    expect((await compararNoche(datos, "2026-12-28")).fuentes["ine-ipc"]).toMatchObject({ estado: "sin respuesta", error: "responde 404" });
+    await expect(compararNoche(datos, "2027-01-15")).rejects.toThrow(/no hay nada grabado/);
+  });
+  it("si pasamos a otra tabla de Eurostat, la primera noche no se compara y las siguientes sí", async () => {
+    const id = "eurostat-inflacion", pide = (l, tabla) => ({ ...l, direccion: `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/${tabla}?format=JSON` });
+    const json = (...v) => JSON.stringify({ id: ["geo", "time"], size: [1, 2], value: v, dimension: { geo: { category: { index: { ES: 0 } } }, time: { category: { index: { "2025-11": 0, "2025-12": 1 } } } } });
+    registro("2026-12-28", [id], [pide(guarda("2026-12-28", id, json(3, 2)), "prc_hicp_manr")]);
+    registro("2026-12-29", [id], [pide(guarda("2026-12-29", id, json(3.1, 2)), "prc_hicp_minr")]);
+    registro("2026-12-30", [id], [pide(guarda("2026-12-30", id, json(3.1, 2.2)), "prc_hicp_minr")]);
+    expect((await compararNoche(datos, "2026-12-29")).fuentes[id]).toEqual({ estado: "primera", hora: "2026-12-29T03:10:00Z", huella: expect.any(String) });
+    expect((await compararNoche(datos, "2026-12-30")).fuentes[id]).toMatchObject({ estado: "corregida", con: "2026-12-29", recuentos: { corregida: 1 } });
+  });
+  it("un fichero que no es el que se grabó no se da por bueno", async () => {
+    registro("2026-12-27", ["ine-ipc"], [guarda("2026-12-27", "ine-ipc", hoja(1))]);
+    const l = guarda("2026-12-28", "ine-ipc", hoja(2));
+    writeFileSync(join(datos, l.archivo), gzipSync(hoja(3)));
+    registro("2026-12-28", ["ine-ipc"], [l]);
+    expect((await compararNoche(datos, "2026-12-28")).fuentes["ine-ipc"]).toMatchObject({ estado: "sin leer", error: expect.stringMatching(/huella/) });
+  });
+  it("--pendientes hace las noches que faltan y avisa si algo no se ha podido leer", () => {
+    registro("2026-12-27", ["ine-ipc"], [guarda("2026-12-27", "ine-ipc", hoja(1))]);
+    registro("2026-12-28", ["ine-ipc"], [guarda("2026-12-28", "ine-ipc", hoja(2))]);
+    const salida = mkdtempSync(join(tmpdir(), "cambios-"));
+    const lanza = () => spawnSync(process.execPath, ["comparar.mjs", "--pendientes", "--datos", datos, "--salida", salida], { cwd: import.meta.dirname, encoding: "utf8" });
+    try {
+      expect(lanza().status).toBe(0);
+      expect(readdirSync(salida).sort()).toEqual(["2026-12-27.json", "2026-12-28.json"]);
+      writeFileSync(join(salida, "2026-12-27.json"), "tal cual");
+      registro("2026-12-29", ["ine-ipc"], [guarda("2026-12-29", "ine-ipc", "{}")]);
+      const r = lanza();
+      expect([r.status, r.stdout]).toEqual([1, expect.stringMatching(/2026-12-29: 1 sin leer/)]);
+      expect(readFileSync(join(salida, "2026-12-27.json"), "utf8")).toBe("tal cual");
+      expect(readdirSync(salida)).toContain("2026-12-29.json");
+    } finally { rmSync(salida, { recursive: true, force: true }); }
+  });
+  it("la orden escribe solo en su carpeta y deja los datos como estaban", () => {
+    registro("2026-12-27", ["ine-ipc"], [guarda("2026-12-27", "ine-ipc", hoja(1))]);
+    registro("2026-12-28", ["ine-ipc"], [guarda("2026-12-28", "ine-ipc", hoja(2))]);
+    const foto = () => readdirSync(datos, { recursive: true }).sort().join("\n"), antes = foto(), salida = mkdtempSync(join(tmpdir(), "cambios-"));
+    try {
+      const dicho = execFileSync(process.execPath, ["comparar.mjs", "--datos", datos, "--salida", salida], { cwd: import.meta.dirname, encoding: "utf8" });
+      expect(dicho).toMatch(/2026-12-28: 1 corregida/);
+      expect(JSON.parse(readFileSync(join(salida, "2026-12-28.json"), "utf8")).fuentes["ine-ipc"].cambios).toHaveLength(1);
+      expect(foto()).toBe(antes);
+    } finally { rmSync(salida, { recursive: true, force: true }); }
+  });
+});

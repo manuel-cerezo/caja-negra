@@ -1,0 +1,12 @@
+[Unit]
+Description=Caja negra: compara lo grabado con lo de la noche anterior
+
+# Solo lee lo grabado, y no usa la red. Lo instala instalar-comparador.sh.
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env node %h/.local/share/caja-negra-comparador/programa/comparar.mjs --pendientes --salida %h/.local/share/caja-negra-comparador/cambios
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+TimeoutStartSec=20min
+UMask=0077
+NoNewPrivileges=yes
+Nice=10

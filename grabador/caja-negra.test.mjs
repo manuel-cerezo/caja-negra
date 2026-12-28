@@ -1,0 +1,432 @@
+// La caja negra (OD-96) contra un servidor local: aquí no se pide nada a ninguna web.
+import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { estado } from "./estado.mjs";
+import { FUENTES } from "./fuentes.mjs";
+import { CONFIG, avisoEspacio, comprobar, diaEspanol, grabar, leerLineas, leerRegistro, ocupado, problema, sha256 } from "./nucleo.mjs";
+import { firmar, leerClave, pendientes, subir } from "./r2.mjs";
+import { elegirAfiliados } from "./seg-social.mjs";
+
+let datos;
+let web;
+let base;
+let pedidas;
+let rutas;
+const config = { pausa: 0, pausaWeb: 0, plazo: 2 };
+const NOCHE_1 = () => new Date("2026-12-27T03:10:00Z");
+const NOCHE_2 = () => new Date("2026-12-28T03:10:00Z");
+const NOCHE_3 = () => new Date("2026-12-29T03:10:00Z");
+const csv = (id, ruta = `/${id}`) => ({ id, tipo: "csv", url: `${base}${ruta}` });
+const noche = (ahora, fuentes, ajustes = {}) => grabar({ datos, fuentes, ahora, config: { ...config, ...ajustes } });
+const intentos = () => leerRegistro(datos).filter((l) => l.tipo === "intento");
+
+beforeEach(async () => {
+  datos = mkdtempSync(join(tmpdir(), "caja-negra-"));
+  pedidas = [];
+  rutas = {};
+  web = createServer((req, res) => {
+    pedidas.push(req);
+    const ruta = rutas[req.url];
+    if (typeof ruta === "function") return ruta(req, res);
+    res.writeHead(ruta === undefined ? 404 : 200);
+    res.end(ruta);
+  });
+  await new Promise((listo) => web.listen(0, "127.0.0.1", listo));
+  base = `http://127.0.0.1:${web.address().port}`;
+});
+afterEach(async () => {
+  web.closeAllConnections();
+  await new Promise((listo) => web.close(listo));
+  rmSync(datos, { recursive: true, force: true });
+});
+
+describe("grabar", () => {
+  it("guarda la respuesta tal cual y apunta su huella", async () => {
+    rutas["/a"] = "año;1\n";
+    await noche(NOCHE_1, [csv("a")]);
+    const [linea] = intentos();
+    expect(linea).toMatchObject({ noche: "2026-12-27", fuente: "a", direccion: `${base}/a`, estado: 200, bytes: 7, resultado: "nueva", igual: false });
+    const guardado = gunzipSync(readFileSync(join(datos, linea.archivo)));
+    expect(guardado.toString()).toBe("año;1\n");
+    expect(sha256(guardado)).toBe(linea.sha256);
+    expect(comprobar(datos)).toEqual({ revisados: 1, mal: [] });
+    expect(pedidas[0].headers["user-agent"]).toBe(CONFIG.agente);
+  });
+
+  it("no guarda nada nuevo si no ha cambiado, y no repite un contenido que ya tenía", async () => {
+    rutas["/a"] = "uno";
+    await noche(NOCHE_1, [csv("a")]);
+    await noche(NOCHE_2, [csv("a")]);
+    expect(intentos()[1]).toMatchObject({ resultado: "igual", igual: true, archivo: intentos()[0].archivo });
+    expect(readdirSync(join(datos, "contenido", "a"))).toHaveLength(1);
+    rutas["/a"] = "dos";
+    await noche(NOCHE_3, [csv("a")]);
+    rutas["/a"] = "uno";
+    await noche(() => new Date("2026-12-30T03:10:00Z"), [csv("a")]);
+    expect(intentos()[3]).toMatchObject({ resultado: "nueva", igual: false, archivo: intentos()[0].archivo });
+    expect(readdirSync(join(datos, "contenido", "a"))).toHaveLength(2);
+  });
+
+  it("pide cada fuente una sola vez al día, también si falló, y luego solo las añadidas", async () => {
+    rutas["/a"] = "uno";
+    await noche(NOCHE_1, [csv("a"), csv("rota")]);
+    expect(await noche(NOCHE_1, [csv("a"), csv("rota")])).toBeNull();
+    expect(pedidas).toHaveLength(2);
+    rutas["/b"] = "dos";
+    await grabar({ datos, fuentes: [csv("a"), csv("rota"), csv("b")], ahora: () => new Date("2026-12-27T07:10:00Z"), config });
+    expect(pedidas.map((p) => p.url)).toEqual(["/a", "/rota", "/b"]);
+  });
+
+  it("una fuente que falla deja hueco y no para a las demás", async () => {
+    rutas["/colgada"] = () => {};
+    rutas["/cortada"] = (_, res) => { res.writeHead(200, { "content-length": 100 }); res.write("a"); setTimeout(() => res.destroy(), 20); };
+    rutas["/web"] = "<!DOCTYPE html><p>Mantenimiento";
+    rutas["/vacia"] = "";
+    rutas["/b"] = "bien";
+    const fuentes = ["no-esta", "colgada", "cortada", "web", "vacia"].map((id) => csv(id));
+    const hecho = await noche(NOCHE_1, [...fuentes, { id: "sin-servidor", tipo: "csv", url: "http://127.0.0.1:1/" }, { id: "sin-cifrar", tipo: "csv", url: "http://example.com/" }, csv("b")], { plazo: 0.3 });
+    expect(hecho).toMatchObject({ nuevas: 1, fallos: 7 });
+    const errores = Object.fromEntries(intentos().map((l) => [l.fuente, l.error]));
+    expect(errores["no-esta"]).toBe("responde 404");
+    expect(errores.colgada).toMatch(/sin acabar/);
+    expect(errores.cortada).toBeTruthy();
+    expect(errores.web).toMatch(/página web/);
+    expect(errores.vacia).toMatch(/vacía/);
+    expect(errores["sin-servidor"]).toMatch(/ECONNREFUSED/);
+    expect(errores["sin-cifrar"]).toMatch(/no es https/);
+    expect(readdirSync(join(datos, "contenido"))).toEqual(["b"]);
+  });
+
+  it("lee en una página la dirección de los datos, y dice si el enlace ha desaparecido", async () => {
+    rutas["/pagina"] = '<a href="/datos?a=1&amp;b=2">CSV</a>';
+    rutas["/datos?a=1&b=2"] = "uno";
+    const fuente = { id: "a", tipo: "csv", pagina: `${base}/pagina`, enlace: /href="(\/datos[^"]+)"/ };
+    await noche(NOCHE_1, [fuente]);
+    expect(intentos()[0]).toMatchObject({ resultado: "nueva", pagina: `${base}/pagina`, direccion: `${base}/datos?a=1&b=2` });
+    rutas["/pagina"] = "nada";
+    await noche(NOCHE_2, [fuente]);
+    expect(intentos()[1]).toMatchObject({ resultado: "fallo", error: "la página ya no trae el enlace" });
+  });
+
+  it("sigue redirecciones y abre lo que llega comprimido sin pedirlo", async () => {
+    rutas["/a"] = (_, res) => res.writeHead(302, { location: "/b" }).end();
+    rutas["/b"] = (_, res) => res.writeHead(200, { "content-encoding": "gzip" }).end(gzipSync("hola"));
+    await noche(NOCHE_1, [csv("a")]);
+    expect(intentos()[0]).toMatchObject({ resultado: "nueva", bytes: 4, final: `${base}/b`, sha256: sha256("hola") });
+  });
+
+  it("si el programa se cortó a mitad de una fuente, deja el hueco y no la vuelve a pedir", async () => {
+    rutas["/a"] = "uno";
+    rutas["/b"] = "dos";
+    writeFileSync(join(datos, "en-curso.json"), JSON.stringify({ noche: "2026-12-27", fuente: "a", hora: "2026-12-27T03:10:00Z" }));
+    await noche(NOCHE_1, [csv("a"), csv("b")]);
+    expect(pedidas.map((p) => p.url)).toEqual(["/b"]);
+    expect(intentos()[0]).toMatchObject({ fuente: "a", resultado: "fallo" });
+  });
+
+  it("no graba antes de la primera noche ni después de la última, si la hay", async () => {
+    for (const dia of ["2026-12-26T12:00:00Z", "2027-01-24T03:10:00Z"]) expect(await noche(() => new Date(dia), [csv("a")], { hasta: "2027-01-23" })).toBeNull();
+    expect(pedidas).toHaveLength(0);
+    expect(await noche(() => new Date("2028-02-29T03:10:00Z"), [csv("a")])).toMatchObject({ noche: "2028-02-29" });
+    expect(diaEspanol(new Date("2026-12-26T23:30:00Z"))).toBe("2026-12-27");
+  });
+});
+
+describe("una fuente con formulario, como la de la Seguridad Social", () => {
+  const TABLA = "/pxweb/03m.%20Por%20sexo,%20provincia.px/";
+  const lista = (n, opciones) => `<select name="ctl00$C&#36;${n}$ValuesListBox" multiple>${opciones.map((o, i) => `<option selected="selected" value="${i}">${o}</option>`).join("")}</select>`;
+  const formulario = ({ sexo = "TOTAL SEXO", extra = "" } = {}) =>
+    `<form><input type="hidden" name="__VIEWSTATE" value="a+b&#47;c=" />${lista(1, ["202610", "202611"])}${lista(2, ["TOTAL NACIONAL", "1. &#193;lava"])}${lista(3, ["R. General", "TODOS LOS REG&#205;MENES"])}${lista(4, ["Hombres", sexo])}${extra}<input type="submit" name="C$ButtonViewTable" value="Continuar&#32;" /></form>`;
+  const fuente = (mas) => ({ ...FUENTES.find((f) => f.id === "ss-afiliados"), pagina: `${base}${TABLA}`, ...mas });
+  let enviado;
+  beforeEach(() => {
+    enviado = null;
+    rutas[TABLA] = (req, res) => {
+      if (req.method === "GET") return res.writeHead(200, { "set-cookie": ["sesion=abc; path=/; HttpOnly", "otra=1"] }).end(formulario());
+      let cuerpo = "";
+      req.on("data", (t) => (cuerpo += t));
+      req.on("end", () => {
+        enviado = { cuerpo, cookie: req.headers.cookie, tipo: req.headers["content-type"] };
+        res.writeHead(302, { location: `${TABLA}table/tableViewLayout1/?rxid=1`, "set-cookie": "otra=2" }).end();
+      });
+    };
+    rutas[`${TABLA}table/tableViewLayout1/?downloadfile=FileTypePX`] = (req, res) => res.writeHead(req.headers.cookie === "sesion=abc; otra=2" ? 200 : 403).end("CHARSET=\"ANSI\";\nDATA=1 2;");
+  });
+
+  it("elige, recuerda la sesión y guarda el fichero tal cual, con tres peticiones", async () => {
+    await noche(NOCHE_1, [fuente()]);
+    expect(pedidas.map((p) => p.method)).toEqual(["GET", "POST", "GET"]);
+    expect(enviado).toMatchObject({ cookie: "sesion=abc; otra=1", tipo: "application/x-www-form-urlencoded" });
+    expect([...new URLSearchParams(enviado.cuerpo)]).toEqual([
+      ["__VIEWSTATE", "a+b/c="], ["ctl00$C$1$ValuesListBox", "0"], ["ctl00$C$1$ValuesListBox", "1"], ["ctl00$C$2$ValuesListBox", "0"], ["ctl00$C$2$ValuesListBox", "1"],
+      ["ctl00$C$3$ValuesListBox", "1"], ["ctl00$C$4$ValuesListBox", "1"], ["C$ButtonViewTable", "Continuar "],
+    ]);
+    const [linea] = intentos();
+    expect(linea).toMatchObject({ fuente: "ss-afiliados", resultado: "nueva", estado: 200, direccion: `${base}${TABLA}table/tableViewLayout1/?downloadfile=FileTypePX` });
+    expect(gunzipSync(readFileSync(join(datos, linea.archivo))).toString()).toBe('CHARSET="ANSI";\nDATA=1 2;');
+    expect(JSON.stringify(leerRegistro(datos))).not.toMatch(/abc/);
+  });
+
+  it("deja hueco, sin reintentar, si el formulario cambia o no lleva a los datos", async () => {
+    rutas[TABLA] = formulario({ sexo: "No consta" });
+    await noche(NOCHE_1, [fuente()]);
+    expect(pedidas).toHaveLength(1);
+    expect(intentos()[0]).toMatchObject({ resultado: "fallo", error: "el formulario no trae «total sexo»" });
+    expect(() => elegirAfiliados(formulario({ extra: lista(5, ["Otra"]) }))).toThrow(/5 variables/);
+    expect(() => elegirAfiliados("<p>Mantenimiento")).toThrow(/0 variables/);
+    for (const [ahora, respuesta] of [[NOCHE_2, [200]], [NOCHE_3, [302, { location: "http://127.0.0.1:1/fuera" }]]]) {
+      rutas[TABLA] = (req, res) => (req.method === "GET" ? res.end(formulario()) : res.writeHead(...respuesta).end());
+      await noche(ahora, [fuente()]);
+      expect(intentos().at(-1)).toMatchObject({ resultado: "fallo", error: expect.stringMatching(/no lleva a los datos/) });
+    }
+    expect(pedidas).toHaveLength(5);
+  });
+
+  it("su tope cuenta las tres peticiones juntas", async () => {
+    const pagina = formulario().length;
+    await noche(NOCHE_1, [fuente({ topeMB: (pagina + 10) / 1e6 })]);
+    expect(pedidas).toHaveLength(3);
+    expect(intentos()[0]).toMatchObject({ resultado: "cortada" });
+    await noche(NOCHE_2, [fuente({ topeMB: (pagina + 100) / 1e6 })]);
+    expect(intentos()[1]).toMatchObject({ resultado: "nueva" });
+  });
+});
+
+describe("los topes", () => {
+  /** Manda trozos sin decir cuánto pesa, hasta que le cortan. */
+  const sinFin = (enviado) => (_, res) => {
+    const manda = () => {
+      while (!res.destroyed) {
+        enviado.bytes += 10_000;
+        if (!res.write("x".repeat(10_000))) return res.once("drain", manda);
+      }
+    };
+    manda();
+  };
+
+  it("cortan una descarga a la mitad, sin guardar nada de ella", async () => {
+    const enviado = { bytes: 0 };
+    rutas["/enorme"] = sinFin(enviado);
+    rutas["/b"] = "bien";
+    await noche(NOCHE_1, [csv("enorme"), csv("b")], { topeFuente: 200_000 });
+    expect(intentos()[0]).toMatchObject({ resultado: "cortada" });
+    expect(intentos()[0].descargado).toBeLessThan(400_000);
+    expect(existsSync(join(datos, "contenido", "enorme"))).toBe(false);
+    expect(intentos()[1].resultado).toBe("nueva");
+  });
+
+  it("ni empiezan si la web avisa de que pesa más", async () => {
+    rutas["/a"] = (_, res) => res.writeHead(200, { "content-length": 5_000 }).end("x".repeat(5_000));
+    await noche(NOCHE_1, [csv("a")], { topeFuente: 1_000 });
+    expect(intentos()[0]).toMatchObject({ resultado: "cortada", descargado: 0 });
+  });
+
+  it("cuentan todo lo de la noche, también lo de una pasada anterior", async () => {
+    for (const id of ["a", "b", "c", "d"]) rutas[`/${id}`] = id.repeat(400);
+    await noche(NOCHE_1, [csv("a")], { topeNoche: 1_000 });
+    await grabar({ datos, fuentes: ["a", "b", "c", "d"].map((id) => csv(id)), ahora: () => new Date("2026-12-27T07:10:00Z"), config: { ...config, topeNoche: 1_000 } });
+    expect(intentos().map((l) => l.resultado)).toEqual(["nueva", "nueva", "cortada", "cortada"]);
+    expect(intentos().reduce((s, l) => s + l.descargado, 0)).toBeLessThanOrEqual(1_000 + 200);
+  });
+
+  it("cuentan todo lo que hay en disco", async () => {
+    writeFileSync(join(datos, "relleno"), Buffer.alloc(5_000));
+    rutas["/a"] = "x".repeat(3_000);
+    await noche(NOCHE_1, [csv("a")], { topeTotal: 6_000 });
+    expect(intentos()[0].resultado).toBe("cortada");
+    expect(ocupado(datos)).toBeLessThan(6_000);
+  });
+
+  it("avisan al pasar del 80 % y, desde ahí, cada 5 %", async () => {
+    expect([[10, 79.9], [79, 80], [80, 84.9], [84, 86], [96, 96]].map(([a, b]) => Boolean(avisoEspacio(a, b, 100)))).toEqual([false, true, false, true, false]);
+    expect(avisoEspacio(7.9e9, 8.05e9, 9.99e9)).toBe("La caja negra ocupa 8,1 GB de los 10 GB que tiene de tope (80 %). Cuando llegue, dejará de grabar lo que cambie.");
+    rutas["/a"] = "a";
+    rutas["/b"] = "b";
+    const relleno = (bytes) => writeFileSync(join(datos, "relleno"), Buffer.alloc(bytes));
+    relleno(70_000);
+    expect((await noche(NOCHE_1, [csv("a")], { topeTotal: 100_000 })).aviso).toBeNull();
+    relleno(81_000);
+    expect((await noche(NOCHE_2, [csv("a")], { topeTotal: 100_000 })).aviso).toMatch(/\(8\d %\)/);
+    expect((await noche(NOCHE_3, [csv("a")], { topeTotal: 100_000 })).aviso).toBeNull();
+  });
+
+  it("no se dejan engañar por algo muy comprimido", async () => {
+    rutas["/bomba"] = (_, res) => res.writeHead(200, { "content-encoding": "gzip" }).end(gzipSync(Buffer.alloc(5_000_000)));
+    await noche(NOCHE_1, [csv("bomba")], { topeFuente: 100_000 });
+    expect(intentos()[0].resultado).toBe("cortada");
+  });
+});
+
+describe("problema", () => {
+  const mira = (texto, fuente) => problema(Buffer.from(texto), fuente);
+  it("reconoce los errores que llegan con un 200", () => {
+    expect(mira('{"error":{"code":400}}', { tipo: "json" })).toMatch(/error/);
+    expect(mira('{"status":"No puede mostrarse"}', { tipo: "json" })).toMatch(/error/);
+    expect(mira('{"features":[1],"exceededTransferLimit":true}', { tipo: "json" })).toMatch(/faltan filas/);
+    expect(mira('{"a":', { tipo: "json" })).toMatch(/JSON/);
+    expect(mira("a\nb\nc\n", { tipo: "csv", filasMax: 3 })).toMatch(/faltan filas/);
+    expect(mira("%PDF-1.7", { tipo: "pdf" })).toBeNull();
+    expect(mira("PK", { tipo: "pdf" })).toMatch(/PDF/);
+    expect(mira('\uFEFF[{"a":1}]', { tipo: "json", contiene: '"a"' })).toBeNull();
+  });
+});
+
+describe("estado", () => {
+  it("enseña las noches sin arrancar, las cortadas y las fuentes que faltan", async () => {
+    rutas["/a"] = "uno";
+    await noche(NOCHE_1, [csv("a"), csv("rota")]);
+    await noche(NOCHE_3, [csv("a")]);
+    const registro = readdirSync(join(datos, "registro")).at(-1);
+    const lineas = readFileSync(join(datos, "registro", registro), "utf8").trimEnd().split("\n");
+    writeFileSync(join(datos, "registro", registro), `${lineas.slice(0, -1).join("\n")}\n{"a medias`);
+    const { texto } = estado({ datos, fuentes: [csv("a"), csv("rota")], ahora: new Date("2026-12-31T01:00:00Z") });
+    expect(texto).toMatch(/2 noches grabadas, desde el 2026-12-27\./);
+    expect(estado({ datos, fuentes: [], config: { hasta: "2027-01-23" }, ahora: new Date("2026-12-31T01:00:00Z") }).texto).toMatch(/2 noches grabadas de 28 \(del 2026-12-27 al 2027-01-23\)/);
+    expect(texto).toMatch(/Noches sin grabar nada: 2026-12-28, 2026-12-30\./);
+    expect(texto).toMatch(/2026-12-27 {2}1 de 2 fuentes, 1 con cambios, .*1 HUECOS/);
+    expect(texto).toMatch(/2026-12-28 {2}HUECO: el programa no arrancó/);
+    expect(texto).toMatch(/2026-12-29 .*CORTADA/);
+    expect(texto).toMatch(/2026-12-31 {2}aún no se ha grabado/);
+    expect(texto).toMatch(/rota: 1 de 2, 2026-12-27, responde 404/);
+  });
+});
+
+describe("R2", () => {
+  const ID = "ID-DE-PRUEBA";
+  const SECRETO = "secreto-de-prueba";
+  let clave;
+  let cubo;
+  let rechaza;
+  beforeEach(async () => {
+    clave = join(datos, "r2.env");
+    cubo = new Map();
+    rechaza = false;
+    writeFileSync(clave, `R2_ENDPOINT=${base}\nR2_BUCKET="copia"\nR2_ACCESS_KEY_ID=${ID}\nR2_SECRET_ACCESS_KEY=${SECRETO}\n`);
+    // Hace de R2: comprueba la firma, guarda y no deja pisar lo que ya está.
+    web.prependListener("request", (req, res) => {
+      if (!req.url.startsWith("/copia/")) return;
+      rutas[req.url] = () => {
+        const trozos = [];
+        req.on("data", (t) => trozos.push(t));
+        req.on("end", () => {
+          const cuerpo = Buffer.concat(trozos);
+          const { authorization, "x-amz-content-sha256": huella, "x-amz-date": fecha } = req.headers;
+          const nombres = /SignedHeaders=([^,]+)/.exec(authorization)[1].split(";");
+          const buena = firmar({ metodo: req.method, ruta: req.url, cabeceras: Object.fromEntries(nombres.map((n) => [n, req.headers[n]])), huella, fecha, region: "auto", id: ID, secreto: SECRETO });
+          if (rechaza || authorization !== buena || huella !== sha256(cuerpo)) return res.writeHead(403).end("<Error><Code>AccessDenied</Code></Error>");
+          if (req.method === "PUT") {
+            if (cubo.has(req.url) && req.headers["if-none-match"] === "*") return res.writeHead(412).end();
+            cubo.set(req.url, cuerpo);
+          }
+          res.writeHead(200, { etag: `"${createHash("md5").update(cubo.get(req.url)).digest("hex")}"` }).end();
+        });
+      };
+    });
+    rutas["/a"] = "uno";
+    await noche(NOCHE_1, [csv("a")]);
+  });
+  const copiar = (mas) => subir({ datos, ficheroClave: clave, ahora: NOCHE_1, ...mas });
+
+  it("firma como pide el ejemplo de la documentación de AWS", () => {
+    const huella = sha256("");
+    expect(firmar({
+      metodo: "GET", ruta: "/test.txt", huella, fecha: "20130524T000000Z", region: "us-east-1", id: "AKIAIOSFODNN7EXAMPLE", secreto: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+      cabeceras: { Host: "examplebucket.s3.amazonaws.com", Range: "bytes=0-9", "x-amz-content-sha256": huella, "x-amz-date": "20130524T000000Z" },
+    })).toMatch(/Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41$/);
+  });
+
+  it("sube lo guardado y el registro una sola vez", async () => {
+    expect(await copiar()).toMatchObject({ subidos: 2, error: null });
+    expect([...cubo.keys()].map((r) => r.split("/")[2]).sort()).toEqual(["contenido", "registro"]);
+    expect(await copiar()).toMatchObject({ subidos: 0, error: null });
+    // Si se perdieran los apuntes, reconoce lo que ya está sin pisarlo.
+    rmSync(join(datos, "subidas.jsonl"));
+    expect(await copiar()).toMatchObject({ subidos: 2, error: null });
+    expect(cubo.size).toBe(2);
+  });
+
+  it("si la rechazan, lo apunta, para, y lo sube todo en la pasada siguiente", async () => {
+    rechaza = true;
+    const mal = await copiar();
+    expect(mal).toMatchObject({ subidos: 0, error: expect.stringMatching(/403 \(AccessDenied\)/) });
+    expect(pedidas.filter((p) => p.method === "PUT")).toHaveLength(1);
+    expect(leerLineas(join(datos, "subidas.jsonl"))).toMatchObject([{ ok: false }]);
+    expect(readFileSync(join(datos, "subidas.jsonl"), "utf8")).not.toMatch(new RegExp(`${ID}|${SECRETO}`));
+    expect(estado({ datos, fuentes: [], ahora: NOCHE_1() }).texto).toMatch(/Por subir: 2.*403/);
+    await noche(NOCHE_2, [csv("a")]);
+    rechaza = false;
+    expect(await copiar()).toMatchObject({ subidos: 3, error: null });
+    expect(pendientes(datos)).toEqual([]);
+  });
+
+  it("no pisa un contenido distinto que ya estuviera", async () => {
+    const [primero] = pendientes(datos);
+    cubo.set(`/copia/${primero.ruta}`, Buffer.from("otra cosa"));
+    expect((await copiar()).error).toMatch(/ya hay otro contenido/);
+    expect(cubo.get(`/copia/${primero.ruta}`).toString()).toBe("otra cosa");
+  });
+
+  it("respeta sus topes, y aguanta sin clave o con la clave a medias", async () => {
+    expect((await copiar({ topes: { noche: 10 } })).error).toMatch(/mañana/);
+    expect((await copiar({ topes: { total: 10 } })).error).toMatch(/máximo total/);
+    expect((await copiar({ ficheroClave: join(datos, "no-existe") })).error).toMatch(/aún no hay clave/);
+    appendFileSync(clave, "R2_BUCKET=\n");
+    expect((await copiar()).error).toMatch(/falta R2_BUCKET/);
+    expect(cubo.size).toBe(0);
+  });
+
+  it("entiende la dirección con el bucket puesto", async () => {
+    writeFileSync(clave, readFileSync(clave, "utf8").replace(base, `${base}/copia/`));
+    expect(leerClave(clave).R2_BUCKET).toBe("copia");
+    expect(await copiar()).toMatchObject({ subidos: 2, error: null });
+    expect([...cubo.keys()].every((r) => /^\/copia\/(contenido|registro)\//.test(r))).toBe(true);
+  });
+});
+
+describe("la orden", () => {
+  it("graba dos veces desde la consola: la segunda no guarda nada", async () => {
+    rutas["/a"] = "uno";
+    const lista = join(datos, "lista.mjs");
+    writeFileSync(lista, `export const FUENTES = [{ id: "a", tipo: "csv", url: "${base}/a" }];\nexport const CONFIG = { pausa: 0, pausaWeb: 0, desde: "2000-01-01", hasta: "2999-01-01" };`);
+    const orden = (que) => new Promise((listo, mal) => execFile(process.execPath, [join(import.meta.dirname, "caja-negra.mjs"), que], { env: { ...process.env, CAJA_NEGRA_DATOS: join(datos, "d"), CAJA_NEGRA_FUENTES: lista, CAJA_NEGRA_CLAVE: join(datos, "nada") } }, (error, salida) => (error ? mal(error) : listo(salida))));
+    expect(await orden("grabar")).toMatch(/1 con cambios, 0 iguales, 0 huecos[\s\S]*aún no hay clave/);
+    expect(await orden("grabar")).toMatch(/Nada que grabar/);
+    expect(await orden("comprobar")).toMatch(/1 ficheros revisados, 0 mal/);
+  });
+  it("cerca del tope manda el mensaje, y si no sale acaba en fallo", async () => {
+    rutas["/a"] = "uno";
+    const lista = join(datos, "lista.mjs"), d = join(datos, "d"), dicho = join(datos, "dicho"), aviso = join(datos, "aviso");
+    writeFileSync(lista, `export const FUENTES = [{ id: "a", tipo: "csv", url: "${base}/a" }];\nexport const CONFIG = { pausa: 0, pausaWeb: 0, desde: "2000-01-01", topeTotal: 100_000 };`);
+    const graba = (orden) => new Promise((listo) => execFile(process.execPath, [join(import.meta.dirname, "caja-negra.mjs"), "grabar"], { env: { ...process.env, CAJA_NEGRA_DATOS: d, CAJA_NEGRA_FUENTES: lista, CAJA_NEGRA_CLAVE: join(datos, "nada"), CAJA_NEGRA_AVISO: orden } }, (error) => listo(error?.code ?? 0)));
+    const prepara = () => { rmSync(d, { recursive: true, force: true }); mkdirSync(d); writeFileSync(join(d, "relleno"), Buffer.alloc(85_000)); };
+    writeFileSync(aviso, `#!/bin/sh\nprintf %s "$1" > "${dicho}"\n`, { mode: 0o700 });
+    prepara();
+    expect(await graba(aviso)).toBe(0);
+    expect(readFileSync(dicho, "utf8")).toMatch(/^La caja negra ocupa .* de tope/);
+    prepara();
+    expect(await graba("/bin/false")).toBe(1);
+  });
+});
+
+describe("la lista de fuentes", () => {
+  it("está completa, sin claves en las direcciones y sin repetir", () => {
+    expect(new Set(FUENTES.map((f) => f.id)).size).toBe(FUENTES.length);
+    for (const f of FUENTES) {
+      expect(f.id).toMatch(/^[a-z0-9-]+$/);
+      for (const campo of ["nombre", "organismo", "condiciones"]) expect(f[campo], `${f.id}: ${campo}`).toBeTruthy();
+      expect(f.usa === null || f.usa.startsWith("/"), f.id).toBe(true);
+      expect(["json", "csv", "texto", "html", "pdf", "zip", "xls"]).toContain(f.tipo);
+      const url = new URL(f.url ?? f.pagina);
+      expect(url.protocol).toBe("https:");
+      expect(url.username + url.password).toBe("");
+      expect([...url.searchParams.keys()].join(" ")).not.toMatch(/key|token|clave|secret/i);
+      if (f.pagina) expect(f.enlace ?? f.formulario, f.id).toBeInstanceOf(f.enlace ? RegExp : Function);
+    }
+  });
+});

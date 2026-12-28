@@ -54,6 +54,7 @@ Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de m
 
 - Conserva la arquitectura: SPA en Vite + React 19 + TypeScript, prerenderizada al construir (`src/prerender.tsx`) y servida como estáticos desde Cloudflare Pages.
 - Los datos que no tienen CORS o que se actualizan por lotes se generan con los scripts de Node de `scripts/`. Los que se actualizan solos los ejecuta un servidor Linux con `scripts/servidor/` y su tabla `TAREAS` (`datos-servidor.mjs`): ver «Actualización de los datos» en el `README.md`.
+- `grabador/` es la caja negra: el programa que graba cada noche las fuentes, el que las compara y el que trajo lo de años anteriores. Se instala aparte, con su `package.json`, y **no se actualiza solo al subir a `main`**: ver `grabador/README.md`. Un cambio ahí no llega a la grabación hasta volver a lanzar su instalador.
   - Un dato nuevo que se actualice solo necesita su fila en `TAREAS` y su acción en `.github/workflows/`, solo con `workflow_dispatch`, de respaldo. Prueba antes que la fuente responde desde el servidor.
   - Un script que no pueda leer la fuente debe fallar o decir `::warning::<motivo>. Se conserva…`: así se cuenta como fallo.
 - Las comprobaciones del código no van en Actions: ver «Trabajo en local».

@@ -1,0 +1,10 @@
+[Unit]
+Description=Caja negra: comparación de cada mañana
+
+# Después de la segunda pasada de la grabación (8:10) y antes de la primera tanda de datos de OpenData (9:20).
+[Timer]
+OnCalendar=*-*-* 08:40:00 Europe/Madrid
+Persistent=true
+
+[Install]
+WantedBy=timers.target
