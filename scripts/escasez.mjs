@@ -98,22 +98,36 @@ const sameLine = (a, b) => Math.abs(center(a)[1] - center(b)[1]) < 3;
 
 const CODE = /^ES\d{3}_[0-9A-Z]+$/;
 const NUMBER = /^\d[.,]\d{2,3}$/;
+const YEAR = /^20\d{2}$/;
+/** Lo que se separan de "COD", como mucho, los dos renglones de una cabecera. La primera fila queda a más de 20. */
+const HEADER_REACH = 8;
 const DATE = /a (\d{2})\/(\d{2})\/(\d{4})/;
 
-/** Cabeceras de las tablas de una página: "COD UTE NOV DIC …" o "COD UTS …". */
+/**
+ * Cabeceras de las tablas de una página: "COD UTE NOV DIC …" o "COD UTS …". Desde
+ * diciembre de 2026 los meses llevan el año debajo ("DIC" / "2025"), así que no
+ * caen en el renglón de "COD", que va centrado entre los dos. Una cabecera que no
+ * se entiende es un error: sus filas se perderían sin avisar.
+ */
 function headers(page) {
   return page.texts
     .filter((t) => t.str === "COD")
     .map((cod) => {
-      const line = page.texts.filter((t) => t !== cod && sameLine(t, cod) && t.x0 > cod.x0);
-      const kind = line.find((t) => t.str === "UTE" || t.str === "UTS");
-      const months = line
+      const right = page.texts.filter((t) => t !== cod && t.x0 > cod.x0);
+      const kind = right.find((t) => (t.str === "UTE" || t.str === "UTS") && sameLine(t, cod));
+      const cells = right.filter((t) => Math.abs(center(t)[1] - center(cod)[1]) < HEADER_REACH);
+      const years = cells.filter((t) => YEAR.test(t.str));
+      const months = cells
         .filter((t) => monthIndex(t.str) >= 0)
         .sort((a, b) => a.x0 - b.x0)
-        .map((t) => ({ label: t.str, index: monthIndex(t.str), x: center(t)[0] }));
-      return kind && months.length >= 2 ? { kind: kind.str, y: center(cod)[1], months } : null;
-    })
-    .filter(Boolean);
+        .map((t) => {
+          const x = center(t)[0];
+          const year = years.find((y) => y.x0 <= x && x <= y.x1);
+          return { index: monthIndex(t.str), year: year ? Number(year.str) : null, x };
+        });
+      if (!kind || months.length < 2) throw new Error("No se entiende la cabecera de una tabla del anexo");
+      return { kind: kind.str, y: center(cod)[1], months };
+    });
 }
 
 /** Celdas de color que contienen el texto: la más pequeña da el color; todas juntas, la altura de la fila. */
@@ -139,7 +153,8 @@ function unitName(page, code, firstColumn, row) {
   // "Aljucén-Lácara-" + "Alcazaba": el guion de final de renglón no lleva espacio.
   const name = parts.reduce((all, part) => (!all ? part : all.endsWith("-") ? all + part : `${all} ${part}`), "");
   // "Cuencas del Irati. Arga y Ega": en la tabla, algunas comas salen como puntos.
-  return name.replace(/\. (?=\p{Lu})/gu, ", ");
+  // "Ríos Margen DerechaDerecha" (diciembre de 2026): una palabra pegada dos veces.
+  return name.replace(/\. (?=\p{Lu})/gu, ", ").replace(/(\p{Lu}\p{Ll}{3,})\1/gu, "$1");
 }
 
 /** Filas de las tablas de escasez de una página. */
@@ -150,7 +165,8 @@ function unitRows(page) {
     const y = center(code)[1];
     // La tabla de la fila es la de la cabecera más cercana por encima.
     const header = tables.filter((h) => h.y < y).sort((a, b) => b.y - a.y)[0];
-    if (header?.kind !== "UTE") continue;
+    if (!header) throw new Error(`${code.str} está en una tabla sin cabecera`);
+    if (header.kind !== "UTE") continue;
     const { months } = header;
     const step = (months.at(-1).x - months[0].x) / (months.length - 1);
     const firstColumn = months[0].x - step / 2;
@@ -172,7 +188,7 @@ function unitRows(page) {
     rows.push({
       code: code.str,
       name: unitName(page, code, firstColumn, row),
-      months: months.map((m) => m.index),
+      months: months.map(({ index, year }) => ({ index, year })),
       values,
       scenarios,
     });
@@ -202,11 +218,14 @@ export function parseAnnex(pages) {
 
   const districts = new Map();
   for (const row of units) {
-    // Las columnas tienen que acabar en el mes de la fecha, y van seguidas.
-    const lastIndex = row.months.at(-1);
-    if (lastIndex !== Number(last.slice(5)) - 1) {
-      throw new Error(`La tabla de ${row.code} acaba en ${MONTHS[lastIndex]} y la fecha es ${date}`);
-    }
+    // Las columnas tienen que acabar en el mes de la fecha e ir seguidas, también en el año si lo llevan.
+    row.months.forEach(({ index, year }, i) => {
+      const expected = previousMonth(last, row.months.length - 1 - i);
+      if (index !== Number(expected.slice(5)) - 1 || (year !== null && year !== Number(expected.slice(0, 4)))) {
+        const label = `${MONTHS[index]}${year ? ` de ${year}` : ""}`;
+        throw new Error(`En la tabla de ${row.code} hay una columna de ${label} donde toca ${monthName(expected)}: la fecha es ${date}`);
+      }
+    });
     const pad = (list) => [...new Array(Math.max(0, count - list.length)).fill(null), ...list.slice(-count)];
     const code = row.code.slice(0, 5);
     if (!districts.has(code)) districts.set(code, []);

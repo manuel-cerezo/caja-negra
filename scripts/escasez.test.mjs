@@ -21,6 +21,12 @@ import {
  */
 const pages = JSON.parse(readFileSync("scripts/fixtures/escasez-anexo3-2026-11.json", "utf8"));
 
+/**
+ * Páginas del informe de diciembre de 2026 (situación a 30/11/2026), el primero con
+ * el año debajo de cada mes en las cabeceras: Miño-Sil, Guadiana y Segura.
+ */
+const pagesWithYears = JSON.parse(readFileSync("scripts/fixtures/escasez-anexo3-2026-12.json", "utf8"));
+
 const ANNEX =
   "https://www.miteco.gob.es/content/dam/miteco/es/agua/temas/observatorio-nacional-de-la-sequia/2611-Anexo%203-Indicadores%20por%20DH.pdf";
 
@@ -91,6 +97,49 @@ describe("parseAnnex", () => {
   it("no acepta un anexo sin fecha", () => {
     const undated = pages.map((p) => ({ ...p, texts: p.texts.filter((t) => !/\d{2}\/\d{2}\/\d{4}/.test(t.str)) }));
     expect(() => parseAnnex(undated)).toThrow(/fecha/);
+  });
+});
+
+describe("parseAnnex con el año en las cabeceras", () => {
+  const parsed = parseAnnex(pagesWithYears);
+  const unit = (code) => parsed.districts.flatMap((d) => d.units).find((u) => u.code === code);
+  /** Las mismas páginas, con los textos cambiados. */
+  const edit = (change) => pagesWithYears.map((p) => ({ ...p, texts: p.texts.map(change).filter(Boolean) }));
+
+  it("lee la fecha, los meses y todas las UTE", () => {
+    expect(parsed.date).toBe("2026-11-30");
+    expect(parsed.months[0]).toBe("2025-12");
+    expect(parsed.months.at(-1)).toBe("2026-11");
+    expect(parsed.districts.map((d) => [d.code, d.units.length])).toEqual([
+      ["ES010", 6],
+      ["ES040", 21],
+      ["ES070", 4],
+    ]);
+  });
+
+  it("saca lo mismo que se ve en el PDF", () => {
+    const limia = unit("ES010_06");
+    expect(limia).toMatchObject({ name: "Limia", index: 0.352, scenario: "alerta" });
+    expect(limia.history).toEqual([0.533, 0.616, 1, 0.543, 0.377, 0.468, 0.399, 0.415, 0.133, 0.091, 0.241, 0.352]);
+    expect(limia.scenarios.slice(-5)).toEqual(["prealerta", "alerta", "emergencia", "emergencia", "alerta"]);
+    expect(unit("ES040_01")).toMatchObject({ name: "Mancha Occidental", index: 0.139, scenario: "emergencia" });
+    expect(unit("ES040_15")).toMatchObject({ name: "Nogales-Jaime Ozores", index: 0.411, scenario: "prealerta" });
+    expect(unit("ES070_02")).toMatchObject({ name: "Cabecera", index: 0.405, scenario: "normalidad" });
+  });
+
+  it("quita la palabra repetida de un nombre", () => {
+    expect(unit("ES070_04").name).toBe("Ríos Margen Derecha");
+  });
+
+  it("no acepta columnas de otro año ni meses salteados", () => {
+    expect(() => parseAnnex(edit((t) => (t.str === "2025" ? { ...t, str: "2024" } : t)))).toThrow(/DIC de 2024 donde toca diciembre de 2025/);
+    expect(() => parseAnnex(edit((t) => (t.str === "MAR" ? null : t)))).toThrow(/donde toca/);
+  });
+
+  it("falla si no entiende una cabecera, en vez de perder sus filas", () => {
+    const moved = edit((t) => (monthIndex(t.str) >= 0 && t.str.length <= 4 ? { ...t, y0: t.y0 - 30, y1: t.y1 - 30 } : t));
+    expect(() => parseAnnex(moved)).toThrow(/cabecera/);
+    expect(() => parseAnnex(edit((t) => (t.str === "COD" ? null : t)))).toThrow(/sin cabecera/);
   });
 });
 
