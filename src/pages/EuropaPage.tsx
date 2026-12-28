@@ -6,15 +6,17 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { Spinner, ErrorState } from "@/components/ui/States";
 import { useEuroIndicator } from "@/lib/queries";
 import { useDocumentMeta } from "@/lib/useDocumentMeta";
-import type { EuroSeries } from "@/lib/api/eurostat";
+import { formatEuroPeriod, type EuroSeries } from "@/lib/api/eurostat";
 import { EURO_GEOS, EURO_INDICATORS, type EuroIndicator } from "@/constants/euroIndicators";
+import { pasaDePlazo } from "../../scripts/lista.mjs";
 
 const EuroChart = lazyChart(() => import("@/components/charts/EuroChart"));
 
-function lastValue(serie: EuroSeries | undefined): number | null {
-  if (!serie) return null;
-  for (let i = serie.values.length - 1; i >= 0; i--) {
-    if (serie.values[i] != null) return serie.values[i];
+/** The last period with a figure. */
+function lastOf(serie: EuroSeries | undefined): { value: number; period: string } | null {
+  for (let i = (serie?.values.length ?? 0) - 1; i >= 0; i--) {
+    const value = serie!.values[i];
+    if (value != null) return { value, period: serie!.labels[i] };
   }
   return null;
 }
@@ -29,6 +31,9 @@ function format(value: number, indicator: EuroIndicator): string {
 
 function IndicatorCard({ indicator }: { indicator: EuroIndicator }) {
   const { data, isLoading, isError, error, refetch } = useEuroIndicator(indicator);
+  // Spain's: the one the page is about. Eurostat can close a table and its chart just stops growing (OD-101).
+  const period = lastOf(data?.[0])?.period;
+  const late = period != null && pasaDePlazo(indicator.deadline, period, new Date().toISOString().slice(0, 10));
 
   return (
     <Card>
@@ -37,7 +42,7 @@ function IndicatorCard({ indicator }: { indicator: EuroIndicator }) {
       {data && (
         <div className="mb-3 flex flex-wrap gap-4">
           {EURO_GEOS.map((geo, i) => {
-            const v = lastValue(data[i]);
+            const v = lastOf(data[i])?.value;
             return (
               <div key={geo.code} className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: `var(--sv-chart-${geo.color})` }} />
@@ -59,7 +64,16 @@ function IndicatorCard({ indicator }: { indicator: EuroIndicator }) {
         </Suspense>
       )}
 
-      <p className="mt-3 text-xs text-muted">{indicator.source}</p>
+      <p className="mt-3 text-xs text-muted">
+        {indicator.source}
+        {period && (
+          <>
+            {" · Último dato: "}
+            {formatEuroPeriod(period)}
+          </>
+        )}
+        {late && <span className="sv-badge ml-2">Parada</span>}
+      </p>
     </Card>
   );
 }

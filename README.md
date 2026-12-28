@@ -211,6 +211,12 @@ AEMET solo está en el servidor. Los precios de los [carburantes](#carburantes) 
 - **Aviso de la clave:** si AEMET no acepta la de la [temperatura](#temperatura), el mensaje lo dice así,
   también con `DATOS_AVISO` y en lugar del aviso normal, con sus mismos plazos. Si no hay `DATOS_AVISO`,
   sale el normal. Las claves no se ven en el log aunque un script las escriba.
+- **Aviso de un dato parado** (OD-101): una fuente puede cerrar una tabla y seguir respondiendo, y entonces no
+  falla nada pero el dato no avanza. Al acabar cada tanda se mira la lista de todos los datos
+  (`scripts/lista.mjs`): si el último de alguno tiene más días que su `PLAZO`, lo que suele tardar en salir
+  más un margen, sale un mensaje con `DATOS_AVISO`, uno por parón. Sin ella, solo queda en el log. Es el
+  mismo «Parada» de la portada. No para la tanda ni hace fallar las pruebas. No se vigila lo que no tiene
+  `PLAZO` (lo anual) ni lo que no está en la lista, como los hoteles y las transmisiones de viviendas del INE.
 - **Repetir uno ya:** `scripts/servidor/actualizar-datos.mjs --solo aceite`, desde el clon. Con
   `--sin-subir` para antes de subir y no apunta nada.
 - **Necesita** `git` con credenciales para subir, Node y npm en el `PATH`, y `flock` y `timeout`. El
@@ -995,6 +1001,21 @@ Además de la economía, el empleo, la población y la vivienda, trae (OD-56):
 
 La población de cada municipio va aparte, con su propio buscador: ver «Población por municipio».
 
+### España y la UE, de Eurostat
+
+`/europa` pide sus series a la API de Eurostat desde el navegador, sin ningún fichero nuestro. Las tablas y sus
+códigos están en `src/constants/euroIndicators.ts`: `une_rt_m` (paro), `prc_hicp_minr` (inflación) y
+`namq_10_gdp` (PIB). Cada tarjeta dice su último dato y, si pasa de su plazo (`PLAZO`, en `scripts/lista.mjs`),
+pone «Parada».
+
+La inflación salía de `prc_hicp_manr`, que Eurostat cerró con el dato de diciembre de 2025. La sustituye
+`prc_hicp_minr` (OD-101), con la clasificación nueva (ECOICOP 2, `coicop18=TOTAL`) y el índice con base
+2025 = 100 en vez de 2015 = 100. Algunos meses de antes de 2026 cambian una décima, solo por el redondeo de los
+índices al pasarlos a la base nueva
+([Destatis](https://www.destatis.de/EN/Themes/Economy/Prices/HICP/current-news-hicp-adjustments-2026.html),
+[BCE](https://www.ecb.europa.eu/press/economic-bulletin/focus/2026/html/ecb.ebbox202603_07~c015bf3c71.en.html)):
+en lo que dibuja la página, España en enero de 2022 y marzo de 2024 y la UE en septiembre de 2023, y ninguno de 2025.
+
 ### Paro registrado
 
 El paro registrado de cada mes en cada provincia, con su cambio frente al mes anterior y al mismo
@@ -1605,7 +1626,7 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 | `/datasets/:id` | Ficha de un conjunto con sus distribuciones |
 | `/datasets/l01502973-anuncios-para-jovenes-del-cipaj` | Los anuncios para jóvenes del CIPAJ de Zaragoza (o dónde buscarlos si no hay) y, debajo, la ficha del conjunto |
 | `/datos-gob-es` | Análisis del catálogo: sectores, formatos y organismos |
-| `/europa` | España frente a la UE, con datos de Eurostat |
+| `/europa` | España frente a la UE en paro, paro juvenil, inflación y PIB, con el último dato de cada serie. Con datos de Eurostat |
 
 **Páginas de provincia aparcadas** (OD-102): `/embalses/provincia/:slug`, `/carburantes/:slug`, `/paro/:slug` y
 `/padron/:slug`. Su código sigue aquí, pero no se enlazan, no se prerenderizan ni salen en el sitemap, y sus direcciones

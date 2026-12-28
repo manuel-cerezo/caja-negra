@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { enCorto, finDe, lista } from "./lista.mjs";
+import { PLAZO, enCorto, finDe, lista, pasaDePlazo } from "./lista.mjs";
 
 const { fuentes } = JSON.parse(readFileSync("src/data/fuentes.json", "utf8"));
 const lee = (nombre) => JSON.parse(readFileSync(`public/data/${nombre}.json`, "utf8"));
@@ -41,5 +41,19 @@ describe("la lista de todos los datos", () => {
     const antes = (dias) => new Date(Date.parse(noche) - dias * 86_400_000).toISOString().slice(0, 10);
     expect(con(antes(3)).parada).toBeUndefined();
     expect(con(antes(20)).parada).toMatchObject({ dias: 20 });
+  });
+
+  it("cuenta el plazo hasta el día que se le diga, y cada plazo es de un dato que existe", () => {
+    const en = (hoy) => datosDe(lista(lee, hoy)).filter((d) => d.parada).map((d) => d.id);
+    expect(en("2000-01-01")).toEqual([]);
+    expect(en("2100-01-01").sort()).toEqual(Object.keys(PLAZO).sort());
+  });
+
+  it("una tabla que se cierra pasa de su plazo; el retraso normal, no", () => {
+    // La inflación de diciembre de 2025 fue la última de prc_hicp_manr; la de enero salió el 25/02/2026.
+    expect(pasaDePlazo("inflacion-ue", "2025-12", "2026-02-25")).toBe(false);
+    expect(pasaDePlazo("inflacion-ue", "2025-12", "2026-03-17")).toBe(true);
+    expect(pasaDePlazo("pib-ue", "2026-Q3", "2026-12-28")).toBe(false);
+    expect(pasaDePlazo("elecciones", "1996", "2026-12-28")).toBe(false);
   });
 });

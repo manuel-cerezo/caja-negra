@@ -6,6 +6,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rm
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { lista } from "../lista.mjs";
 import { TAREAS } from "./datos-servidor.mjs";
 
 const SCRIPT = join(import.meta.dirname, "actualizar-datos.mjs");
@@ -416,6 +417,29 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     expect(m.estado().embalses.avisos).toEqual(["miniaturas: no está Chrome"]);
     // Sin DATOS_AVISO, nada de eso manda un mensaje.
     expect(m.pasos("aviso")).toEqual([]);
+  });
+
+  it.concurrent("un dato que no falla pero está parado se dice una vez, y no estropea la tanda", async () => {
+    const m = mundo();
+    // Los datos publicados de verdad, mirados desde muy lejos: todos están parados.
+    const otra = join(m.clon, "../otra");
+    lista((nombre) => {
+      cpSync(join(import.meta.dirname, "../..", fichero(nombre)), join(otra, fichero(nombre)));
+      return JSON.parse(readFileSync(join(otra, fichero(nombre)), "utf8"));
+    });
+    git(otra, "add", "-A");
+    git(otra, "commit", "-q", "-m", "datos de verdad");
+    git(otra, "push", "-q", "origin", "HEAD:main");
+    const tanda = (cuando, extra) => m.lanza({ DATOS_AHORA: cuando, DATOS_AVISO: "aviso-telegram", ...extra }, "--solo", "cipaj");
+
+    expect((await tanda("2100-01-05T09:20", { FALSO_SIN_AVISO: "1" })).codigo).toBe(0);
+    expect((await tanda("2100-01-05T11:20")).codigo).toBe(0);
+    // El primero no salió: se repite. Lo ya dicho, no.
+    expect(m.pasos("aviso")).toHaveLength(2);
+    expect(m.pasos("aviso")[1]).toMatch(/^aviso 1 ⚠️ OpenData: no falla nada.*\|- Inflación, comparada con la UE: último dato, /);
+    await tanda("2100-01-06T09:20");
+    expect(m.pasos("aviso")).toHaveLength(2);
+    expect(m.estado()._parados).toContain("inflacion-ue");
   });
 
   // Los demás casos, en datos-servidor.test.mjs: aquí cada tanda de embalses son muchos procesos.

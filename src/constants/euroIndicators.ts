@@ -23,6 +23,8 @@ export interface EuroIndicator {
   params: Record<string, string>;
   lastN: number;
   source: string;
+  /** Its id in PLAZO (scripts/lista.mjs): how many days it can go without new data before it is late. */
+  deadline: string;
 }
 
 /** Headline España-vs-UE indicators, all validated against the Eurostat API. */
@@ -37,6 +39,7 @@ export const EURO_INDICATORS: EuroIndicator[] = [
     params: { sex: "T", age: "TOTAL", unit: "PC_ACT", s_adj: "SA" },
     lastN: 60,
     source: "Eurostat, une_rt_m",
+    deadline: "paro-ue",
   },
   {
     id: "paro-juvenil",
@@ -48,6 +51,7 @@ export const EURO_INDICATORS: EuroIndicator[] = [
     params: { sex: "T", age: "Y_LT25", unit: "PC_ACT", s_adj: "SA" },
     lastN: 60,
     source: "Eurostat, une_rt_m",
+    deadline: "paro-ue",
   },
   {
     id: "inflacion",
@@ -55,10 +59,13 @@ export const EURO_INDICATORS: EuroIndicator[] = [
     description: "Variación anual del Índice de Precios de Consumo Armonizado (IPCA / HICP).",
     unit: "%",
     decimals: 1,
-    dataset: "prc_hicp_manr",
-    params: { coicop: "CP00", unit: "RCH_A" },
+    // Replaces prc_hicp_manr, which Eurostat closed with December 2025: new classification (ECOICOP 2)
+    // and index with 2025 = 100. Before 2026 a few months differ by 0.1, only because of the rounding.
+    dataset: "prc_hicp_minr",
+    params: { coicop18: "TOTAL", unit: "RCH_A" },
     lastN: 60,
-    source: "Eurostat, prc_hicp_manr",
+    source: "Eurostat, prc_hicp_minr (índice con base 2025 = 100)",
+    deadline: "inflacion-ue",
   },
   {
     id: "pib",
@@ -70,5 +77,6 @@ export const EURO_INDICATORS: EuroIndicator[] = [
     params: { na_item: "B1GQ", unit: "CLV_PCH_SM", s_adj: "SCA" },
     lastN: 40,
     source: "Eurostat, namq_10_gdp",
+    deadline: "pib-ue",
   },
 ];

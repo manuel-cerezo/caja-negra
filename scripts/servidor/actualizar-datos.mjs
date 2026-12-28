@@ -29,7 +29,8 @@
 //   DATOS_AVISO        orden que manda un mensaje, con el texto como último argumento. Se usa si falla
 //                      algo opcional de un dato (sus miniaturas, por ejemplo) y el dato va bien: sin
 //                      ella, eso solo sale en el log y en --estado. También si una fuente no acepta su
-//                      clave, para decirlo así en vez de lanzar DATOS_UNIDAD
+//                      clave, para decirlo así en vez de lanzar DATOS_UNIDAD, y si un dato lleva
+//                      parado más de lo normal
 //   DATOS_TURNO        orden que da turno a los trabajos pesados. Por defecto `turno --corto`, si
 //                      existe; vacía, ninguna
 //   DATOS_ESPERA       segundos de espera tras el primer fallo de red o de push (30)
@@ -46,6 +47,7 @@ import { existsSync, readFileSync, renameSync, statSync, writeFileSync } from "n
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { lista } from "../lista.mjs";
 import { leerVariable } from "./carburantes-servidor.mjs";
 import {
   TAREAS,
@@ -60,6 +62,7 @@ import {
   horaLocal,
   mensajeClave,
   mensajeOpcionales,
+  mensajeParados,
   resumen,
   sinEstrenar,
   soloPorTiempo,
@@ -284,6 +287,25 @@ async function avisaOpcionales() {
     const { pendientes } = estado[nombre].opcionales;
     estado[nombre].opcionales = { avisado: { dia: cuando.slice(0, 10), partes: Object.keys(pendientes) }, pendientes: {} };
     guardaEstado();
+  }
+}
+
+/**
+ * Dice, una vez por parón, qué datos llevan parados más de lo normal. Es solo un aviso: si no se puede
+ * saber o el mensaje no sale, la tanda sigue igual y se mira en la siguiente.
+ */
+async function avisaParados() {
+  if (!subir) return;
+  try {
+    const parados = lista(leeDato, ahora().slice(0, 10)).temas.flatMap((t) => t.datos).filter((d) => d.parada);
+    const dichos = (estado._parados ?? []).filter((id) => parados.some((d) => d.id === id));
+    const texto = mensajeParados(parados, dichos);
+    if (texto) aviso(texto);
+    const sale = !texto || !ordenAviso.length || (await manda("los datos parados", texto));
+    estado._parados = sale ? parados.map((d) => d.id) : dichos;
+    guardaEstado();
+  } catch (fallo) {
+    aviso(`No se ha podido mirar si hay datos parados: ${fallo.message}`);
   }
 }
 
@@ -550,7 +572,9 @@ async function main() {
   guardaEstado();
   await avisaClaves();
   await avisaOpcionales();
+  // Con la tanda rota, en el clon puede haber datos sin publicar.
   if (roto) throw roto;
+  await avisaParados();
   log(`Hecho en ${Math.round((Date.now() - inicio) / 1000)} s${fallidos ? `, con fallos en ${fallidos} de los datos` : ""}.`);
   return fallidos && !process.env.DATOS_UNIDAD ? 1 : 0;
 }

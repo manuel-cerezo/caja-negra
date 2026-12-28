@@ -425,6 +425,20 @@ export function mensajeOpcionales(nombre, { seguidos, bien, publicado, opcionale
   ].join("\n");
 }
 
+/**
+ * El mensaje sobre los datos que se han parado (`parada`, de scripts/lista.mjs) y aún no se han dicho, o
+ * null. Que un dato no falle no quiere decir que avance: la fuente puede cerrar su tabla y seguir dándola.
+ */
+export function mensajeParados(parados, dichos = []) {
+  const nuevos = parados.filter(({ id }) => !dichos.includes(id));
+  if (!nuevos.length) return null;
+  return [
+    "⚠️ OpenData: no falla nada, pero hay datos que llevan parados más de lo normal:",
+    ...nuevos.map(({ nombre, parada }) => `- ${nombre}: último dato, ${parada.desde} (hace ${parada.dias} días). ${parada.porque}`),
+    "Mira si la fuente ha cambiado de tabla.",
+  ].join("\n");
+}
+
 /** El mensaje si el dato falla porque la fuente no acepta su clave, o null si falla por otra cosa. */
 export function mensajeClave({ claveRechazada }, motivo) {
   if (!claveRechazada?.motivo.test(motivo)) return null;

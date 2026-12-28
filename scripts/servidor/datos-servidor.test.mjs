@@ -16,6 +16,7 @@ import {
   horaLocal,
   mensajeClave,
   mensajeOpcionales,
+  mensajeParados,
   proximoTurno,
   resumen,
   soloPorTiempo,
@@ -327,6 +328,18 @@ describe("la clave que AEMET no acepta", () => {
 it("falloDe encuentra el motivo de un error de Playwright", () => {
   const salida = "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nbrowserType.launch: Chromium is not found\n    at x.mjs:4\n  name: 'Error'\n}\n\nNode.js v24.24.0\n";
   expect(falloDe(salida, 1)).toBe("browserType.launch: Chromium is not found");
+});
+
+it("datos parados: dice los nuevos, con desde cuándo y por qué, y calla los ya dichos", () => {
+  const parado = (id, nombre) => ({ id, nombre, parada: { desde: "diciembre de 2025", dias: 362, porque: "No sabemos por qué." } });
+  const dos = [parado("inflacion-ue", "Inflación"), parado("trafico", "Muertos en carretera")];
+  expect(mensajeParados(dos, ["trafico"])).toBe(
+    "⚠️ OpenData: no falla nada, pero hay datos que llevan parados más de lo normal:\n" +
+      "- Inflación: último dato, diciembre de 2025 (hace 362 días). No sabemos por qué.\nMira si la fuente ha cambiado de tabla.",
+  );
+  expect(mensajeParados(dos)).toContain("- Muertos en carretera: ");
+  expect(mensajeParados(dos, ["trafico", "inflacion-ue"])).toBeNull();
+  expect(mensajeParados([])).toBeNull();
 });
 
 it("resumen: los que fallan primero, con su motivo y desde cuándo", () => {

@@ -45,13 +45,16 @@ const hastaDato = (periodos, valores) => {
  * Cuántos días puede tardar un dato, desde el último que hay, antes de decir que está parado: lo que suele
  * tardar en salir más un margen. Lo que no está aquí no se vigila (sale una vez al año o sin fecha).
  */
-const PLAZO = {
+export const PLAZO = {
   ipc: 60, comida: 80, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, hipotecas: 130, euribor: 60, alquiler: 330,
   epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, turistas: 100, pasajeros: 270, internet: 130,
   poblacion: 270, defunciones: 90, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
   electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
 };
+/** Los días desde el final de un periodo, y si pasan del plazo de ese dato. */
+export const diasDesde = (periodo, hoy) => Math.round((Date.parse(hoy) - Date.parse(finDe(periodo))) / DIA);
+export const pasaDePlazo = (id, periodo, hoy) => diasDesde(periodo, hoy) > (PLAZO[id] ?? Infinity);
 /** Lo que se sabe de por qué está parado un dato. */
 const PORQUE = {
   "inflacion-ue": "Avisado: Eurostat archivó esta tabla y publica otra, con una clasificación nueva.",
@@ -59,10 +62,12 @@ const PORQUE = {
   trafico: "El informe suele salir cada mañana. No sabemos si han avisado.",
 };
 
-/** `lee(nombre)` devuelve un JSON de public/data («caja/comida»). Sale { hoy, temas: [{ tema, datos }] }. */
-export function lista(lee) {
+/**
+ * `lee(nombre)` devuelve un JSON de public/data («caja/comida»). Sale { hoy, temas: [{ tema, datos }] }.
+ * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
+ */
+export function lista(lee, hoy = lee("cambios").noches[0].noche) {
   const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
-  const hoy = lee("cambios").noches[0].noche;
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -161,11 +166,11 @@ export function lista(lee) {
     temas: TEMAS.map(([tema, datos]) => ({
       tema,
       datos: datos.map(([id, nombre, que, quien, { cifra, hasta, cuando, serie = null }, unidad, fuentes, ruta]) => {
-        const fin = hasta && finDe(hasta), dias = fin ? Math.round((Date.parse(hoy) - Date.parse(fin)) / DIA) : 0;
+        const fin = hasta && finDe(hasta), dias = fin ? diasDesde(fin, hoy) : 0;
         const conDia = hasta && /^\d{4}-\d\d-\d\d/.test(hasta);
         return {
           id, nombre, que, quien, cifra, unidad, fecha: cuando ?? enCorto(hasta), serie, fuentes, ruta,
-          ...(PLAZO[id] && dias > PLAZO[id] ? { parada: { desde: largo(fin, conDia), corto: enCorto(hasta), dias, porque: PORQUE[id] ?? "No sabemos por qué." } } : {}),
+          ...(fin && pasaDePlazo(id, fin, hoy) ? { parada: { desde: largo(fin, conDia), corto: enCorto(hasta), dias, porque: PORQUE[id] ?? "No sabemos por qué." } } : {}),
         };
       }),
     })),
