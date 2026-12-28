@@ -1540,7 +1540,8 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 Las redes sociales no ejecutan la aplicación, así que al compilar se escribe una
 copia de `index.html` por página con su título y su imagen (`src/lib/linkPreviews.ts`).
 Las imágenes están en `public/og` y son capturas de la propia web: `npm run build`
-y luego `npm run miniaturas`, que necesita Chrome. El flujo de los embalses las
+y luego `npm run miniaturas`, que necesita Chrome (o el Chromium de Playwright, con
+`MINIATURAS_CANAL=chromium`, como en el servidor). El flujo de los embalses las
 rehace con cada boletín. La de los carburantes (`carburantes.png`) lleva la gráfica de
 la evolución en España y un texto sin precios, porque no se rehace cada día. La de la
 electricidad (`electricidad.png`), igual: la gráfica semana a semana y un texto sin cifras.

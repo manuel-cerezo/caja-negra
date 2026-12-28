@@ -1,7 +1,7 @@
 // Genera public/og/*.png, las imágenes que salen al compartir un enlace:
 // capturas del build local servido con `vite preview` (hay que compilarlo antes),
 // nunca de la web publicada, recortadas a 1200 × 630.
-// Necesita Chrome. Uso: npm run miniaturas, o npm run miniaturas -- vivienda para hacer solo esa.
+// Necesita Chrome, o el Chromium de Playwright con MINIATURAS_CANAL=chromium. Uso: npm run miniaturas, o npm run miniaturas -- vivienda para hacer solo esa.
 // Antes de guardar nada comprueba cada captura (`check` y `minBytes`). Si alguna
 // falla, no escribe ninguna y termina con error: el flujo de los embalses se queda
 // con las de antes en vez de publicar una imagen rota.
@@ -397,7 +397,9 @@ const failures = [];
 const server = await preview({ preview: { port: 4188, strictPort: true }, logLevel: "warn" });
 let browser;
 try {
-  browser = await chromium.launch({ channel: "chrome" });
+  // El servidor de los datos no tiene Chrome: usa el Chromium de Playwright, con
+  // MINIATURAS_CANAL=chromium (OD-98).
+  browser = await chromium.launch({ channel: process.env.MINIATURAS_CANAL || "chrome" });
   for (const { file, path, steps, minBytes = MIN_BYTES, ...options } of chosen) {
     // Las tarjetas se hacen en pequeño y se amplían, para que se lean en un móvil.
     const scale = steps.includes(makeCard) ? 1.5 : 1;
