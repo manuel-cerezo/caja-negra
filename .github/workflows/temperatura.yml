@@ -1,11 +1,14 @@
 name: Actualizar la temperatura
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
+# OJO: así no funciona. La clave de AEMET OpenData está solo en el servidor. Para lanzarla hay que
+# poner antes el secreto AEMET_API_KEY en el repositorio: ver «Temperatura» en el README.
+#
 # AEMET publica los datos diarios de sus estaciones con unos cuatro días de retraso, y no
-# todos a la vez. Se mira cada día dos veces y solo hay commit (y despliegue) si llega un
-# día nuevo. Horas en UTC. La clave de AEMET OpenData está en el secreto AEMET_API_KEY.
+# todos a la vez. Solo hay commit (y despliegue) si llega un día nuevo.
 on:
-  schedule:
-    - cron: "23 9,17 * * *"
   workflow_dispatch:
 
 permissions:

@@ -30,7 +30,8 @@ const BOLETIN = datos("embalses.json", "embalses-historico.json", "embalses.csv"
  * - `ficheros`: lo único que puede subir;
  * - `mensaje`: el del commit. `lee(nombre)` da un JSON de public/data ya actualizado;
  * - `tolera`: cuántos fallos seguidos se dejan pasar antes de avisar (0 si no se dice);
- * - `clave`: la variable secreta que necesita, y solo se le da a ella;
+ * - `clave`: la variable secreta que necesita, y solo se le da a ella. `claveRechazada`: por qué
+ *   motivo de fallo (`motivo`) se sabe que la fuente no la acepta, y qué se avisa entonces (`aviso`);
  * - `enGitHub`: por qué sigue publicándola GitHub. Aquí no se ejecuta, y su acción conserva el
  *   `schedule`. Las demás no lo tienen: un test comprueba que nunca publican los dos, ni ninguno.
  */
@@ -127,8 +128,13 @@ export const TAREAS = [
   },
   {
     nombre: "temperatura",
-    enGitHub: "aquí falta la clave AEMET_API_KEY",
     clave: "AEMET_API_KEY",
+    // AEMET lo dice en el `estado` de su JSON, venga o no también en el código HTTP. Al renovar la
+    // clave, la fecha se cambia aquí y en el README («Temperatura»).
+    claveRechazada: {
+      motivo: /^AEMET \S+: (?:40[13]\b|.*api.?key)/i,
+      aviso: "AEMET no acepta la clave de la temperatura: puede haber caducado (28/03/2027)",
+    },
     // AEMET publica con unos cuatro días de retraso, y no todas las estaciones a la vez.
     cuando: { horas: ["11:20", "19:20"] },
     minutos: 20,
@@ -395,6 +401,12 @@ export function mensajeOpcionales(nombre, { seguidos, bien, publicado, opcionale
     ...pendientes.map(([parte, { cuando, motivo }]) => `- ${parte} (${fecha(cuando, ahora)}): ${motivo}`),
     "De eso se queda lo anterior.",
   ].join("\n");
+}
+
+/** El mensaje si el dato falla porque la fuente no acepta su clave, o null si falla por otra cosa. */
+export function mensajeClave({ claveRechazada }, motivo) {
+  if (!claveRechazada?.motivo.test(motivo)) return null;
+  return `⚠️ OpenData: ${claveRechazada.aviso}. La web sigue con lo publicado. Cómo cambiarla está en el README.`;
 }
 
 /** El estado de un dato tras fallar. */

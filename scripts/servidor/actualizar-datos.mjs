@@ -26,8 +26,9 @@
 //   DATOS_CLAVES_FILE  fichero 600 con las claves de las fuentes que piden una (AEMET_API_KEY=…)
 //   DATOS_UNIDAD       la unidad que se lanza para avisar de un dato que falla (opendata-dato)
 //   DATOS_AVISO        orden que manda un mensaje, con el texto como último argumento. Se usa si falla
-//                      algo opcional de un dato (sus miniaturas, por ejemplo) y el dato va bien. Sin
-//                      ella, eso solo sale en el log y en --estado
+//                      algo opcional de un dato (sus miniaturas, por ejemplo) y el dato va bien: sin
+//                      ella, eso solo sale en el log y en --estado. También si una fuente no acepta su
+//                      clave, para decirlo así en vez de lanzar DATOS_UNIDAD
 //   DATOS_TURNO        orden que da turno a los trabajos pesados. Por defecto `turno --corto`, si
 //                      existe; vacía, ninguna
 //   DATOS_ESPERA       segundos de espera tras el primer fallo de red o de push (30)
@@ -56,6 +57,7 @@ import {
   falloDe,
   falloDelHook,
   horaLocal,
+  mensajeClave,
   mensajeOpcionales,
   resumen,
   sinEstrenar,
@@ -113,18 +115,31 @@ for (const senal of ["SIGINT", "SIGTERM"]) {
   });
 }
 
-/** Ejecuta una orden en el clon con su salida en el log. Devuelve { codigo, salida }. */
-function ejecuta([orden, ...argumentos], { env = entorno } = {}) {
+/**
+ * Ejecuta una orden en el clon con su salida en el log. Devuelve { codigo, salida }.
+ * `oculta`: una clave que no puede verse ni en el log ni en la salida, aunque la orden la escriba.
+ */
+function ejecuta([orden, ...argumentos], { env = entorno, oculta } = {}) {
   return new Promise((sigue, falla) => {
     const hijo = spawn(orden, argumentos, { cwd: repo, env, stdio: ["ignore", "pipe", "pipe"] });
     enMarcha = hijo;
     let salida = "";
     for (const tubo of [hijo.stdout, hijo.stderr]) {
+      const escribe = (texto) => {
+        const limpio = oculta ? texto.replaceAll(oculta, "***") : texto;
+        process.stdout.write(limpio);
+        salida += limpio;
+      };
+      let resto = "";
       tubo.setEncoding("utf8");
       tubo.on("data", (trozo) => {
-        process.stdout.write(trozo);
-        salida += trozo;
+        if (!oculta) return escribe(trozo);
+        // Por líneas enteras: la clave podría venir partida entre dos trozos.
+        const lineas = (resto + trozo).split("\n");
+        resto = lineas.pop();
+        if (lineas.length) escribe(`${lineas.join("\n")}\n`);
       });
+      tubo.on("end", () => resto && escribe(resto));
     }
     hijo.once("error", falla);
     hijo.once("close", (codigo) => {
@@ -201,6 +216,10 @@ function guardaEstado() {
 const unidad = (nombre) => `${process.env.DATOS_UNIDAD}@${nombre}.service`;
 const systemctl = (...argumentos) => spawnSync("systemctl", ["--user", ...argumentos], { env: entorno, stdio: "ignore" });
 
+const ordenAviso = (process.env.DATOS_AVISO ?? "").split(" ").filter(Boolean);
+/** Los datos cuya clave no acepta la fuente y toca decirlo, al final de la tanda (avisaClaves). */
+const clavesRechazadas = [];
+
 let fallidos = 0;
 
 function apuntaBien({ tarea, turno, avisos, opcionales }, publicado = null) {
@@ -212,18 +231,41 @@ function apuntaBien({ tarea, turno, avisos, opcionales }, publicado = null) {
   if (subir && previo?.seguidos && process.env.DATOS_UNIDAD) systemctl("reset-failed", unidad(tarea.nombre));
 }
 
-/** Apunta el fallo de un dato y, si toca avisar (tocaAvisar), lanza su unidad, que queda en fallo. */
+/**
+ * Apunta el fallo de un dato y, si toca avisar (tocaAvisar), lanza su unidad, que queda en fallo. Si es
+ * por su clave, en vez de eso se manda un mensaje que lo dice: nunca los dos.
+ */
 function apuntaFallo({ tarea, turno }, motivo, { ya = false } = {}) {
   fallidos++;
   error(`${tarea.nombre}: ${motivo}. Se queda lo publicado.`);
   estado[tarea.nombre] = anotaFallo(estado[tarea.nombre], { turno, ahora: ahora(), motivo });
   guardaEstado();
-  if (!subir || !process.env.DATOS_UNIDAD) return;
+  if (!subir) return;
   const nuevo = estado[tarea.nombre];
   if (!tocaAvisar(nuevo, { tolera: tarea.tolera, ya })) return;
+  const avisado = { cuando: nuevo.fallo.cuando, desde: nuevo.desde, motivo };
+  const texto = ordenAviso.length ? mensajeClave(tarea, motivo) : null;
+  if (texto) return void clavesRechazadas.push({ nombre: tarea.nombre, texto, avisado });
+  if (!process.env.DATOS_UNIDAD) return;
   systemctl("start", "--no-block", unidad(tarea.nombre));
-  nuevo.avisado = { cuando: nuevo.fallo.cuando, desde: nuevo.desde, motivo };
+  nuevo.avisado = avisado;
   guardaEstado();
+}
+
+/** Manda un mensaje con la orden de DATOS_AVISO. Dice si ha salido: que no salga no para nada. */
+async function manda(nombre, texto) {
+  const { codigo } = await ejecuta(conLimite(4, [...ordenAviso, texto])).catch(() => ({ codigo: 1 }));
+  if (codigo !== 0) aviso(`No ha salido el mensaje sobre ${nombre}: se intentará en otra tanda.`);
+  return codigo === 0;
+}
+
+/** Si el mensaje no sale, el fallo no se da por avisado: se repite cuando vuelva a fallar. */
+async function avisaClaves() {
+  for (const { nombre, texto, avisado } of clavesRechazadas) {
+    if (!(await manda(nombre, texto))) continue;
+    estado[nombre].avisado = avisado;
+    guardaEstado();
+  }
 }
 
 /**
@@ -231,17 +273,12 @@ function apuntaFallo({ tarea, turno }, motivo, { ya = false } = {}) {
  * si el dato principal ha salido. Si el mensaje no sale, se queda pendiente para la tanda siguiente.
  */
 async function avisaOpcionales() {
-  const orden = (process.env.DATOS_AVISO ?? "").split(" ").filter(Boolean);
-  if (!subir || !orden.length) return;
+  if (!subir || !ordenAviso.length) return;
   for (const { nombre } of TAREAS) {
     const cuando = ahora();
     const texto = mensajeOpcionales(nombre, estado[nombre], cuando);
     if (!texto) continue;
-    const { codigo } = await ejecuta(conLimite(4, [...orden, texto])).catch(() => ({ codigo: 1 }));
-    if (codigo !== 0) {
-      aviso(`No ha salido el mensaje sobre ${nombre}: se intenta otra vez en la tanda siguiente.`);
-      continue;
-    }
+    if (!(await manda(nombre, texto))) continue;
     const { pendientes } = estado[nombre].opcionales;
     estado[nombre].opcionales = { avisado: { dia: cuando.slice(0, 10), partes: Object.keys(pendientes) }, pendientes: {} };
     guardaEstado();
@@ -289,7 +326,7 @@ async function recoge(pedido) {
   for (const { script, opcional, minutos = tarea.minutos, sigueSi } of tarea.pasos) {
     log(`> node scripts/${script}`);
     const quedan = (fin - Date.now()) / 60_000;
-    const { codigo, salida } = await ejecuta(conLimite(Math.min(minutos, quedan), [process.execPath, `scripts/${script}`]), { env });
+    const { codigo, salida } = await ejecuta(conLimite(Math.min(minutos, quedan), [process.execPath, `scripts/${script}`]), { env, oculta: tarea.clave && env[tarea.clave] });
     pedido.avisos.push(...avisosDe(salida));
     const fallo = falloDe(salida, codigo);
     if (fallo && !opcional) throw new Error(fallo);
@@ -502,6 +539,7 @@ async function main() {
   }
   estado._tanda = { cuando: ahora(), fallo: roto?.message ?? null };
   guardaEstado();
+  await avisaClaves();
   await avisaOpcionales();
   if (roto) throw roto;
   log(`Hecho en ${Math.round((Date.now() - inicio) / 1000)} s${fallidos ? `, con fallos en ${fallidos} de los datos` : ""}.`);

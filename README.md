@@ -116,8 +116,8 @@ reflejan tendencias, no el total exacto del catálogo (~90.000 conjuntos).
 Los datos que se actualizan por lotes los descarga y los sube a `main` un **servidor Linux** (OD-98),
 con un temporizador de usuario de systemd, sin `sudo` ni puertos. Antes lo hacían las acciones de
 `.github/workflows/`, que se quedan solo para lanzarlas a mano (`workflow_dispatch`) si el servidor
-falta. La excepción es la **temperatura**, que sigue en GitHub con su horario: su clave de AEMET solo
-está allí. Los precios de los [carburantes](#carburantes) tienen su propio servicio.
+falta. Ninguna tiene ya horario. La de la **temperatura** no sirve de respaldo tal cual: su clave de
+AEMET solo está en el servidor. Los precios de los [carburantes](#carburantes) tienen su propio servicio.
 
 - **La tabla de tareas** es `TAREAS`, en `scripts/servidor/datos-servidor.mjs`: qué ejecuta cada dato,
   qué ficheros puede subir, cuándo toca, su límite de tiempo y el mensaje de su commit. Un test
@@ -127,11 +127,11 @@ está allí. Los precios de los [carburantes](#carburantes) tienen su propio ser
   | Tanda | Datos |
   | --- | --- |
   | 9:20 | Embalses, indicadores, Ceuta y Melilla, CIPAJ |
-  | 11:20 | Embalses, indicadores, tráfico, paro registrado, afiliados; los viernes, aceite; los miércoles, defunciones; los sábados, incendios; y los de unos días al mes: aeropuertos (5, 12, 19 y 26), Baleares (6, 13, 20 y 27), presas de Gran Canaria (2, 7, 12, 17, 22 y 27), vivienda (3, 9, 15, 21 y 27), captaciones (9), banda ancha (28) y, en diciembre y enero, padrón (cada cuatro días) |
+  | 11:20 | Embalses, indicadores, temperatura, tráfico, paro registrado, afiliados; los viernes, aceite; los miércoles, defunciones; los sábados, incendios; y los de unos días al mes: aeropuertos (5, 12, 19 y 26), Baleares (6, 13, 20 y 27), presas de Gran Canaria (2, 7, 12, 17, 22 y 27), vivienda (3, 9, 15, 21 y 27), captaciones (9), banda ancha (28) y, en diciembre y enero, padrón (cada cuatro días) |
   | 13:40 | Embalses, indicadores; los días 4 y 18, criminalidad |
   | 15:20 | Embalses; cada tres días, escasez |
   | 17:20 | Embalses, hipotecas |
-  | 19:20 | Embalses |
+  | 19:20 | Embalses, temperatura |
 
   Los embalses, de martes a viernes; los indicadores, el paro y los afiliados, de lunes a viernes; los
   demás sin día, a diario. De 1:00 a 8:00 no se hace nada.
@@ -169,6 +169,9 @@ está allí. Los precios de los [carburantes](#carburantes) tienen su propio ser
   tanda, con todo junto y como mucho una vez al día. Lo que falle después, o si el mensaje no sale, espera a
   la primera tanda en que se pueda, salvo que ya se haya arreglado. Los `::warning::` que no son fallos no
   mandan nada.
+- **Aviso de la clave:** si AEMET no acepta la de la [temperatura](#temperatura), el mensaje lo dice así,
+  también con `DATOS_AVISO` y en lugar del aviso normal, con sus mismos plazos. Si no hay `DATOS_AVISO`,
+  sale el normal. Las claves no se ven en el log aunque un script las escriba.
 - **Repetir uno ya:** `scripts/servidor/actualizar-datos.mjs --solo aceite`, desde el clon. Con
   `--sin-subir` para antes de subir y no apunta nada.
 - **Necesita** `git` con credenciales para subir, Node y npm en el `PATH`, y `flock` y `timeout`. El
@@ -381,8 +384,14 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   `npm run temperatura` (`scripts/actualizar-temperatura.mjs`, con la lógica en
   `scripts/temperatura.mjs`). Sale de la API de AEMET OpenData, que pide una clave gratuita
   (se da de alta con un correo en https://opendata.aemet.es/centrodedescargas/altaUsuario). En
-  local va en la variable `AEMET_API_KEY`, y en GitHub Actions, en el secreto del mismo nombre.
-  La API responde desde GitHub Actions (comprobado en diciembre de 2026).
+  local va en la variable `AEMET_API_KEY`.
+- **La clave caduca el 28/03/2027.** Está solo en el servidor, en `~/.config/opendata-datos.env`
+  (permisos 600, una línea `AEMET_API_KEY=valor`). Para cambiarla:
+  1. pedir otra en la misma dirección y ponerla en esa línea, sin subirla a git;
+  2. probarla sin publicar nada, desde el clon del servidor:
+     `DATOS_CLAVES_FILE=~/.config/opendata-datos.env scripts/servidor/actualizar-datos.mjs --solo temperatura --sin-subir`;
+  3. poner la nueva fecha aquí y en su fila de `TAREAS` (`scripts/servidor/datos-servidor.mjs`), que es
+     la que sale en el aviso si AEMET la rechaza.
 - Son 57 lugares (`PLACES`): las 52 capitales de provincia, con Ceuta y Melilla, y las cinco
   islas canarias sin capital. Cada uno usa la estación de AEMET más cercana que da datos diarios
   y tiene valores normales 1991-2020. Casi siempre está en la ciudad o en su aeropuerto, salvo en
@@ -403,8 +412,9 @@ URL fija por PDF), la descarga oficial de todos los embalses desde 1988
   el dato de más del 20 % de los lugares, si hay temperaturas inverosímiles (por debajo de −25 °C,
   por encima de 40 °C o a más de 15 grados de lo normal), ni una semana anterior a la publicada o
   de hace más de tres semanas (`findProblem`).
-- La acción `temperatura.yml` lo mira cada día a las 9:23 y a las 17:23 UTC y solo sube algo si
-  llega un día nuevo. Es la única programada en GitHub: la clave de AEMET solo está allí. Antes de subir pasa lint, tests y build.
+- [Se mira](#actualización-de-los-datos) cada día a las 11:20 y a las 19:20, y solo se sube algo si
+  llega un día nuevo. Para usar la acción `temperatura.yml` de respaldo hay que poner antes la clave en
+  el secreto `AEMET_API_KEY` del repositorio.
 - Sale en el mapa de la portada (`?capa=temperatura`). Cada punto es un lugar, con el color de
   su diferencia con lo normal: menos de un grado es lo normal, y tres o más, mucho más frío o
   mucho más calor. También sale en la tabla del mapa, en cada cuenca (sus capitales) y en las
@@ -1936,8 +1946,7 @@ Ajustes del proyecto en Cloudflare Pages:
   (unos 90 antes de los tests).
 - Los datos sin CORS o que se actualizan por lotes los sube a `main` un servidor (ver
   [Actualización de los datos](#actualización-de-los-datos)). Las acciones de GitHub
-  (`.github/workflows/`) solo actualizan datos: la temperatura, con su horario, y las demás,
-  a mano. Las comprobaciones del código no van en Actions: las hace el hook `pre-push` en local
+  (`.github/workflows/`) solo actualizan datos, y a mano. Las comprobaciones del código no van en Actions: las hace el hook `pre-push` en local
   (ver Scripts) y Cloudflare antes de desplegar.
 - Cada página tiene su HTML (ver Buscadores). Las direcciones sin fichero reciben
   `404.html`, que es la propia app, salvo las fichas del catálogo

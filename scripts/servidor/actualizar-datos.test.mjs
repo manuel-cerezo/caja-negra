@@ -11,9 +11,9 @@ import { TAREAS } from "./datos-servidor.mjs";
 const SCRIPT = join(import.meta.dirname, "actualizar-datos.mjs");
 const TOKEN = "token-de-mentira";
 const CLAVE = "clave-de-mentira";
-// Un lunes 28: tocan estos siete, y ni los embalses ni nada semanal.
+// Un lunes 28: tocan estos ocho, y ni los embalses ni nada semanal.
 const LUNES = "2026-12-28T11:20";
-const DEL_LUNES = ["indicadores", "ceuta-melilla", "cipaj", "trafico", "paro-registrado", "afiliados", "banda-ancha"];
+const DEL_LUNES = ["indicadores", "ceuta-melilla", "cipaj", "trafico", "paro-registrado", "afiliados", "temperatura", "banda-ancha"];
 const MARTES = "2026-12-29T13:40";
 const fichero = (nombre) => `public/data/${nombre}.json`;
 
@@ -24,7 +24,7 @@ const SCRIPTS = TAREAS.flatMap((t) => t.pasos.map((p) => p.script));
 /**
  * Lo que haría cualquier script de datos, según FALSO, un JSON { nombre: qué hace }:
  * nada (sin cambios), «nuevo», «malo» (datos que el hook rechaza), «falla» (a medias), «conserva» o
- * «advierte» (avisa de algo que no es un fallo).
+ * «advierte» (avisa de algo que no es un fallo) o «clave» (la fuente no la acepta).
  */
 const DESCARGA = `
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -37,6 +37,7 @@ if (process.argv[1].includes("mirar")) {
   console.log(que ? "Hay informe nuevo: x.pdf" : "No hay informe nuevo.");
   process.exit(0);
 }
+if (que === "clave") throw new Error("AEMET valores/x?api_key=" + process.env.AEMET_API_KEY + ": 401 API key invalido");
 if (que === "conserva") console.warn("::warning::HTTP 404 en https://x/y. Se conserva el fichero anterior.");
 else if (que === "advierte") console.warn("::warning::faltan dos estaciones");
 else if (que) {
@@ -203,7 +204,7 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     // El token llega a npm ci y a nada más, y el hook corre una vez aunque CI esté puesta.
     expect(m.pasos()).toEqual([
       `npm ci --no-audit --no-fund token=${TOKEN}`,
-      ...DEL_LUNES.map((nombre) => `script actualizar-${nombre}.mjs`),
+      ...DEL_LUNES.map((nombre) => `script actualizar-${nombre}.mjs${nombre === "temperatura" ? ` AEMET_API_KEY=${CLAVE}` : ""}`),
       "turno --corto",
       "hook indicadores trafico token= ci=",
     ]);
@@ -446,11 +447,37 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     expect(m.commits()).toEqual(["data: escasez de agua a 2026-12-22"]);
   });
 
-  it.concurrent("lo que publica GitHub no corre aquí, salvo para probarlo, y su clave solo le llega a él", async () => {
+  it.concurrent("si la fuente no acepta la clave, un solo mensaje que lo dice, y la clave no se ve", async () => {
     const m = mundo();
-    const negado = await m.lanza({}, "--solo", "temperatura");
-    expect(negado.codigo).toBe(1);
-    expect(negado.salida).toContain("temperatura lo publica GitHub");
+    const pasada = (cuando, extra = {}) =>
+      m.lanza({ falso: { temperatura: "clave" }, DATOS_AHORA: cuando, DATOS_AVISO: "aviso-telegram", ...extra }, "--solo", "temperatura");
+    const { codigo, salida } = await pasada("2026-12-28T11:20");
+    expect(codigo).toBe(0);
+    expect(salida).toContain("ERROR: temperatura: AEMET valores/x?api_key=***: 401 API key invalido");
+    expect(salida).not.toContain(CLAVE);
+    expect(JSON.stringify(m.estado())).not.toContain(CLAVE);
+    // Los mismos frenos que cualquier fallo: a la segunda, y no en cada tanda.
+    expect(m.pasos("aviso")).toEqual([]);
+    await pasada("2026-12-28T19:20", { FALSO_SIN_AVISO: "1" });
+    await pasada("2026-12-29T11:20");
+    await pasada("2026-12-29T19:20");
+    await pasada("2026-12-31T11:20");
+    const mensaje =
+      "aviso 1 ⚠️ OpenData: AEMET no acepta la clave de la temperatura: puede haber caducado (28/03/2027). La web sigue con lo publicado. Cómo cambiarla está en el README.|";
+    // El primero no salió: no cuenta como avisado.
+    expect(m.pasos("aviso")).toEqual([mensaje, mensaje]);
+    expect(m.pasos("systemctl")).toEqual([]);
+
+    // Sin con qué mandar mensajes, el aviso de siempre.
+    const otro = mundo();
+    for (const cuando of ["2026-12-28T11:20", "2026-12-28T19:20"]) {
+      await otro.lanza({ falso: { temperatura: "clave" }, DATOS_AHORA: cuando }, "--solo", "temperatura");
+    }
+    expect(otro.pasos("systemctl")).toEqual(["systemctl --user start --no-block opendata-dato@temperatura.service"]);
+  });
+
+  it.concurrent("la clave de un dato solo le llega a él, y su fichero tiene que estar cerrado", async () => {
+    const m = mundo();
     const { codigo, salida } = await m.lanza({ falso: { temperatura: "nuevo" }, AEMET_API_KEY: "otra" }, "--solo", "trafico,temperatura", "--sin-subir");
     expect(codigo).toBe(0);
     expect(m.pasos("script")).toEqual(["script actualizar-trafico.mjs", `script actualizar-temperatura.mjs AEMET_API_KEY=${CLAVE}`]);

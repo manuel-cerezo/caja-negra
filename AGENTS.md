@@ -6,7 +6,7 @@ Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de m
 
 - Antes de empezar cualquier tarea, ejecuta `git fetch origin main` y comprueba la divergencia con `origin/main`.
 - Si `origin/main` tiene commits nuevos, intégralos en `main` antes de modificar archivos. Usa `git merge --ff-only origin/main` cuando sea posible.
-  - Ojo con los commits automáticos: un servidor sube los datos a `main` varias veces al día (y GitHub, la temperatura).
+  - Ojo con los commits automáticos: un servidor sube los datos a `main` varias veces al día.
 - Conserva el trabajo local ajeno. Si hay divergencia o conflictos, integra y valida los cambios antes de seguir, sin sobrescribir trabajo ni hacer force-push.
 - Vuelve a hacer `git fetch origin main` justo antes de subir: puede haber otras sesiones, o el servidor de los datos, publicando en `main` a la vez.
 
@@ -183,7 +183,7 @@ Reglas comunes de Manuel (18-20/12/2026), adaptadas a opendata: no visitar produ
   - Comprueba lo que hay en disco, no solo el commit: no subas con cambios ajenos sin commit en el worktree.
   - Los cambios solo de documentación también pasan por el hook. Si en otra máquina no lo tienes activo, puedes omitir tests y build en ellos; dilo en la entrega.
 - **Build de Cloudflare Pages.** Construye con `npm run build:pages` (tests y build, sin navegador): si fallan, no despliega y la web sigue con la versión anterior. Los minutos de build (3.000 al mes) se comparten entre todos los proyectos de la cuenta: no le añadas nada pesado ni con navegador.
-- **GitHub Actions.** Solo quedan las acciones de datos de `.github/workflows/`, de respaldo y para lanzarlas a mano: los datos los actualiza el servidor (OD-98). La única con `schedule` es la temperatura, porque su clave solo está allí. Un dato lo publica el servidor o GitHub, nunca los dos: al cambiarlo, `enGitHub` en `TAREAS` y el `schedule` van en el mismo commit, y un test lo comprueba. No añadas workflows que repitan el hook.
+- **GitHub Actions.** Solo quedan las acciones de datos de `.github/workflows/`, de respaldo y para lanzarlas a mano: los datos los actualiza el servidor (OD-98). Ninguna tiene `schedule`, y la de la temperatura no funciona sin poner antes su clave, que solo está en el servidor. Un dato lo publica el servidor o GitHub, nunca los dos: al cambiarlo, `enGitHub` en `TAREAS` y el `schedule` van en el mismo commit, y un test lo comprueba. No añadas workflows que repitan el hook.
   - Cada una lleva `timeout-minutes` y `cache: npm` si instala.
   - Todas comparten el grupo de `concurrency` `datos`, sin `cancel-in-progress`: hacen commit en `main` y cancelarlas perdería datos.
   - No se lanzan con los push, así que no usan filtros `paths`.

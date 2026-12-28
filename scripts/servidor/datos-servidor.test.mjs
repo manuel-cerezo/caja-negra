@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,6 +14,7 @@ import {
   falloDe,
   falloDelHook,
   horaLocal,
+  mensajeClave,
   mensajeOpcionales,
   proximoTurno,
   resumen,
@@ -261,6 +263,42 @@ describe("lo opcional que falla", () => {
     ];
     expect(mensajes(pasadas.slice(0, 2), { sale: (ahora) => ahora > "2026-12-29T14" })).toEqual([]);
     expect(mensajes(pasadas, { sale: (ahora) => ahora > "2026-12-29T14" }).map(lineas)).toEqual([["- las miniaturas (29/12 13:40): c"]]);
+  });
+});
+
+describe("la clave que AEMET no acepta", () => {
+  /** El script de verdad, con una AEMET simulada que responde eso: sin red. Da el motivo del fallo. */
+  function motivo(respuesta) {
+    const doble = `globalThis.fetch = async () => ${respuesta};`;
+    const { status, stdout, stderr } = spawnSync(
+      process.execPath,
+      ["--import", `data:text/javascript,${encodeURIComponent(doble)}`, "scripts/actualizar-temperatura.mjs"],
+      { cwd: RAIZ, env: { PATH: process.env.PATH, AEMET_API_KEY: "clave-de-mentira" }, encoding: "utf8", timeout: 20_000 },
+    );
+    expect(status).toBe(1);
+    expect(stdout + stderr).not.toContain("clave-de-mentira");
+    return falloDe(stdout + stderr, status);
+  }
+  const rechazo = JSON.stringify(JSON.stringify({ descripcion: "API key invalido", estado: 401 }));
+
+  it.each([
+    ["un 401 dentro de un 200", `new Response(${rechazo}, { status: 200 })`],
+    ["un 401 también por fuera", `new Response(${rechazo}, { status: 401 })`],
+    ["un 403 sin JSON", 'new Response("<html>", { status: 403 })'],
+  ])("se reconoce con %s", (_caso, respuesta) => {
+    expect(mensajeClave(tarea("temperatura"), motivo(respuesta))).toBe(
+      "⚠️ OpenData: AEMET no acepta la clave de la temperatura: puede haber caducado (28/03/2027). " +
+        "La web sigue con lo publicado. Cómo cambiarla está en el README.",
+    );
+  });
+
+  it("no se confunde con otros fallos", () => {
+    const red = motivo('Promise.reject(new TypeError("fetch failed", { cause: new Error("connect ETIMEDOUT") }))');
+    expect(red).toBe("fetch failed (connect ETIMEDOUT)");
+    expect(mensajeClave(tarea("temperatura"), red)).toBeNull();
+    expect(mensajeClave(tarea("temperatura"), motivo("new Response('{\"estado\":400,\"descripcion\":\"Fechas\"}')"))).toBeNull();
+    expect(mensajeClave(tarea("temperatura"), "No hay ningún día con datos en casi todas las estaciones desde el 2026-12-14.")).toBeNull();
+    expect(mensajeClave(tarea("trafico"), "AEMET x: 401 API key invalido")).toBeNull();
   });
 });
 
