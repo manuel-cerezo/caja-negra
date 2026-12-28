@@ -98,6 +98,8 @@ export interface ColumnaPagina {
   unidad?: string;
   decimales?: number;
   signo?: boolean;
+  /** Es un día, «2026-12-28»: se escribe en palabras y se ordena bien. */
+  fecha?: boolean;
 }
 export interface TablaPagina {
   titulo: string;

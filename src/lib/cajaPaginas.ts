@@ -136,6 +136,54 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Gobierno Vasco, Open Data Euskadi. Hemos calculado la media de cada día con al menos 18 horas medidas.",
   },
+  recetas: {
+    h1: "Cuánto se gasta en recetas",
+    titulo: "Gasto en recetas de la sanidad pública",
+    descripcion: "Cuánto paga la sanidad pública por las recetas cada mes, cuántos envases salen de las farmacias y cuánto toca por habitante en cada comunidad.",
+    lema: "Lo que paga la sanidad pública por las medicinas que recogemos en la farmacia con receta.",
+    notas: [
+      ["No es todo lo que se gasta en medicinas.", "Faltan las que se dan en los hospitales y las que se compran sin receta de la sanidad pública."],
+      ["Es lo que paga la sanidad, no el paciente.", "Lo que cada uno pone en la farmacia ya está descontado."],
+      ["Las comunidades no se parecen.", "La gente mayor necesita más medicinas: donde hay más, se gasta más por habitante."],
+    ],
+    origen: "Ministerio de Sanidad, facturación de recetas del Sistema Nacional de Salud, y población del INE. Hemos juntado los meses y calculado lo que toca por habitante.",
+  },
+  abortos: {
+    h1: "Cuántos abortos se hacen en España",
+    titulo: "Abortos voluntarios en España, año a año",
+    descripcion: "Cuántas interrupciones voluntarias del embarazo hay cada año en España, a qué edad, en qué comunidad y por qué motivo legal, con datos de Sanidad.",
+    lema: "Las interrupciones voluntarias del embarazo que comunican los centros, por edad, comunidad y motivo legal.",
+    notas: [
+      ["Solo son sumas.", "El Ministerio no publica nada de ninguna persona, y aquí tampoco lo hay."],
+      ["La tasa permite comparar.", "Dice cuántos hay por cada mil mujeres de 15 a 44 años. El total también cambia porque cambia cuántas mujeres hay."],
+      ["Cuenta dónde vive cada mujer.", "No dónde la atendieron: hay quien va a otra provincia o a otra comunidad."],
+    ],
+    origen: "Ministerio de Sanidad, registro de interrupciones voluntarias del embarazo. Las cifras son las del Ministerio.",
+  },
+  hospitales: {
+    h1: "Los hospitales de España y sus camas",
+    titulo: "Hospitales de España: cuántos hay y sus camas",
+    descripcion: "Cuántos hospitales hay en España y cuántas camas tienen, públicos y privados, por comunidad y uno a uno, con el catálogo del Ministerio de Sanidad.",
+    lema: "El catálogo oficial de hospitales: cuántas camas hay, dónde y de quién son.",
+    notas: [
+      ["Son las camas instaladas.", "Las que tiene el hospital, no las que están libres ni las que se usan un día cualquiera."],
+      ["«Público» es de quién depende.", "Algunos hospitales privados también atienden a pacientes de la sanidad pública: aquí cuentan como privados."],
+      ["Es una foto de un día.", "La del 31 de diciembre. El catálogo sale una vez al año."],
+    ],
+    origen: "Ministerio de Sanidad, Catálogo Nacional de Hospitales, y población del INE. Hemos sumado las camas y calculado las que tocan por cada mil habitantes.",
+  },
+  "gasto-sanitario": {
+    h1: "Cuánto se gasta en sanidad pública",
+    titulo: "Gasto en sanidad pública por comunidades",
+    descripcion: "Cuánto gasta la sanidad pública cada año desde 1988, en qué se va y cuánto toca por habitante en cada comunidad, con datos de Sanidad.",
+    lema: "Lo que gastan todas las administraciones en sanidad, en qué y en qué comunidad.",
+    notas: [
+      ["Son los euros de cada año.", "No se ha descontado la subida de los precios: parte de lo que sube es que todo cuesta más."],
+      ["Gastar más no es estar mejor atendido.", "Influyen la edad de la gente, los sueldos y lo separados que están los pueblos."],
+      ["Va con retraso.", "El Ministerio tarda más de un año en cerrar las cuentas, y las últimas son provisionales."],
+    ],
+    origen: "Ministerio de Sanidad, Estadística de Gasto Sanitario Público, y población del INE. Hemos calculado lo que toca por habitante y los cambios de un año a otro.",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

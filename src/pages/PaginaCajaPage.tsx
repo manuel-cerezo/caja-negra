@@ -15,7 +15,7 @@ import { useDocumentMeta } from "@/lib/useDocumentMeta";
 
 const GraficoCaja = lazyChart(() => import("@/components/caja/GraficoCaja"));
 
-/** Las diez páginas que salen enteras de la caja negra (OD-102): mismas piezas, cada una con sus textos. */
+/** Las páginas que salen enteras de la caja negra (OD-102): mismas piezas, cada una con sus textos. */
 export default function PaginaCajaPage() {
   const slug = useLocation().pathname.replace(/^\/|\/$/g, "");
   const textos = TEXTOS[slug];

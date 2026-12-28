@@ -1,4 +1,5 @@
 import { PROVINCE_PAGES } from "@/lib/provincePages";
+import { Historia } from "@/components/caja/Historia";
 import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { SortableTable } from "@/components/map/SortableTable";
 import { AffiliatesEvolution, HowItsCounted, ParoEvolution, ParoFigures, ParoSource } from "@/components/paro/ParoParts";
@@ -68,6 +69,8 @@ function Unemployment({ data, rates, affiliates }: { data: RegisteredUnemploymen
       </section>
 
       <ParoEvolution data={data} place="España" />
+
+      <Historia cual="paro" nuevo={{ periodos: data.months, valores: [data.spain] }} />
 
       {affiliates && <AffiliatesEvolution data={affiliates} place="España" />}
 

@@ -139,7 +139,8 @@ export function noche(datos, fuentes) {
   const PESO = ["corregida", "por mirar", "con datos nuevos", "sin importancia", "sin respuesta", "sin leer", "sin pedir"];
   lista.sort((a, b) => PESO.indexOf(a.estado) - PESO.indexOf(b.estado) || ficha.get(b.id).peso - ficha.get(a.id).peso);
   const primera = Object.values(datos.fuentes).every((f) => f.estado === "primera" || f.estado === "sin respuesta");
-  return { indice: { noche: datos.noche, total: Object.keys(datos.fuentes).length, ...(primera ? { primera } : {}), movidas: lista }, detalle: { noche: datos.noche, fuentes: detalle } };
+  // Una fuente recién añadida no tiene con qué compararse: esa noche no cuenta.
+  return { indice: { noche: datos.noche, total: primera ? Object.keys(datos.fuentes).length : Object.values(datos.fuentes).filter((f) => f.estado !== "primera").length, ...(primera ? { primera } : {}), movidas: lista }, detalle: { noche: datos.noche, fuentes: detalle } };
 }
 
 /** El índice de todas las noches, de la más nueva a la más vieja. */

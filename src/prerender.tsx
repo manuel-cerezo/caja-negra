@@ -37,6 +37,7 @@ import { linkPreviews, type LinkPreview } from "@/lib/linkPreviews";
 import type { Cambios } from "@/lib/api/caja";
 import { cambioPath, CAMBIOS_PATH, DATOS_PATH } from "@/lib/caja";
 import { PAGINAS_CAJA } from "@/lib/cajaPaginas";
+import { HISTORIAS, historiaSlug } from "@/lib/historia";
 import { PAGINAS_MAPA } from "@/lib/cajaSeo";
 import { CAMBIOS_FEED_PATH, CAMBIOS_FEED_TITLE, cambiosFeed } from "@/lib/cambiosFeed";
 import { affiliatesQuery, airportsQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, cambiosQuery, listaQuery, nocheQuery, paginaCajaQuery, canaryWaterQuery, cheapestStationsQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, earthquakesQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, riverFlowQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery } from "@/lib/queries";
@@ -142,7 +143,7 @@ queryClient.setQueryData(listaQuery.queryKey, readJson("dist/data/lista.json"));
 for (const noche of new Set(cambios.correcciones.map((c) => c.noche))) {
   queryClient.setQueryData(nocheQuery(noche).queryKey, readJson(`public/data/cambios/${noche}.json`));
 }
-for (const slug of PAGINAS_CAJA) queryClient.setQueryData(paginaCajaQuery(slug).queryKey, readJson(`public/data/caja/${slug}.json`));
+for (const slug of [...PAGINAS_CAJA, ...HISTORIAS.map(historiaSlug)]) queryClient.setQueryData(paginaCajaQuery(slug).queryKey, readJson(`public/data/caja/${slug}.json`));
 
 const handler = createStaticHandler(routes);
 
@@ -273,6 +274,9 @@ async function pageHtml({ path, preview }: { path: string; preview?: LinkPreview
     head.push(`<link rel="preload" href="/data/paro-provincias.json" as="fetch" crossorigin />`);
     head.push(`<link rel="preload" href="/data/afiliados.json" as="fetch" crossorigin />`);
   }
+  // Y los años de antes de las que los tienen.
+  const historia = HISTORIAS.find((h) => h === path);
+  if (historia) head.push(`<link rel="preload" href="/data/caja/${historiaSlug(historia)}.json" as="fetch" crossorigin />`);
   // The page of a province waits for its municipalities too (see routes.tsx).
   const padronProvince = isPadron(path) && provinceBySlug(path.split("/")[1]);
   if (padronProvince) head.push(`<link rel="preload" href="/data/padron/${padronProvince.code}.json" as="fetch" crossorigin />`);

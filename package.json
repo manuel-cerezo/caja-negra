@@ -45,6 +45,7 @@
     "padron": "node scripts/actualizar-padron.mjs",
     "criminalidad": "node scripts/actualizar-criminalidad.mjs",
     "caja": "node scripts/actualizar-caja.mjs",
+    "pasado": "node scripts/actualizar-pasado.mjs",
     "cambios": "node scripts/actualizar-cambios.mjs",
     "mapa": "node scripts/generar-mapa.mjs",
     "mapa-teletexto": "node scripts/generar-mapa-teletexto.mjs",

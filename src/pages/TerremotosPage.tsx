@@ -1,5 +1,6 @@
 import { PAGINAS_MAPA } from "@/lib/cajaSeo";
 import { useState } from "react";
+import { Historia } from "@/components/caja/Historia";
 import { EarthquakeTable } from "@/components/map/MapTable";
 import { TablaPagina } from "@/components/map/TablaPagina";
 import { Cifra, Cifras } from "@/components/ui/Cifra";
@@ -38,6 +39,7 @@ export default function TerremotosPage() {
           }}
         />
       </TablaPagina>
+      <Historia cual="terremotos" />
     </div>
   );
 }

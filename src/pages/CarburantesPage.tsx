@@ -1,4 +1,5 @@
 import { PROVINCE_PAGES } from "@/lib/provincePages";
+import { Historia } from "@/components/caja/Historia";
 import { ProvincePageLink } from "@/components/ProvincePageLink";
 import { FuelEvolution, FuelFigures, HowItsCounted } from "@/components/carburantes/FuelParts";
 import { FuelSource } from "@/components/carburantes/FuelSource";
@@ -18,7 +19,7 @@ import {
   type FuelProvince,
 } from "@/lib/carburantes";
 import { formatNumber } from "@/lib/format";
-import { useFuelPrices } from "@/lib/queries";
+import { useFuelHistory, useFuelPrices } from "@/lib/queries";
 import { useDocumentMeta } from "@/lib/useDocumentMeta";
 
 export default function CarburantesPage() {
@@ -35,6 +36,10 @@ export default function CarburantesPage() {
 function Prices({ data }: { data: FuelPrices }) {
   const provinces = fuelProvinces(data);
   const { spain } = data;
+  const { data: diario } = useFuelHistory();
+  // En los años de antes hay un precio al mes, el del día 1: lo nuevo sigue igual.
+  const dias = diario?.dates.flatMap((d, i) => (d.endsWith("-01") ? [i] : [])) ?? [];
+  const primeros = diario && { periodos: dias.map((i) => diario.dates[i].slice(0, 7)), valores: (["g95", "goa"] as const).map((f) => dias.map((i) => diario.spain[f][i])) };
   const petrol = extremes(provinces, "g95");
   const diesel = extremes(provinces, "goa");
 
@@ -89,6 +94,8 @@ function Prices({ data }: { data: FuelPrices }) {
       </section>
 
       <FuelEvolution place="España" />
+
+      <Historia cual="carburantes" nuevo={primeros} />
 
       <HowItsCounted />
 

@@ -4,7 +4,7 @@ import { DICE, estadoDe, fuente, MARCAS, mayuscula, TEMAS, vistazo } from "@/lib
 
 const n = (cuantas: number) => ({ "--n": cuantas }) as React.CSSProperties;
 
-/** Las 50 fuentes en fila, por temas: quien salta es quien ha cambiado esa noche. Debajo, lo dice con palabras. */
+/** Todas las fuentes en fila, por temas: quien salta es quien ha cambiado esa noche. Debajo, lo dice con palabras. */
 export function Traza({ noche }: { noche: Noche }) {
   const [vista, setVista] = useState<string | null>(null);
   const frase = vistazo(noche);

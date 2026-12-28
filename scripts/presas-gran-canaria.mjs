@@ -37,8 +37,8 @@ const text = (node) => {
   return String(node["#text"] ?? "");
 };
 
-/** The cells of each sheet of an .xlsx, by name: { "2026": { B9: "CHIRA", D9: 32, … } }. */
-export function readWorkbook(bytes) {
+/** The cells of each sheet of an .xlsx, by name: { "2026": { B9: "CHIRA", D9: 32, … } }. With `only`, just the sheets whose name matches. */
+export function readWorkbook(bytes, only = /^/) {
   const wanted = (name) => name === "xl/workbook.xml" || name === "xl/_rels/workbook.xml.rels" || name === "xl/sharedStrings.xml" || /^xl\/worksheets\/sheet\d+\.xml$/.test(name);
   const zip = unzipSync(bytes, { filter: (file) => wanted(file.name) && file.originalSize < 5_000_000 });
   const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", parseTagValue: false, trimValues: false });
@@ -55,7 +55,7 @@ export function readWorkbook(bytes) {
   const sheets = {};
   for (const sheet of asArray(xml("xl/workbook.xml").workbook?.sheets?.sheet)) {
     const target = rels[sheet["@_r:id"]];
-    if (!target) continue;
+    if (!target || !only.test(sheet["@_name"])) continue;
     const cells = {};
     for (const row of asArray(xml(`xl/${target.replace(/^\/?xl\//, "")}`).worksheet?.sheetData?.row)) {
       for (const c of asArray(row.c)) {

@@ -2,13 +2,14 @@ import { useMemo, useState } from "react";
 import { FooterCell, SortableTable, type Column } from "@/components/map/SortableTable";
 import type { ColumnaPagina, TablaPagina } from "@/lib/api/caja";
 import { normalize } from "@/lib/embalses";
+import { formatDate } from "@/lib/format";
 
 type Fila = TablaPagina["filas"][number];
 const LARGA = 40;
 
-export function escribe(v: string | number | null | undefined, { decimales = 0, unidad, signo }: Pick<ColumnaPagina, "decimales" | "unidad" | "signo">): string {
+export function escribe(v: string | number | null | undefined, { decimales = 0, unidad, signo, fecha }: Pick<ColumnaPagina, "decimales" | "unidad" | "signo" | "fecha">): string {
   if (v === null || v === undefined) return "sin dato";
-  if (typeof v === "string") return v;
+  if (typeof v === "string") return fecha ? formatDate(v) : v;
   const n = new Intl.NumberFormat("es-ES", { minimumFractionDigits: decimales, maximumFractionDigits: decimales, useGrouping: true }).format(v).replace("-", "−");
   return `${signo && v > 0 ? "+" : ""}${n}${unidad ? ` ${unidad}` : ""}`;
 }
@@ -48,7 +49,7 @@ export function TablaCaja({ tabla }: { tabla: TablaPagina }) {
           caption={<span className="block text-sm leading-relaxed text-muted">{tabla.nota}</span>}
           columns={columnas}
           rows={filas}
-          rowKey={(f) => String(f[0])}
+          rowKey={(f) => f.join("|")}
           initialSort={tabla.orden ? { column: tabla.orden, direction: "descending" } : undefined}
           footer={
             tabla.pie && (

@@ -8,62 +8,11 @@
 //   tablas    [{ titulo, nota, columnas: [{ id, nombre, unidad, decimales }], filas: [[…]], orden, pie }]
 // Los periodos van como en el resto de la web: 2026-11, 2026-Q3, 2026, 2026-12-22.
 import { unzipSync } from "fflate";
+import { utf8, latin1, leerCsv, conCabecera, numero, suma, media, redondea, agrupa, exige, cambio, COMUNIDADES, llano, comunidad, periodoIne, haceUnAno, lineasDe } from "./caja-comun.mjs";
 
-const BOM = /^\uFEFF/;
-export const utf8 = (bytes) => new TextDecoder().decode(bytes).replace(BOM, "");
-export const latin1 = (bytes) => new TextDecoder("latin1").decode(bytes);
+import { abortos, gastoSanitario, hospitales, poblacion, recetas } from "./caja-sanidad.mjs";
 
-/** Un CSV con comillas o sin ellas, como lista de filas. */
-export function leerCsv(texto, separador = ",") {
-  const filas = [];
-  let fila = [], celda = "", dentro = false;
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto[i];
-    if (dentro) {
-      if (c !== '"') celda += c;
-      else if (texto[i + 1] === '"') { celda += '"'; i++; }
-      else dentro = false;
-    } else if (c === '"') dentro = true;
-    else if (c === separador) { fila.push(celda); celda = ""; }
-    else if (c === "\n") { fila.push(celda.replace(/\r$/, "")); if (fila.length > 1 || fila[0]) filas.push(fila); fila = []; celda = ""; }
-    else celda += c;
-  }
-  if (celda || fila.length) filas.push([...fila, celda]);
-  return filas;
-}
-
-/** Las filas de un CSV con cabecera, como objetos. Falla si falta una columna de `columnas`. */
-function conCabecera(texto, separador, columnas) {
-  const [cabecera, ...filas] = leerCsv(texto, separador);
-  const nombres = cabecera.map((c) => c.trim());
-  for (const c of columnas) if (!nombres.includes(c)) throw new Error(`falta la columna «${c}»`);
-  return filas.map((f) => Object.fromEntries(nombres.map((n, i) => [n, f[i] ?? ""])));
-}
-
-/** «1.234,5» o «4,10» → número; lo que no lo es, null. */
-export function numero(texto) {
-  const t = String(texto ?? "").trim();
-  return /^-?(\d{1,3}(\.\d{3})+|\d+)(,\d+)?$/.test(t) ? Number(t.replaceAll(".", "").replace(",", ".")) : null;
-}
-const suma = (lista) => lista.reduce((a, b) => a + (b ?? 0), 0);
-const media = (lista) => (lista.length ? suma(lista) / lista.length : null);
-const redondea = (v, d = 1) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
-const agrupa = (filas, clave) => Map.groupBy(filas, clave);
-const exige = (vale, que) => { if (!vale) throw new Error(que); };
-const cambio = (ahora, antes) => (ahora == null || !antes ? null : redondea((ahora / antes - 1) * 100));
-
-const COMUNIDADES = ["Andalucía", "Aragón", "Asturias", "Baleares", "Canarias", "Cantabria", "Castilla y León", "Castilla-La Mancha", "Cataluña", "Comunitat Valenciana", "Extremadura", "Galicia", "Madrid", "Murcia", "Navarra", "País Vasco", "La Rioja", "Ceuta", "Melilla"];
-const llano = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-/** Los nombres de los ministerios («PDO DE ASTURIAS», «Rioja, La») con los nuestros. */
-const PISTAS = ["andalucia", "aragon", "asturias", "bale", "canarias", "cantabria", "leon", "mancha", "catalu", "valencia", "extremadura", "galicia", "madrid", "murcia", "navarra", "vasco", "rioja", "ceuta", "melilla"];
-export function comunidad(texto) {
-  const i = PISTAS.findIndex((p) => llano(texto).includes(p));
-  return i < 0 ? null : COMUNIDADES[i];
-}
-
-const periodoIne = (p) => p.replace(/^(\d{4})M(\d\d)$/, "$1-$2").replace(/^(\d{4})T(\d)$/, "$1-Q$2");
-/** El mismo periodo, un año antes: 2026-11 → 2025-11. */
-const haceUnAno = (p) => p.replace(/^\d{4}/, (a) => String(a - 1));
+export { comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
 /* ---------- INE: precio de la comida ---------- */
 
@@ -303,17 +252,6 @@ export function cifrasSueltas({ pib, paro, inflacion, organismos, estado, terrem
 
 /* ---------- Ministerio de Sanidad: listas de espera ---------- */
 
-/** Los textos de una página del PDF, en líneas de arriba abajo y de izquierda a derecha. */
-export function lineasDe({ texts }) {
-  const lineas = [];
-  for (const t of [...texts].sort((a, b) => a.y1 - b.y1 || a.x0 - b.x0)) {
-    const l = lineas.at(-1);
-    if (l && Math.abs(l.y - t.y1) < 3) l.trozos.push(t);
-    else lineas.push({ y: t.y1, trozos: [t] });
-  }
-  return lineas.map((l) => l.trozos.sort((a, b) => a.x0 - b.x0).map((t) => t.str).join(" ").replace(/\s+/g, " "));
-}
-
 const NUMEROS = /((?:\s-?[\d.]+(?:,\d+)?|\s-)+)$/;
 /** «Oftalmología 181.488 11.392 …» → [nombre, números]. */
 function filaDe(linea) {
@@ -335,15 +273,34 @@ const pagina = (paginas, ...pistas) => {
 const ESPECIALIDADES = { "Cirugía General y de Digestivo": "Cirugía general y digestivo", "Angiología /Cir. Vascular": "Cirugía vascular", "C.Gral y A.Digestivo": "Cirugía general", ORL: "Garganta, nariz y oído", Traumatología: "Traumatología (huesos)", Dermatología: "Dermatología (piel)", Oftalmología: "Oftalmología (ojos)" };
 const especialidad = (n) => ESPECIALIDADES[n] ?? n;
 
-/** Las ocho fotos del gráfico de la evolución: los rótulos de las barras, en su orden de izquierda a derecha. */
-export function evolucionEspera(pagina) {
-  const lineas = lineasDe(pagina).join("\n");
-  const fechas = [...lineas.matchAll(/\b(Jun|Dic) (\d\d)\b/g)].map(([, m, a]) => `20${a}-${m === "Jun" ? "06" : "12"}`);
-  const periodos = [...new Set(fechas)].sort();
+/**
+ * Las fotos del gráfico de la evolución: cada fecha, con la cifra de la barra que tiene encima. En algún informe viejo la
+ * página está girada y las fechas van de arriba abajo. Se comprueba que la barra más alta lleva la cifra más alta;
+ * `holgura` son los puntos que puede bailar un rótulo, que en los informes viejos están puestos a mano.
+ */
+export function evolucionEspera(pagina, holgura = 0.5) {
+  const fechas = pagina.texts.filter((t) => /^(Jun|Dic) \d\d$/.test(t.str)), ancho = (eje) => Math.max(...fechas.map((t) => t[eje])) - Math.min(...fechas.map((t) => t[eje]));
+  const [alo, alto] = ancho("y1") > ancho("x0") ? ["y1", "x0"] : ["x0", "y1"];
   // Los del eje son números redondos (400.000, 450.000…).
-  const barras = pagina.texts.filter((t) => /^\d{3}\.\d{3}$/.test(t.str) && numero(t.str) % 50_000).sort((a, b) => a.x0 - b.x0).map((t) => numero(t.str));
-  exige(periodos.length >= 6 && barras.length === periodos.length, "el gráfico de la evolución no se deja leer");
-  return periodos.map((p, i) => [p, barras[i]]);
+  const barras = pagina.texts.filter((t) => /^\d{3}\.\d{3}$/.test(t.str) && numero(t.str) % 50_000).map((t) => ({ donde: t[alo], alto: t[alto], valor: numero(t.str) })), deSobra = new Set(barras);
+  exige(fechas.length >= 5 && barras.length === fechas.length, "el gráfico de la evolución no se deja leer");
+  const parejas = fechas.map((t) => {
+    const b = barras.reduce((a, x) => (Math.abs(x.donde - t[alo]) < Math.abs(a.donde - t[alo]) ? x : a));
+    deSobra.delete(b);
+    return [`20${t.str.slice(4)}-${t.str.startsWith("Jun") ? "06" : "12"}`, b.valor];
+  });
+  const porValor = [...barras].sort((a, b) => b.valor - a.valor);
+  exige(!deSobra.size && porValor.every((b, i) => !i || b.alto >= porValor[i - 1].alto - holgura), "las barras de la evolución no cuadran con sus cifras");
+  return parejas.sort(([a], [b]) => (a < b ? -1 : 1));
+}
+
+/** La evolución de un informe de otros años, o null si no trae ese gráfico. */
+export function leerEvolucionEspera(paginas) {
+  for (const p of paginas) {
+    if (!/tiempo medio de espera/i.test(lineasDe(p).join("\n"))) continue;
+    try { return evolucionEspera(p, 20); } catch { /* en otra página, quizá */ }
+  }
+  return null;
 }
 
 export function listaEspera(paginas) {
@@ -412,7 +369,7 @@ export function listaEsperaComunidades(paginas) {
 /* ---------- Aire ---------- */
 
 /** [en el fichero, nombre entero, el corto para la leyenda y las columnas] */
-const GASES = [["NO2", "Dióxido de nitrógeno (NO₂)", "NO₂"], ["PM10", "Partículas PM10", "PM10"], ["PM2.5", "Partículas PM2,5", "PM2,5"], ["O3", "Ozono (O₃)", "O₃"]];
+export const GASES = [["NO2", "Dióxido de nitrógeno (NO₂)", "NO₂"], ["PM10", "Partículas PM10", "PM10"], ["PM2.5", "Partículas PM2,5", "PM2,5"], ["O3", "Ozono (O₃)", "O₃"]];
 /** Con menos horas, la media de un día no dice nada. */
 const HORAS_MINIMAS = 18;
 
@@ -472,6 +429,7 @@ export function aireEuskadi(zip, dias = 90) {
 
 /* ---------- Las páginas ---------- */
 
+const gente = (lee) => poblacion(JSON.parse(utf8(lee("ine-poblacion-provincias"))));
 /** De dónde sale cada página: qué fuentes grabadas lee y cómo. `lee(id)` da los bytes; `pdf(id)`, sus páginas. */
 export const PAGINAS = [
   { slug: "comida", fuentes: ["ine-ipc-grupos"], haz: ({ lee }) => comida(utf8(lee("ine-ipc-grupos"))) },
@@ -484,6 +442,10 @@ export const PAGINAS = [
   { slug: "lista-de-espera-comunidades", fuentes: ["sanidad-espera-comunidades"], haz: async ({ pdf }) => listaEsperaComunidades(await pdf("sanidad-espera-comunidades")) },
   { slug: "aire-cataluna", fuentes: ["cat-aire"], haz: ({ lee }) => aireCataluna(utf8(lee("cat-aire"))) },
   { slug: "aire-euskadi", fuentes: ["euskadi-aire"], haz: ({ lee }) => aireEuskadi(lee("euskadi-aire")) },
+  { slug: "recetas", fuentes: ["sanidad-recetas"], haz: ({ lee, todos, antes }) => recetas(todos("sanidad-recetas").map(utf8), antes, gente(lee)) },
+  { slug: "abortos", fuentes: ["sanidad-abortos"], haz: ({ lee, antes }) => abortos(utf8(lee("sanidad-abortos")), antes) },
+  { slug: "hospitales", fuentes: ["sanidad-hospitales"], haz: ({ lee, antes }) => hospitales(lee("sanidad-hospitales"), 2026, antes, gente(lee)) },
+  { slug: "gasto-sanitario", fuentes: ["sanidad-gasto"], haz: ({ lee }) => gastoSanitario(lee("sanidad-gasto"), gente(lee)) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */

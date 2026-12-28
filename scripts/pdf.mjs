@@ -66,14 +66,15 @@ function filledRects(operators, height) {
 
 /**
  * Páginas del PDF: [{ texts: [{ str, x0, x1, y0, y1 }], rects: [{ x0, x1, y0, y1, color }] }].
- * Cada texto es un trozo tal como lo guarda el PDF (una palabra o varias).
+ * Cada texto es un trozo tal como lo guarda el PDF (una palabra o varias). Con `soloTexto`, sin rectángulos, que es
+ * lo que tarda; con `hasta`, solo las primeras páginas.
  */
-export async function readPdf(data) {
+export async function readPdf(data, { soloTexto = false, hasta = Infinity } = {}) {
   const task = getDocument({ data, verbosity: 0, isEvalSupported: false, disableFontFace: true });
   const doc = await task.promise;
   const pages = [];
   try {
-    for (let n = 1; n <= doc.numPages; n++) {
+    for (let n = 1; n <= Math.min(doc.numPages, hasta); n++) {
       const page = await doc.getPage(n);
       const [, , , height] = page.view;
       const content = await page.getTextContent();
@@ -90,7 +91,7 @@ export async function readPdf(data) {
             y1: round(height - f),
           };
         });
-      pages.push({ texts, rects: filledRects(await page.getOperatorList(), height) });
+      pages.push({ texts, rects: soloTexto ? [] : filledRects(await page.getOperatorList(), height) });
       page.cleanup();
     }
   } finally {

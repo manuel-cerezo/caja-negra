@@ -107,10 +107,17 @@ describe("los PDF de Sanidad", () => {
 
   it("lee la evolución del gráfico y no toma los números del eje por barras", () => {
     const fechas = ["Dic 22", "Jun 23", "Dic 23", "Jun 24", "Dic 24", "Jun 25"].map((f, i) => t(f, i * 50, 200));
-    const barras = ["793.521", "820.123", "849.535", "848.340", "846.583", "832.728"].map((v, i) => t(v, i * 50, 100 + i));
-    expect(evolucionEspera({ texts: [...fechas, ...barras, t("800.000", 0, 90), t("750.000", 0, 110)] })).toEqual([
-      ["2022-12", 793521], ["2023-06", 820123], ["2023-12", 849535], ["2024-06", 848340], ["2024-12", 846583], ["2025-06", 832728],
-    ]);
+    // Cuanto más alta la barra, más arriba su cifra.
+    const barras = ["793.521", "820.123", "849.535", "848.340", "846.583", "832.728"].map((v, i) => t(v, i * 50 - 3, 200 - Number(v) / 10));
+    const eje = [t("800.000", 0, 90), t("750.000", 0, 110)];
+    const bien = [["2022-12", 793521], ["2023-06", 820123], ["2023-12", 849535], ["2024-06", 848340], ["2024-12", 846583], ["2025-06", 832728]];
+    expect(evolucionEspera({ texts: [...fechas, ...barras, ...eje] })).toEqual(bien);
+    // La misma página, girada: las fechas suben por un lado.
+    const girada = [...fechas, ...barras, ...eje].map((x) => t(x.str, x.y1, 600 - x.x0));
+    expect(evolucionEspera({ texts: girada })).toEqual(bien);
+    // Una cifra en la barra de otra.
+    const cambiadas = barras.map((b, i) => ({ ...b, x0: barras[(i + 1) % 6].x0, y1: barras[(i + 1) % 6].y1 }));
+    expect(() => evolucionEspera({ texts: [...fechas, ...cambiadas, ...eje] })).toThrow("no cuadran con sus cifras");
     expect(() => evolucionEspera({ texts: fechas })).toThrow("no se deja leer");
   });
 });

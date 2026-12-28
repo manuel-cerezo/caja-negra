@@ -48,7 +48,7 @@ const hastaDato = (periodos, valores) => {
 export const PLAZO = {
   ipc: 60, comida: 80, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, hipotecas: 130, euribor: 60, alquiler: 330,
   epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, turistas: 100, pasajeros: 270, internet: 130,
-  poblacion: 270, defunciones: 90, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330,
+  poblacion: 270, defunciones: 90, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
   electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
 };
@@ -73,7 +73,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -110,7 +110,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
     ["Trabajo", [
       ["epa", "Tasa de paro (EPA)", "Quien busca trabajo y no lo tiene", "INE", de(ind.EPA452434, 2), "%", ["ine-tasa-paro", "ine-paro-provincias"], "/paro"],
       ["apuntados", "Parados apuntados", "Personas en las oficinas de empleo", "SEPE", deListas(paro.months, paro.spain, 0), "", ["sepe-paro-2026", "sepe-paro-2025"], "/paro"],
-      ["contratos", "Contratos firmados", "Contratos en un mes", "SEPE", (() => { const { graficos: [g] } = caja.contratos; return { ...deCaja("contratos"), serie: g.periodos.map((_, i) => suma(g.series.map((s) => s.valores[i]))) }; })(), "", ["sepe-contratos-2026"], "/contratos"],
+      ["contratos", "Contratos firmados", "Contratos en un mes", "SEPE", (() => { const { graficos: [g] } = caja.contratos; return { ...deCaja("contratos"), serie: g.periodos.map((_, i) => suma(g.series.map((s) => s.valores[i]))).slice(-60) }; })(), "", ["sepe-contratos-2026"], "/contratos"],
       ["afiliados", "Afiliados a la Seguridad Social", "Gente trabajando dada de alta", "Seguridad Social", deListas(afi.months, afi.spain, 0), "", ["ss-afiliados"], "/paro"],
     ]],
     ["Economía", [
@@ -137,6 +137,10 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
     ["Sanidad", [
       ["espera", "Lista de espera para operarse", "Personas esperando", "Ministerio de Sanidad", deCaja("lista-de-espera"), "", ["sanidad-espera"], "/lista-de-espera"],
       ["espera-comunidades", "Lista de espera por comunidades", `La más larga, ${espera.texto.replace(/^de media para operarse /, "").split(",")[0]}`, "Ministerio de Sanidad", deCaja("lista-de-espera-comunidades"), "días", ["sanidad-espera-comunidades"], "/lista-de-espera-comunidades"],
+      ["recetas", "Gasto en recetas", "Lo que paga la sanidad pública en un mes", "Ministerio de Sanidad", deCaja("recetas"), "mill. €", ["sanidad-recetas"], "/recetas"],
+      ["abortos", "Abortos voluntarios", "Los de un año", "Ministerio de Sanidad", deCaja("abortos"), "", ["sanidad-abortos"], "/abortos"],
+      ["hospitales", "Hospitales", "Camas, públicas y privadas", "Ministerio de Sanidad", deCaja("hospitales", 1), "", ["sanidad-hospitales"], "/hospitales"],
+      ["gasto-sanitario", "Gasto en sanidad pública", "Todas las administraciones, en un año", "Ministerio de Sanidad", deCaja("gasto-sanitario"), "mill. €", ["sanidad-gasto"], "/gasto-sanitario"],
     ]],
     ["Agua", [
       ["embalses", "Embalses", "Cómo de llenos están", "Transición Ecológica", { ...de(emb.history, 1, 156), hasta: emb.date }, "%", ["miteco-embalses", "miteco-embalses-historico"], "/embalses"],

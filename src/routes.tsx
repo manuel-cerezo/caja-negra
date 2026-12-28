@@ -8,6 +8,7 @@ import { lazyWithReload } from "@/lib/lazyWithReload";
 import { CIPAJ_FILE, CIPAJ_PATH } from "@/lib/cipaj";
 import { CAMBIOS_PATH, COMO_PATH, DATOS_PATH } from "@/lib/caja";
 import { PAGINAS_CAJA } from "@/lib/cajaPaginas";
+import { historiaSlug, type Historia } from "@/lib/historia";
 import { provinceOf } from "@/lib/padron";
 import { affiliatesQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, canaryWaterQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery, airportsQuery, cambiosQuery, earthquakesQuery, listaQuery, nocheQuery, paginaCajaQuery, riverFlowQuery } from "@/lib/queries";
 
@@ -76,7 +77,9 @@ const basinAndIslandData = (client: QueryClient) =>
     window.location.pathname === "/embalses/cuenca/gran-canaria" && granCanariaDams(client),
   ]);
 /** The prices of the day, in the prerendered HTML of the fuel page. */
-const fuelPrices = (client: QueryClient) => client.prefetchQuery(fuelPricesQuery);
+/** Los años de antes, que van también en el HTML de su página (OD-103). */
+const historia = (client: QueryClient, cual: Historia) => client.prefetchQuery(paginaCajaQuery(historiaSlug(cual)));
+const fuelPrices = (client: QueryClient) => Promise.all([client.prefetchQuery(fuelPricesQuery), historia(client, "carburantes")]);
 /** The electricity of each source, in the prerendered HTML of its page (OD-47). */
 const electricity = (client: QueryClient) => client.prefetchQuery(electricityQuery);
 /**
@@ -84,7 +87,7 @@ const electricity = (client: QueryClient) => client.prefetchQuery(electricityQue
  * the Social Security (OD-55), in the HTML of the pages of unemployment.
  */
 const unemployment = (client: QueryClient) =>
-  Promise.all([client.prefetchQuery(registeredUnemploymentQuery), client.prefetchQuery(unemploymentMapQuery), client.prefetchQuery(affiliatesQuery)]);
+  Promise.all([client.prefetchQuery(registeredUnemploymentQuery), client.prefetchQuery(unemploymentMapQuery), client.prefetchQuery(affiliatesQuery), historia(client, "paro")]);
 /** The dead on the roads, Spain and each province, in the prerendered HTML of its page (OD-61). */
 const roadDeaths = (client: QueryClient) => client.prefetchQuery(roadDeathsQuery);
 /** The appraised value of housing, in the prerendered HTML of its page (OD-65). */
@@ -131,7 +134,7 @@ export const routes: RouteObject[] = [
       { path: "temperatura", ...page(() => import("@/pages/TemperaturaPage"), temperature) },
       { path: "rios", ...page(() => import("@/pages/RiosPage"), (client) => client.prefetchQuery(riverFlowQuery)) },
       { path: "aviones", ...page(() => import("@/pages/AvionesPage"), (client) => client.prefetchQuery(airportsQuery)) },
-      { path: "terremotos", ...page(() => import("@/pages/TerremotosPage"), (client) => client.prefetchQuery(earthquakesQuery)) },
+      { path: "terremotos", ...page(() => import("@/pages/TerremotosPage"), (client) => Promise.all([client.prefetchQuery(earthquakesQuery), historia(client, "terremotos")])) },
       // Las que salen enteras de lo que graba la caja negra.
       ...PAGINAS_CAJA.map((slug) => ({ path: slug, ...page(() => import("@/pages/PaginaCajaPage"), (client) => client.prefetchQuery(paginaCajaQuery(slug))) })),
       // Las páginas de cada provincia están aparcadas: sus direcciones llevan a la de toda España (y public/_redirects, antes).
