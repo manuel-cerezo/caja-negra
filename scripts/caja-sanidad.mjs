@@ -57,7 +57,8 @@ export function leerRecetas(html) {
 
 /** `paginas`: los textos grabados, del más viejo al más nuevo. `antes`: { «2003-01»: [envases, gasto] }. */
 export function recetas(paginas, antes, gente) {
-  const leidas = paginas.map(leerRecetas), ultima = leidas.at(-1), hasta = ultima.periodo;
+  // En primavera se graban a la vez la página del año pasado y la del nuevo: manda el mes, no la noche.
+  const leidas = paginas.map(leerRecetas).sort((a, b) => (a.periodo < b.periodo ? -1 : a.periodo > b.periodo ? 1 : 0)), ultima = leidas.at(-1), hasta = ultima.periodo;
   const meses = new Map(Object.entries(antes));
   for (const l of leidas) {
     const [e, g] = [l.envases.get(NACIONAL), l.gasto.get(NACIONAL)], hace = `${l.periodo.slice(0, 4) - 1}${l.periodo.slice(4)}`;
@@ -163,10 +164,13 @@ const MENUDAS = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "i", "
 /** «HOSPITAL  SAN AGUSTIN» → «Hospital San Agustin»: solo se le quitan las mayúsculas, no se le ponen tildes. */
 export const nombrePropio = (n) => (n !== n.toUpperCase() ? n : n.toLowerCase().replace(/[\p{L}\d]+/gu, (p, i) => (i && MENUDAS.has(p) ? p : p[0].toUpperCase() + p.slice(1))).replace(/\b([SM])\.(\p{Ll})/gu, (_, a, b) => `${a}.${b.toUpperCase()}`));
 
+const camas = (l) => suma(l.map((h) => h.camas));
+/** De un catálogo: [hospitales, camas, camas públicas]. */
+export const cuentaHospitales = (lista) => [lista.length, camas(lista), camas(lista.filter((h) => h.publico))];
 export function hospitales(bytes, ano, antes, gente) {
-  const lista = leerHospitales(bytes), camas = (l) => suma(l.map((h) => h.camas)), publicos = lista.filter((h) => h.publico);
+  const lista = leerHospitales(bytes), publicos = lista.filter((h) => h.publico);
   // El catálogo de 2026 es una foto del 31 de diciembre de 2025: cada uno va en el año en que se hizo.
-  const hasta = `${ano - 1}-12-31`, serie = new Map(Object.entries({ ...antes, [ano]: [lista.length, camas(lista), camas(publicos)] })), anos = [...serie.keys()].sort();
+  const hasta = `${ano - 1}-12-31`, serie = new Map(Object.entries({ ...antes, [ano]: cuentaHospitales(lista) })), anos = [...serie.keys()].sort();
   const repetidos = agrupa(lista, (h) => `${h.nombre}|${h.municipio}`), vistos = new Map();
   const rotulo = (h) => { const k = `${h.nombre}|${h.municipio}`, n = (vistos.get(k) ?? 0) + 1; vistos.set(k, n); return `${nombrePropio(h.nombre)} (${h.municipio})${repetidos.get(k).length > 1 && n > 1 ? `, ${n}` : ""}`; };
   const fila = (nombre, l, lugar) => [nombre, redondea((1000 * camas(l)) / genteEn(gente, lugar, ano - 1), 1), camas(l), l.length, redondea((100 * camas(l.filter((h) => h.publico))) / camas(l), 0)];

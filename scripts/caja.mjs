@@ -10,7 +10,7 @@
 import { unzipSync } from "fflate";
 import { utf8, latin1, leerCsv, conCabecera, numero, suma, media, redondea, agrupa, exige, cambio, COMUNIDADES, llano, comunidad, periodoIne, haceUnAno, lineasDe } from "./caja-comun.mjs";
 
-import { abortos, gastoSanitario, hospitales, poblacion, recetas } from "./caja-sanidad.mjs";
+import { abortos, cuentaHospitales, gastoSanitario, hospitales, leerHospitales, poblacion, recetas } from "./caja-sanidad.mjs";
 
 export { comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -155,10 +155,12 @@ export function delitosCataluna(texto) {
 /** Por su código del INE, de 01 a 52, como en src/constants/provinces.ts. */
 export const PROVINCIAS = ["Álava", "Albacete", "Alicante", "Almería", "Ávila", "Badajoz", "Islas Baleares", "Barcelona", "Burgos", "Cáceres", "Cádiz", "Castellón", "Ciudad Real", "Córdoba", "A Coruña", "Cuenca", "Girona", "Granada", "Guadalajara", "Gipuzkoa", "Huelva", "Huesca", "Jaén", "León", "Lleida", "La Rioja", "Lugo", "Madrid", "Málaga", "Murcia", "Navarra", "Ourense", "Asturias", "Palencia", "Las Palmas", "Pontevedra", "Salamanca", "Santa Cruz de Tenerife", "Cantabria", "Segovia", "Sevilla", "Soria", "Tarragona", "Teruel", "Toledo", "Valencia", "Valladolid", "Bizkaia", "Zamora", "Zaragoza", "Ceuta", "Melilla"];
 
-export function contratos(texto) {
-  const lineas = leerCsv(texto, ";");
+/** Un fichero por año, del más viejo al más nuevo: en enero, el mes anterior está en el del año pasado. */
+export function contratos(...textos) {
+  const leidos = textos.map((t) => leerCsv(t, ";")), lineas = leidos.at(-1);
   const cabecera = lineas[1].map((c) => c.replace(/\s+/g, " ").trim());
   const col = (nombre) => { const i = cabecera.indexOf(nombre); exige(i >= 0, `falta la columna «${nombre}»`); return i; };
+  exige(leidos.every((l) => l[1].length === lineas[1].length && l[1].every((c, i) => c.replace(/\s+/g, " ").trim() === cabecera[i])), "los contratos cambian de columnas de un año a otro");
   const TOTAL = col("Total Contratos"), PROVINCIA = col("Codigo Provincia");
   const sexos = ["hombres", "mujeres"];
   const grupos = {
@@ -169,7 +171,7 @@ export function contratos(texto) {
   const sectores = { Servicios: col("Contratos Servicios"), Industria: col("Contratos Industria"), Agricultura: col("Contratos Agricultura"), Construcción: col("Contratos Construcción") };
   // Donde hay de uno a cuatro, el SEPE escribe «<5»: no se suman y se cuenta cuántos son.
   const v = (f, i) => (f[i] === "<5" ? 0 : Number(f[i]) || 0);
-  const filas = lineas.slice(2).filter((f) => /^\d{6}$/.test(f[0].trim()));
+  const filas = leidos.flatMap((l) => l.slice(2)).filter((f) => /^\d{6}$/.test(f[0].trim()));
   const porMes = [...agrupa(filas, (f) => `${f[0].slice(0, 4)}-${f[0].slice(4, 6)}`)].sort(([a], [b]) => (a < b ? -1 : 1));
   exige(porMes.length, "no hay ningún mes de contratos");
   const periodos = porMes.map(([p]) => p), hasta = periodos.at(-1), [previo, ultimo] = [porMes.at(-2)?.[1], porMes.at(-1)[1]];
@@ -186,7 +188,7 @@ export function contratos(texto) {
     cifras: [
       { valor: total, decimales: 0, unidad: "", texto: "contratos firmados en el último mes" },
       { valor: fijos(ultimo), decimales: 1, unidad: "%", texto: "son indefinidos, contando los que pasan a serlo" },
-      { valor: suma(porMes.map(([, l]) => de(l, [TOTAL]))), decimales: 0, unidad: "", texto: `en lo que va de ${hasta.slice(0, 4)}` },
+      { valor: suma(porMes.filter(([p]) => p.startsWith(hasta.slice(0, 4))).map(([, l]) => de(l, [TOTAL]))), decimales: 0, unidad: "", texto: `en lo que va de ${hasta.slice(0, 4)}` },
     ],
     graficos: [{ titulo: "Indefinidos y temporales", nota: "Contratos firmados cada mes, según de qué tipo son.", periodos, unidad: "", decimales: 0, desdeCero: true, series: Object.entries(grupos).map(([nombre, cols]) => ({ nombre, valores: porMes.map(([, l]) => de(l, cols)) })) }],
     tablas: [
@@ -376,8 +378,9 @@ const HORAS_MINIMAS = 18;
 /**
  * De [{ estacion, gas, dia, valores }] a la página. El último día es el último con la mitad de las
  * estaciones, por lo menos, completas: la fuente se graba de madrugada, y el día en curso va a medias.
+ * En el gráfico van los últimos `cuantos` días.
  */
-function aire(medidas, unidad = "µg/m³") {
+function aire(medidas, cuantos, unidad = "µg/m³") {
   const dias = new Map(); // gas → día → [[estación, media]]
   for (const { estacion, gas, dia, valores } of medidas) {
     if (valores.length < HORAS_MINIMAS) continue;
@@ -386,7 +389,7 @@ function aire(medidas, unidad = "µg/m³") {
     dias.get(gas).get(dia).set(estacion, media(valores));
   }
   const no2 = dias.get("NO2") ?? new Map(), muchas = Math.max(0, ...[...no2.values()].map((d) => d.size)) / 2;
-  const periodos = [...no2].filter(([, d]) => d.size > muchas).map(([dia]) => dia).sort(), hasta = periodos.at(-1);
+  const periodos = [...no2].filter(([, d]) => d.size > muchas).map(([dia]) => dia).sort().slice(-cuantos), hasta = periodos.at(-1);
   exige(periodos.length, "no hay ningún día completo de medidas");
   const de = (gas, dia) => { const d = dias.get(gas)?.get(dia); return d?.size ? redondea(media([...d.values()])) : null; };
   const ultimo = GASES.map(([gas]) => dias.get(gas)?.get(hasta) ?? new Map());
@@ -399,20 +402,21 @@ function aire(medidas, unidad = "µg/m³") {
   };
 }
 
-export function aireCataluna(texto) {
-  const filas = conCabecera(texto, ",", ["nom_estacio", "data", "contaminant", "h01", "h24"]);
+/** Un fichero por mes. Con el anterior delante, el gráfico no empieza de cero cada día 1. */
+export function aireCataluna(textos, dias = 31) {
+  const filas = textos.flatMap((t) => conCabecera(t, ",", ["nom_estacio", "data", "contaminant", "h01", "h24"]));
   const horas = Array.from({ length: 24 }, (_, i) => `h${String(i + 1).padStart(2, "0")}`);
-  return aire(filas.map((f) => ({ estacion: f.nom_estacio, gas: f.contaminant, dia: f.data.slice(0, 10), valores: horas.map((h) => f[h]).filter((v) => v !== "").map(Number) })));
+  return aire(filas.map((f) => ({ estacion: f.nom_estacio, gas: f.contaminant, dia: f.data.slice(0, 10), valores: horas.map((h) => f[h]).filter((v) => v !== "").map(Number) })), dias);
 }
 
 const ESTACION = { AV: "Av.", ARRAIZ: "Arraiz" };
 /** «AV_GASTEIZ» → «Av. Gasteiz». */
 export const nombreEstacion = (n) => n.split("_").map((p) => ESTACION[p] ?? (/\d/.test(p) || p.length < 2 ? p : p === "DE" ? "de" : p[0].toUpperCase() + p.slice(1).toLowerCase())).join(" ");
 
-/** Solo los últimos `dias` del año, que en la página es lo que cabe. */
-export function aireEuskadi(zip, dias = 90) {
+/** Un fichero por año. Solo los últimos `dias`, que en la página es lo que cabe. */
+export function aireEuskadi(zips, dias = 90) {
   const medidas = [];
-  for (const [fichero, bytes] of Object.entries(unzipSync(zip, { filter: (f) => f.name.startsWith("datos_horarios/") }))) {
+  for (const [fichero, bytes] of zips.flatMap((zip) => Object.entries(unzipSync(zip, { filter: (f) => f.name.startsWith("datos_horarios/") })))) {
     const [cabecera, ...lineas] = latin1(bytes).split(/\r?\n/).filter(Boolean).map((l) => l.split(";"));
     const estacion = nombreEstacion(fichero.replace(/^.*\/|\.csv$/gi, ""));
     const cols = GASES.map(([gas]) => [gas, cabecera.findIndex((c) => c.trim().startsWith(`${gas.replace(".", ",")} (`))]).filter(([, i]) => i > 0);
@@ -420,31 +424,27 @@ export function aireEuskadi(zip, dias = 90) {
       for (const [gas, i] of cols) medidas.push({ estacion, gas, dia, valores: filas.map((f) => numero(f[i])).filter((v) => v != null) });
     }
   }
-  const r = aire(medidas);
-  const [g] = r.graficos;
-  g.series = g.series.map((s) => ({ ...s, valores: s.valores.slice(-dias) }));
-  g.periodos = g.periodos.slice(-dias);
-  return r;
+  return aire(medidas, dias);
 }
 
 /* ---------- Las páginas ---------- */
 
 const gente = (lee) => poblacion(JSON.parse(utf8(lee("ine-poblacion-provincias"))));
-/** De dónde sale cada página: qué fuentes grabadas lee y cómo. `lee(id)` da los bytes; `pdf(id)`, sus páginas. */
+/** De dónde sale cada página: qué fuentes grabadas lee y cómo. `lee(id)` da los bytes; `cada(id)`, sus periodos; `pdf(id)`, sus páginas. */
 export const PAGINAS = [
   { slug: "comida", fuentes: ["ine-ipc-grupos"], haz: ({ lee }) => comida(utf8(lee("ine-ipc-grupos"))) },
   { slug: "vivienda-comunidades", fuentes: ["ine-vivienda-comunidades"], haz: ({ lee }) => viviendaComunidades(utf8(lee("ine-vivienda-comunidades"))) },
   { slug: "alquiler-cataluna", fuentes: ["cat-alquiler"], haz: ({ lee }) => alquilerCataluna(utf8(lee("cat-alquiler"))) },
-  { slug: "contratos", fuentes: ["sepe-contratos-2026"], haz: ({ lee }) => contratos(latin1(lee("sepe-contratos-2026"))) },
+  { slug: "contratos", fuentes: ["sepe-contratos"], haz: ({ cada }) => contratos(...cada("sepe-contratos").map((p) => latin1(p.bytes()))) },
   { slug: "deuda-publica", fuentes: ["eurostat-deficit-deuda"], haz: ({ lee }) => deuda(JSON.parse(utf8(lee("eurostat-deficit-deuda")))) },
   { slug: "delitos-cataluna", fuentes: ["cat-delitos"], haz: ({ lee }) => delitosCataluna(utf8(lee("cat-delitos"))) },
   { slug: "lista-de-espera", fuentes: ["sanidad-espera"], haz: async ({ pdf }) => listaEspera(await pdf("sanidad-espera")) },
   { slug: "lista-de-espera-comunidades", fuentes: ["sanidad-espera-comunidades"], haz: async ({ pdf }) => listaEsperaComunidades(await pdf("sanidad-espera-comunidades")) },
-  { slug: "aire-cataluna", fuentes: ["cat-aire"], haz: ({ lee }) => aireCataluna(utf8(lee("cat-aire"))) },
-  { slug: "aire-euskadi", fuentes: ["euskadi-aire"], haz: ({ lee }) => aireEuskadi(lee("euskadi-aire")) },
+  { slug: "aire-cataluna", fuentes: ["cat-aire"], haz: ({ cada }) => aireCataluna(cada("cat-aire").slice(-2).map((p) => utf8(p.bytes()))) },
+  { slug: "aire-euskadi", fuentes: ["euskadi-aire"], haz: ({ cada }) => aireEuskadi(cada("euskadi-aire").slice(-2).map((p) => p.bytes())) },
   { slug: "recetas", fuentes: ["sanidad-recetas"], haz: ({ lee, todos, antes }) => recetas(todos("sanidad-recetas").map(utf8), antes, gente(lee)) },
   { slug: "abortos", fuentes: ["sanidad-abortos"], haz: ({ lee, antes }) => abortos(utf8(lee("sanidad-abortos")), antes) },
-  { slug: "hospitales", fuentes: ["sanidad-hospitales"], haz: ({ lee, antes }) => hospitales(lee("sanidad-hospitales"), 2026, antes, gente(lee)) },
+  { slug: "hospitales", fuentes: ["sanidad-hospitales"], haz: ({ lee, cada, antes }) => { const l = cada("sanidad-hospitales"), { ano, bytes } = l.at(-1); return hospitales(bytes(), ano, { ...antes, ...Object.fromEntries(l.slice(0, -1).map((p) => [p.ano, cuentaHospitales(leerHospitales(p.bytes()))])) }, gente(lee)); } },
   { slug: "gasto-sanitario", fuentes: ["sanidad-gasto"], haz: ({ lee }) => gastoSanitario(lee("sanidad-gasto"), gente(lee)) },
 ];
 

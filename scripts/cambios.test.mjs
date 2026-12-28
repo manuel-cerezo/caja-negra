@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cuando, decimalesPara, deQueEs, enClaro, indice, lugarSismo, noche, resumen } from "./cambios.mjs";
+import { familia, periodosDe } from "./caja-grabado.mjs";
+import { cuando, deQueEs, decimalesPara, enClaro, enlaces, indice, lugarSismo, noche, porFuente, resumen } from "./cambios.mjs";
 
 const { fuentes } = JSON.parse(readFileSync("src/data/fuentes.json", "utf8"));
 
@@ -66,6 +67,38 @@ describe("una noche", () => {
     expect(r).toMatchObject({ desde: "2026-12-27", cuantas: 2, veces: { "ign-terremotos": 1, "ine-ipc": 1 } });
     expect(r.noches.map((n) => n.noche)).toEqual(["2026-12-28", "2026-12-27"]);
     expect(r.correcciones.map((c) => [c.noche, c.anterior])).toEqual([["2026-12-28", undefined], ["2026-12-16", true]]);
+  });
+});
+
+describe("el cambio de año", () => {
+  const cambio = (ahora) => ({ tipo: "corregida", clave: "Gràcia · 1 · NO2 · 2026-12-30", columna: "1 h", periodo: "2026-12-30", antes: 5, ahora });
+  const grabadas = {
+    "cat-aire": { estado: "corregida", huella: "vieja", recuentos: { corregida: 1 }, cambios: [cambio(6)] }, "cat-aire-2027-01": { estado: "con datos nuevos", recuentos: { nueva: 9 }, cambios: [] },
+    "euskadi-aire": { estado: "igual" }, "euskadi-aire-2027": { estado: "aún no" }, "effis-semanas": { estado: "igual" }, "effis-semanas-2027": { estado: "primera" },
+    "sepe-paro-2026": { estado: "con datos nuevos", recuentos: { nueva: 8132 }, cambios: [] }, "sepe-paro-2027": { estado: "aún no" },
+  };
+  it("los periodos de una fuente cuentan como una, y lo que aún no ha salido no es un fallo", () => {
+    const { indice: i, detalle } = noche({ noche: "2027-02-02", fuentes: grabadas }, fuentes, new Map([["cat-aire-2027-01", { direccion: "https://x/enero" }]]));
+    expect(i.total).toBe(5);
+    expect(i.movidas.map((m) => [m.id, m.estado, m.texto])).toEqual([
+      ["cat-aire", "corregida", "1 medida ya publicada cambia. 9 días de medidas nuevos."], ["sepe-paro-antes", "con datos nuevos", "8.132 datos nuevos."],
+    ]);
+    expect(detalle.fuentes["cat-aire"]).toMatchObject({ n: 1, huella: "vieja" });
+    expect(detalle.fuentes["cat-aire"].enlace).toBeUndefined();
+  });
+  it("una corrección del periodo nuevo enlaza su fichero", () => {
+    const { detalle } = noche({ noche: "2027-02-02", fuentes: { "cat-aire": { estado: "igual" }, "cat-aire-2027-01": grabadas["cat-aire"] } }, fuentes, new Map([["cat-aire-2027-01", { direccion: "https://x/enero" }]]));
+    expect(detalle.fuentes["cat-aire"].enlace).toBe("https://x/enero");
+  });
+  it("si no se pide aún el año nuevo, el último es el de siempre", () => {
+    expect(Object.keys(porFuente({ "sepe-paro-2025": { estado: "igual" }, "sepe-paro-2026": { estado: "igual" } }))).toEqual(["sepe-paro-antes", "sepe-paro"]);
+  });
+  it("el original es el del periodo más nuevo, y todas las fuentes de la web se llaman como su familia", () => {
+    const l = (fuente, mas) => [fuente, { fuente, direccion: `https://x/${fuente}`, ...mas }];
+    const ultimos = new Map([l("cat-aire-2027-02"), l("cat-aire"), l("cat-aire-2027-01"), l("sepe-paro-2026"), l("sepe-paro-2025"), l("interior-delitos-2026-t4", { pagina: "https://x/pagina" }), l("ine-ipc")]);
+    expect(enlaces(ultimos)).toEqual({ "cat-aire": "https://x/cat-aire-2027-02", "interior-delitos": "https://x/pagina", "sepe-paro": "https://x/sepe-paro-2026", "sepe-paro-antes": "https://x/sepe-paro-2025" });
+    expect(periodosDe("cat-aire", ultimos).map((x) => x.fuente)).toEqual(["cat-aire", "cat-aire-2027-01", "cat-aire-2027-02"]);
+    for (const f of fuentes) expect(familia(f.id)).toBe(f.id);
   });
 });
 

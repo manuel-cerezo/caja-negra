@@ -2,6 +2,7 @@
 // (<noche>.json) a lo que enseña la web. Sale en dos sitios:
 //   public/data/cambios.json           el índice: las últimas noches, todas las correcciones y cuántas lleva cada fuente
 //   public/data/cambios/<noche>.json   el detalle de las noches en que cambió alguna cifra ya publicada
+import { familia } from "./caja-grabado.mjs";
 import { PROVINCIAS, comunidad, nombreCatalan, nombreEstacion } from "./caja.mjs";
 
 /** Los tipos de cambio que tocan algo ya publicado. El resto es lo normal: datos nuevos, huecos rellenados… */
@@ -102,7 +103,7 @@ export function resumen({ estado, recuentos = {}, error, aviso }, { nombres = []
   if (estado === "sin importancia") return "Ha cambiado el fichero, pero todas las cifras dicen lo mismo.";
   if (estado === "por mirar") return `${mayus(aviso ?? "Ha cambiado de forma")}. Hay que mirarlo a mano.`;
   const [una = "dato", varias = "datos", c = "cifra", cs = "cifras"] = nombres;
-  const o = (palabra) => (/^\S*a\b/.test(palabra) ? "a" : "o"); // «hora de medidas» → a
+  const o = (palabra) => (/^(?!día)\S*a\b/.test(palabra) ? "a" : "o"); // «hora de medidas» → a; «día», no
   const frases = [
     [recuentos.corregida, (n) => `${cuenta(n, `${c} ya publicad${o(c)} cambia`, `${cs} ya publicad${o(c)}s cambian`)}`],
     [recuentos.borrada, (n) => `${cuenta(n, `${c} se borra`, `${cs} se borran`)}`],
@@ -120,10 +121,41 @@ export function resumen({ estado, recuentos = {}, error, aviso }, { nombres = []
 /** Cuántas cifras ya publicadas cambian en una fuente. */
 const correcciones = ({ recuentos = {} }) => CORRECCIONES.reduce((n, t) => n + (recuentos[t] ?? 0), 0);
 
-/** Una noche del comparador → { indice, detalle }. `fuentes` es la lista de src/data/fuentes.json. */
-export function noche(datos, fuentes) {
+const PESO = ["corregida", "por mirar", "con datos nuevos", "sin importancia", "sin respuesta", "sin leer", "sin pedir", "igual", "primera"];
+/** Los periodos de una misma fuente, en una sola: las cifras se suman y manda el estado que más dice. */
+function junta(partes) {
+  const [una, ...otras] = partes.filter((f) => f.estado !== "aún no").sort((a, b) => PESO.indexOf(a.estado) - PESO.indexOf(b.estado) || correcciones(b) - correcciones(a));
+  if (!una) return { estado: "aún no" };
+  const suman = una.recuentos && una.estado !== "por mirar" ? otras.filter((f) => f.recuentos && f.estado !== "por mirar") : [];
+  if (!suman.length) return una;
+  const recuentos = { ...una.recuentos };
+  for (const f of suman) for (const [t, n] of Object.entries(f.recuentos)) recuentos[t] = (recuentos[t] ?? 0) + n;
+  return { ...una, recuentos, cambios: [una, ...suman].flatMap((f) => f.cambios) };
+}
+/**
+ * De las fuentes grabadas, que van por periodos, a las de la web, que no: «cat-aire» y «cat-aire-2027-01» son una. Del
+ * paro se graban siempre dos años, y en la web son dos: el último y el anterior.
+ */
+export function porFuente(grabadas) {
+  const paro = Object.keys(grabadas).filter((id) => familia(id) === "sepe-paro").sort().reverse();
+  const cual = (id) => (paro.indexOf(id) > 0 ? "sepe-paro-antes" : familia(id));
+  return Object.fromEntries([...Map.groupBy(Object.entries(grabadas), ([id]) => cual(id))].map(([id, l]) => [id, junta(l.map(([grabada, f]) => ({ ...f, grabada })))]));
+}
+const original = (l) => l?.pagina ?? l?.direccion;
+/** Dónde está ahora el original de las fuentes que ya van por otro periodo que el de src/data/fuentes.json. */
+export function enlaces(ultimos) {
+  const orden = [...ultimos.keys()].filter((id) => familia(id) !== id).sort(), r = {};
+  for (const id of orden) r[familia(id)] = original(ultimos.get(id));
+  const paro = orden.filter((id) => familia(id) === "sepe-paro");
+  if (paro.length > 1) r["sepe-paro-antes"] = original(ultimos.get(paro.at(-2)));
+  return r;
+}
+
+/** Una noche del comparador → { indice, detalle }. `fuentes` es la lista de src/data/fuentes.json, y `ultimos`, lo último grabado. */
+export function noche(datos, fuentes, ultimos = new Map()) {
+  const grabadas = porFuente(datos.fuentes);
   const ficha = new Map(fuentes.map((f) => [f.id, f]));
-  const movidas = Object.entries(datos.fuentes).filter(([id, f]) => ficha.has(id) && f.estado !== "igual" && f.estado !== "primera");
+  const movidas = Object.entries(grabadas).filter(([id, f]) => ficha.has(id) && !["igual", "primera", "aún no"].includes(f.estado));
   const detalle = {};
   const lista = movidas.map(([id, f]) => {
     const n = f.estado === "corregida" ? correcciones(f) : 0;
@@ -132,15 +164,14 @@ export function noche(datos, fuentes) {
       const cambios = f.cambios.filter((c) => CORRECCIONES.includes(c.tipo)).slice(0, FILAS).map((c) => enClaro(id, c, unidad));
       // Las filas rellenadas ayudan a entender la corrección: van detrás y no cuentan.
       const rellenadas = f.cambios.filter((c) => c.tipo === "rellenada").map((c) => enClaro(id, c, unidad));
-      detalle[id] = { n, con: f.con, texto: resumen(f, ficha.get(id)), huella: f.huella, huellaAntes: f.huellaAntes, cambios, rellenadas };
+      detalle[id] = { n, con: f.con, texto: resumen(f, ficha.get(id)), huella: f.huella, huellaAntes: f.huellaAntes, ...(f.grabada !== id && ultimos.has(f.grabada) ? { enlace: original(ultimos.get(f.grabada)) } : {}), cambios, rellenadas };
     }
     return { id, estado: f.estado, texto: resumen(f, ficha.get(id)), ...(n ? { n, principal: detalle[id].cambios[0] } : {}) };
   });
-  const PESO = ["corregida", "por mirar", "con datos nuevos", "sin importancia", "sin respuesta", "sin leer", "sin pedir"];
   lista.sort((a, b) => PESO.indexOf(a.estado) - PESO.indexOf(b.estado) || ficha.get(b.id).peso - ficha.get(a.id).peso);
-  const primera = Object.values(datos.fuentes).every((f) => f.estado === "primera" || f.estado === "sin respuesta");
+  const primera = Object.values(grabadas).every((f) => ["primera", "sin respuesta", "aún no"].includes(f.estado));
   // Una fuente recién añadida no tiene con qué compararse: esa noche no cuenta.
-  return { indice: { noche: datos.noche, total: primera ? Object.keys(datos.fuentes).length : Object.values(datos.fuentes).filter((f) => f.estado !== "primera").length, ...(primera ? { primera } : {}), movidas: lista }, detalle: { noche: datos.noche, fuentes: detalle } };
+  return { indice: { noche: datos.noche, total: primera ? Object.keys(grabadas).length : Object.values(grabadas).filter((f) => f.estado !== "primera").length, ...(primera ? { primera } : {}), movidas: lista }, detalle: { noche: datos.noche, fuentes: detalle } };
 }
 
 /** El índice de todas las noches, de la más nueva a la más vieja. */

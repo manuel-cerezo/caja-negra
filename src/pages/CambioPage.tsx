@@ -110,7 +110,7 @@ function Contenido({ f, noche, detalle }: { f: Fuente; noche: DetalleNoche; deta
             <Link to={f.ruta} className="sv-link">
               Ver el dato
             </Link>
-            <a href={f.enlace} target="_blank" rel="noreferrer" className="sv-link">
+            <a href={detalle.enlace ?? f.enlace} target="_blank" rel="noreferrer" className="sv-link">
               Abrir el original
             </a>
           </p>

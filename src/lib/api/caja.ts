@@ -66,13 +66,15 @@ export interface Cambios {
   noches: Noche[];
   correcciones: Correccion[];
   veces: Record<string, number>;
+  /** El original de las fuentes que han pasado a otro mes o a otro año. */
+  enlaces?: Record<string, string>;
 }
 export interface DetalleNoche {
   noche: string;
   anterior?: boolean;
   fuentes: Record<
     string,
-    { n: number; con?: string; texto?: string; huella?: string; huellaAntes?: string; cambios: Cambio[]; rellenadas?: Cambio[]; notas?: string[] }
+    { n: number; con?: string; texto?: string; huella?: string; huellaAntes?: string; enlace?: string; cambios: Cambio[]; rellenadas?: Cambio[]; notas?: string[] }
   >;
 }
 

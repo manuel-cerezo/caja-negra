@@ -126,6 +126,10 @@ grabado, y se usan los ficheros ya publicados.
   espera por comunidades, listas de espera, alquiler y delitos en Cataluña, contratos, deuda pública, aire de
   Cataluña y de Euskadi, recetas, abortos, hospitales y gasto sanitario), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
   sale con mucho menos que la anterior, no se toca y se avisa. Sus textos están en `src/lib/cajaPaginas.ts`.
+- **El cambio de mes y de año** (OD-109): las fuentes con el mes o el año en la dirección se graban por periodos, cada uno
+  como una fuente aparte (`cat-aire-2027-01`, `sepe-paro-2027`). Aquí son una sola, sin el periodo en el nombre: `familia()`
+  en `scripts/caja-grabado.mjs`. Las páginas juntan el periodo nuevo con el anterior, `scripts/cambios.mjs` suma sus cambios, y
+  un periodo que aún no ha salido no cuenta como fallo. El enlace al original pasa solo al periodo nuevo (`enlaces`, en `cambios.json`).
 - **Los años de antes** (`npm run pasado`, `scripts/actualizar-pasado.mjs`): no es una tarea, se lanza a mano. Lee lo
   que el otro repositorio trajo una sola vez de cada organismo (`~/.local/share/caja-negra-pasado`) y escribe
   `scripts/datos/pasado.json`, que las páginas de arriba ponen delante de lo grabado, y

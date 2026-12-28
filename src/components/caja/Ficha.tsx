@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Errata } from "@/components/caja/Errata";
 import type { Cambios } from "@/lib/api/caja";
-import { cambioPath, comparada, correccionesDe, cuandoFue, deQue, DICE, estadoDe, LICENCIAS, MARCAS, mayuscula, type Fuente } from "@/lib/caja";
+import { cambioPath, comparada, correccionesDe, cuandoFue, deQue, DICE, enlaceDe, estadoDe, LICENCIAS, MARCAS, mayuscula, type Fuente } from "@/lib/caja";
 import { formatDate } from "@/lib/format";
 
 /** De dónde salen las cifras de una página: quién las publica, qué hizo anoche cada fuente y lo que se le ha visto cambiar. */
@@ -89,7 +89,7 @@ function Datos({ fuente: f, cambios }: { fuente: Fuente; cambios: Cambios }) {
         </div>
       </dl>
       <p className="mt-3 text-sm">
-        <a href={f.enlace} target="_blank" rel="noreferrer" className="sv-link">
+        <a href={enlaceDe(f, cambios)} target="_blank" rel="noreferrer" className="sv-link">
           Abrir el original
         </a>
       </p>

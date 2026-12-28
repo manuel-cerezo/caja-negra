@@ -33,6 +33,8 @@ export const fuente = (id: string) => PorId.get(id);
 /** «/embalses/» y «/embalses#escasez» → «/embalses». */
 export const sinAncla = (ruta: string) => ruta.replace(/[?#].*$/, "").replace(/(.)\/$/, "$1");
 export const fuentesDe = (ruta: string) => fuentes.filter((f) => f.ruta === sinAncla(ruta));
+/** Dónde está el original: el de ahora, si la fuente ya va por otro periodo. */
+export const enlaceDe = (f: Fuente, cambios?: Pick<Cambios, "enlaces">) => cambios?.enlaces?.[f.id] ?? f.enlace;
 export const datosDe = (lista: Lista, ruta: string): Dato[] =>
   lista.temas.flatMap((t) => t.datos).filter((d) => sinAncla(d.ruta) === sinAncla(ruta));
 

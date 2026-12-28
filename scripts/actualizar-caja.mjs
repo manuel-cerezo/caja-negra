@@ -4,7 +4,7 @@
 // funciona donde está lo grabado, en el servidor de los datos.
 // Uso: npm run caja
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { DATOS, leerGrabado, todosDe, ultimoDeCada } from "./caja-grabado.mjs";
+import { DATOS, leerGrabado, periodosDe, todosDe, ultimoDeCada } from "./caja-grabado.mjs";
 import { PAGINAS, cifrasSueltas, problemaPagina, utf8 } from "./caja.mjs";
 import { conPasado } from "./pasado.mjs";
 import { readPdf } from "./pdf.mjs";
@@ -13,7 +13,10 @@ import { EARTHQUAKE_WINDOWS, findSnapshotProblem, parseIgnSource, serializeEarth
 const SALIDA = new URL("../public/data/caja/", import.meta.url);
 if (!existsSync(DATOS)) throw new Error(`No está lo grabado por la caja negra en ${DATOS}.`);
 const ultimos = ultimoDeCada();
-const lee = (id) => { const l = ultimos.get(id); if (!l) throw new Error(`«${id}» no está grabada`); return leerGrabado(l); };
+/** Los periodos grabados de una fuente, en orden: { ano, bytes() }. Los que no llevan año en el nombre son los de 2026. */
+const cada = (id) => { const l = periodosDe(id, ultimos); if (!l.length) throw new Error(`«${id}» no está grabada`); return l.map((x) => ({ ano: Number(/-(20\d\d)\b/.exec(x.fuente)?.[1] ?? 2026), bytes: () => leerGrabado(x) })); };
+/** Lo último de una fuente: el periodo más nuevo que ya ha salido. */
+const lee = (id) => cada(id).at(-1).bytes();
 // Los años de antes de grabar, que se trajeron una vez (npm run pasado).
 const PASADO = JSON.parse(readFileSync(new URL("./datos/pasado.json", import.meta.url), "utf8"));
 mkdirSync(SALIDA, { recursive: true });
@@ -29,7 +32,7 @@ function escribe(nombre, contenido, resumen) {
 for (const { slug, fuentes, haz } of PAGINAS) {
   try {
     const todos = (id) => todosDe(id).map((l) => leerGrabado(l));
-    const hecha = await haz({ lee, todos, pdf: async (id) => readPdf(lee(id)), antes: PASADO[slug] });
+    const hecha = await haz({ lee, cada, todos, pdf: async (id) => readPdf(lee(id)), antes: PASADO[slug] });
     // En las de Sanidad el pasado son cifras sueltas y ya lo pone la propia página.
     const nueva = { slug, fuentes, ...(Object.values(PASADO[slug] ?? {})[0]?.series ? conPasado(hecha, PASADO[slug]) : hecha) };
     const fichero = new URL(`${slug}.json`, SALIDA);

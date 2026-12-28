@@ -109,8 +109,8 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
     ]],
     ["Trabajo", [
       ["epa", "Tasa de paro (EPA)", "Quien busca trabajo y no lo tiene", "INE", de(ind.EPA452434, 2), "%", ["ine-tasa-paro", "ine-paro-provincias"], "/paro"],
-      ["apuntados", "Parados apuntados", "Personas en las oficinas de empleo", "SEPE", deListas(paro.months, paro.spain, 0), "", ["sepe-paro-2026", "sepe-paro-2025"], "/paro"],
-      ["contratos", "Contratos firmados", "Contratos en un mes", "SEPE", (() => { const { graficos: [g] } = caja.contratos; return { ...deCaja("contratos"), serie: g.periodos.map((_, i) => suma(g.series.map((s) => s.valores[i]))).slice(-60) }; })(), "", ["sepe-contratos-2026"], "/contratos"],
+      ["apuntados", "Parados apuntados", "Personas en las oficinas de empleo", "SEPE", deListas(paro.months, paro.spain, 0), "", ["sepe-paro", "sepe-paro-antes"], "/paro"],
+      ["contratos", "Contratos firmados", "Contratos en un mes", "SEPE", (() => { const { graficos: [g] } = caja.contratos; return { ...deCaja("contratos"), serie: g.periodos.map((_, i) => suma(g.series.map((s) => s.valores[i]))).slice(-60) }; })(), "", ["sepe-contratos"], "/contratos"],
       ["afiliados", "Afiliados a la Seguridad Social", "Gente trabajando dada de alta", "Seguridad Social", deListas(afi.months, afi.spain, 0), "", ["ss-afiliados"], "/paro"],
     ]],
     ["Economía", [
