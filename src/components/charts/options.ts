@@ -359,7 +359,7 @@ export function timeSeriesOption(
       smooth,
       // A value between two gaps has no line to be in: it goes as a dot.
       ...(gaps && s.values.some((_, i) => alone(s.values, i))
-        ? { showSymbol: true, symbol: "circle", symbolSize: (_: unknown, p: { dataIndex: number }) => (alone(s.values, p.dataIndex) ? 6 : 0) }
+        ? { showSymbol: true, symbol: "circle", symbolSize: (_: unknown, p: { dataIndex: number }) => (alone(s.values, p.dataIndex) ? 7 : 0), clip: false }
         : { showSymbol: false }),
       connectNulls: !gaps,
       data: s.values,

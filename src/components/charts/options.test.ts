@@ -32,7 +32,7 @@ describe("timeSeriesOption", () => {
   };
 
   it("draws as a dot the value left alone after a gap, which has no line", () => {
-    expect(symbols([1, 2, null, 3])).toEqual([0, 0, 0, 6]);
+    expect(symbols([1, 2, null, 3])).toEqual([0, 0, 0, 7]);
     expect(symbols([1, 2, null, 3, 4])).toBeNull();
   });
 });
