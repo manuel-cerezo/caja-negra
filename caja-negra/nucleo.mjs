@@ -3,8 +3,8 @@
 // Sin dependencias: solo Node.
 import { createHash } from "node:crypto";
 import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
-import { get as getHttp } from "node:http";
-import { get as getHttps } from "node:https";
+import { request as pedirHttp } from "node:http";
+import { request as pedirHttps } from "node:https";
 import { join } from "node:path";
 import { brotliDecompressSync, gunzipSync, gzipSync, inflateSync } from "node:zlib";
 
@@ -37,8 +37,11 @@ export const diaEspanol = (fecha = new Date()) => new Intl.DateTimeFormat("sv-SE
 
 class Corte extends Error {}
 
-/** Una petición, sin reintentos. Corta en cuanto llegan más bytes que `tope`. */
-function pedir(url, { tope, plazo, agente }) {
+/**
+ * Una petición, sin reintentos. Corta en cuanto llegan más bytes que `tope`. Con `cookies` (un Map), las envía
+ * y apunta las que lleguen; con `formulario`, lo manda por POST.
+ */
+function pedir(url, { tope, plazo, agente, cookies, formulario }) {
   return new Promise((resuelve, rechaza) => {
     if (url.protocol !== "https:" && !esLocal(url)) return rechaza(new Error(`no es https: ${url.host}`));
     let recibidos = 0;
@@ -50,10 +53,13 @@ function pedir(url, { tope, plazo, agente }) {
       accion(valor);
     };
     const falla = (error) => fin(rechaza, Object.assign(error, { recibidos }));
+    const cabeceras = { "User-Agent": agente, Accept: "*/*", "Accept-Encoding": "identity" };
+    if (cookies?.size) cabeceras.Cookie = [...cookies].map(([nombre, valor]) => `${nombre}=${valor}`).join("; ");
+    if (formulario !== undefined) Object.assign(cabeceras, { "Content-Type": "application/x-www-form-urlencoded", "Content-Length": Buffer.byteLength(formulario) });
     // Sin el agente global, que corta a los 5 s los servidores que tardan en contestar.
-    const peticion = (url.protocol === "https:" ? getHttps : getHttp)(
+    const peticion = (url.protocol === "https:" ? pedirHttps : pedirHttp)(
       url,
-      { agent: false, headers: { "User-Agent": agente, Accept: "*/*", "Accept-Encoding": "identity" } },
+      { agent: false, method: formulario === undefined ? "GET" : "POST", headers: cabeceras },
       (respuesta) => {
         const cortar = () => {
           // Primero el motivo: al cerrar salta también el aviso de respuesta cortada.
@@ -61,6 +67,10 @@ function pedir(url, { tope, plazo, agente }) {
           respuesta.destroy();
           peticion.destroy();
         };
+        for (const cookie of respuesta.headers["set-cookie"] ?? []) {
+          const [, nombre, valor] = /^([^=;]+)=([^;]*)/.exec(cookie) ?? [];
+          if (nombre) cookies?.set(nombre, valor);
+        }
         if (Number(respuesta.headers["content-length"]) > tope) return cortar();
         const trozos = [];
         respuesta.on("data", (trozo) => {
@@ -78,6 +88,7 @@ function pedir(url, { tope, plazo, agente }) {
       peticion.destroy();
     }, plazo * 1000);
     peticion.on("error", falla);
+    peticion.end(formulario);
   });
 }
 
@@ -93,14 +104,14 @@ function descomprimir(cuerpo, codificacion, tope) {
   }
 }
 
-/** Baja una dirección siguiendo redirecciones. `bytes` es lo recibido por la red, o lo descomprimido si es más. */
+/** Baja una dirección siguiendo redirecciones, salvo con sesión: las cookies no salen de su web. `bytes` es lo recibido por la red, o lo descomprimido si es más. */
 export async function descargar(direccion, opciones) {
   let url = new URL(direccion);
   let gastado = 0;
   try {
     for (let salto = 0; salto <= 5; salto++) {
       const { estado, cabeceras, cuerpo, recibidos } = await pedir(url, { ...opciones, tope: opciones.tope - gastado });
-      if (estado >= 300 && estado < 400 && cabeceras.location) {
+      if (estado >= 300 && estado < 400 && cabeceras.location && !opciones.cookies) {
         gastado += recibidos;
         url = new URL(cabeceras.location, url);
         continue;
@@ -226,14 +237,15 @@ export async function grabar({ datos, fuentes, ahora = () => new Date(), config:
   let ultimaPeticion = 0;
   const porWeb = new Map();
 
-  async function bajar(direccion, fuente) {
+  /** `gastado` es lo que lleva bajado la fuente: su tope cuenta todas sus peticiones. */
+  async function bajar(direccion, fuente, gastado, sesion) {
     const { host } = new URL(direccion);
     const libre = Math.max(ultimaPeticion + config.pausa * 1000, (porWeb.get(host) ?? 0) + Math.max(fuente.pausa ?? 0, config.pausaWeb) * 1000 * (config.pausa ? 1 : 0));
     if (libre > Date.now()) await espera(libre - Date.now());
-    const tope = Math.floor(Math.min((fuente.topeMB ? fuente.topeMB * MB : config.topeFuente), config.topeNoche - bajado, config.topeTotal - enDisco));
-    if (tope <= 0) throw new Corte(bajado >= config.topeNoche ? "ya no cabe nada más esta noche" : "ya no cabe nada más en total");
+    const tope = Math.floor(Math.min((fuente.topeMB ? fuente.topeMB * MB : config.topeFuente) - gastado, config.topeNoche - bajado, config.topeTotal - enDisco));
+    if (tope <= 0) throw new Corte(bajado >= config.topeNoche ? "ya no cabe nada más esta noche" : enDisco >= config.topeTotal ? "ya no cabe nada más en total" : "la fuente ha llegado a su tope");
     try {
-      const respuesta = await descargar(direccion, { tope, plazo: fuente.plazo ?? config.plazo, agente: config.agente });
+      const respuesta = await descargar(direccion, { tope, plazo: fuente.plazo ?? config.plazo, agente: config.agente, ...sesion });
       bajado += respuesta.bytes;
       return respuesta;
     } catch (error) {
@@ -250,18 +262,29 @@ export async function grabar({ datos, fuentes, ahora = () => new Date(), config:
     const bajadoAntes = bajado;
     const linea = { tipo: "intento", noche, hora: ahora().toISOString(), fuente: fuente.id, direccion: fuente.pagina ?? fuente.url, estado: null };
     const cerrar = (resto) => ({ ...linea, ...resto, descargado: bajado - bajadoAntes, ms: Date.now() - empieza });
+    const pide = (direccion, sesion) => bajar(direccion, fuente, bajado - bajadoAntes, sesion);
+    // Las webs con formulario guardan lo elegido en la sesión, que va en una cookie.
+    const cookies = fuente.formulario ? new Map() : undefined;
     try {
       if (fuente.pagina) {
-        const pagina = await bajar(fuente.pagina, fuente);
+        const pagina = await pide(fuente.pagina, { cookies });
         linea.pagina = fuente.pagina;
         linea.estado = pagina.estado;
         if (pagina.estado !== 200) return cerrar({ resultado: "fallo", error: `la página del enlace responde ${pagina.estado}` });
-        const hallado = fuente.enlace.exec(pagina.cuerpo.toString("utf8"));
+        const html = pagina.cuerpo.toString("utf8");
+        let hallado;
+        if (fuente.formulario) {
+          const elegido = await pide(fuente.pagina, { cookies, formulario: fuente.formulario(html) });
+          linea.estado = elegido.estado;
+          const destino = elegido.cabeceras.location && new URL(elegido.cabeceras.location, fuente.pagina).href;
+          if (elegido.estado !== 302 || !destino?.startsWith(fuente.pagina)) return cerrar({ resultado: "fallo", error: `el formulario responde ${elegido.estado} y no lleva a los datos` });
+          hallado = [destino, destino];
+        } else hallado = fuente.enlace.exec(html);
         if (!hallado) return cerrar({ resultado: "fallo", error: "la página ya no trae el enlace" });
         linea.direccion = new URL(limpiar(fuente.monta ? fuente.monta(hallado) : hallado[1]), pagina.final).href;
         linea.estado = null;
       }
-      const { estado, cabeceras, cuerpo, final } = await bajar(linea.direccion, fuente);
+      const { estado, cabeceras, cuerpo, final } = await pide(linea.direccion, { cookies });
       linea.estado = estado;
       if (final !== new URL(linea.direccion).href) linea.final = final;
       Object.assign(linea, { bytes: cuerpo.length, sha256: sha256(cuerpo), modificado: cabeceras["last-modified"], formato: cabeceras["content-type"] });

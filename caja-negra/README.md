@@ -7,7 +7,7 @@ página, y la web no lo usa.
 - **Cuándo:** del 27/12/2026 al 23/01/2027, 28 noches (`CONFIG` en `nucleo.mjs`). Después no pide nada más.
 - **Fuentes:** todas en `fuentes.mjs`, con su organismo, dirección, condiciones y la página nuestra que la usa.
 - **Reglas:** cada fuente se pide una vez al día, salga bien o mal, de una en una y con pausa. Sin reintentos y
-  sin claves. Solo fuentes cuyo `robots.txt` lo admite y cuyas condiciones permiten reutilizar.
+  sin claves. Si antes hay que leer una página o enviar un formulario, eso también una vez, y su tope lo cuenta todo. Solo fuentes cuyo `robots.txt` lo admite y cuyas condiciones permiten reutilizar.
 - **Topes:** 100 MB por noche y 3 GB en total, en disco y en R2. Cortan también a mitad de una descarga.
 
 ## Usarla

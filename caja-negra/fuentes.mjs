@@ -3,11 +3,14 @@
 //
 //   id        nombre corto, que no cambia: es la carpeta donde se guarda
 //   url       lo que se baja; o `pagina` y `enlace`, si la dirección hay que leerla antes en una página
+//   formulario  si antes hay que elegir los datos: da lo que se envía a `pagina`, y `monta` recibe adónde lleva
 //   tipo      json, csv, texto, html, pdf o zip (también .xlsx y .ods): si llega otra cosa, es un fallo
 //   condiciones, usa  por qué se puede reutilizar, y qué página nuestra la usa: «/» es el mapa, y null, ninguna
 //   contiene, filasMax  más comprobaciones; topeMB, pausa y plazo cambian lo normal de nucleo.mjs
 //
 // Las fechas de las direcciones son fijas a propósito: así, si cambia la respuesta, es que ha cambiado la fuente.
+
+import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
 const INE = { organismo: "Instituto Nacional de Estadística", condiciones: "CC BY 4.0. https://www.ine.es/dyngs/AYU/index.htm?cid=125" };
@@ -44,7 +47,13 @@ export const FUENTES = [
   { id: "ine-tablas-padron", nombre: "Tablas del padrón y cuándo se cambiaron", ...INE, usa: "/padron", tipo: "json", url: "https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/DPOP" },
   { id: "sepe-paro-2026", nombre: "Paro registrado por municipio, 2026", ...SEPE, usa: "/paro", url: `${SEPE_DATOS}/Paro_por_municipios_2026_csv.csv` },
   { id: "sepe-paro-2025", nombre: "Paro registrado por municipio, 2025", ...SEPE, usa: "/paro", url: `${SEPE_DATOS}/Paro_por_municipios_2025_csv.csv` },
-  { id: "ss-afiliados", nombre: "Afiliados medios por provincia y régimen", organismo: "Ministerio de Inclusión, Seguridad Social y Migraciones", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal", usa: "/paro", tipo: "texto", topeMB: 20, url: "https://w6.seg-social.es/PXWeb/Resources/PX/Databases/Afiliados%20en%20alta%20laboral/Afiliados%20Medios/03m.%20Por%20sexo,%20provincia%20y%20regimen.px", contiene: "DATA=" },
+  {
+    // Las dos primeras noches son huecos: usaba el enlace directo al fichero, que la Seguridad Social ha quitado.
+    id: "ss-afiliados", nombre: "Afiliados medios por provincia, total de regímenes y de sexos", organismo: "Ministerio de Inclusión, Seguridad Social y Migraciones", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal", usa: "/paro", tipo: "texto", contiene: "DATA=",
+    pagina: "https://w6.seg-social.es/PXWeb/pxweb/es/Afiliados%20en%20alta%20laboral/Afiliados%20en%20alta%20laboral__Afiliados%20Medios/03m.%20Por%20sexo,%20provincia%20y%20regimen.px/",
+    formulario: elegirAfiliados,
+    monta: ([destino]) => `${destino.split("?")[0]}?downloadfile=FileTypePX`,
+  },
   { id: "mivau-valor-tasado", nombre: "Valor tasado de la vivienda", organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "CC BY 4.0, según su ficha en datos.gob.es", usa: "/vivienda", tipo: "csv", url: "https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP006_01.csv" },
   {
     id: "interior-delitos", nombre: "Delitos conocidos por provincia, balance del tercer trimestre de 2026", organismo: "Ministerio del Interior, Portal Estadístico de Criminalidad",

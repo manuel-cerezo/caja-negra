@@ -11,6 +11,7 @@ import { estado } from "./estado.mjs";
 import { FUENTES } from "./fuentes.mjs";
 import { CONFIG, comprobar, diaEspanol, grabar, leerLineas, leerRegistro, ocupado, problema, sha256 } from "./nucleo.mjs";
 import { firmar, leerClave, pendientes, subir } from "./r2.mjs";
+import { elegirAfiliados } from "./seg-social.mjs";
 
 let datos;
 let web;
@@ -133,6 +134,66 @@ describe("grabar", () => {
     for (const dia of ["2026-12-26T12:00:00Z", "2027-01-24T03:10:00Z"]) expect(await noche(() => new Date(dia), [csv("a")])).toBeNull();
     expect(pedidas).toHaveLength(0);
     expect(diaEspanol(new Date("2026-12-26T23:30:00Z"))).toBe("2026-12-27");
+  });
+});
+
+describe("una fuente con formulario, como la de la Seguridad Social", () => {
+  const TABLA = "/pxweb/03m.%20Por%20sexo,%20provincia.px/";
+  const lista = (n, opciones) => `<select name="ctl00$C&#36;${n}$ValuesListBox" multiple>${opciones.map((o, i) => `<option selected="selected" value="${i}">${o}</option>`).join("")}</select>`;
+  const formulario = ({ sexo = "TOTAL SEXO", extra = "" } = {}) =>
+    `<form><input type="hidden" name="__VIEWSTATE" value="a+b&#47;c=" />${lista(1, ["202610", "202611"])}${lista(2, ["TOTAL NACIONAL", "1. &#193;lava"])}${lista(3, ["R. General", "TODOS LOS REG&#205;MENES"])}${lista(4, ["Hombres", sexo])}${extra}<input type="submit" name="C$ButtonViewTable" value="Continuar&#32;" /></form>`;
+  const fuente = (mas) => ({ ...FUENTES.find((f) => f.id === "ss-afiliados"), pagina: `${base}${TABLA}`, ...mas });
+  let enviado;
+  beforeEach(() => {
+    enviado = null;
+    rutas[TABLA] = (req, res) => {
+      if (req.method === "GET") return res.writeHead(200, { "set-cookie": ["sesion=abc; path=/; HttpOnly", "otra=1"] }).end(formulario());
+      let cuerpo = "";
+      req.on("data", (t) => (cuerpo += t));
+      req.on("end", () => {
+        enviado = { cuerpo, cookie: req.headers.cookie, tipo: req.headers["content-type"] };
+        res.writeHead(302, { location: `${TABLA}table/tableViewLayout1/?rxid=1`, "set-cookie": "otra=2" }).end();
+      });
+    };
+    rutas[`${TABLA}table/tableViewLayout1/?downloadfile=FileTypePX`] = (req, res) => res.writeHead(req.headers.cookie === "sesion=abc; otra=2" ? 200 : 403).end("CHARSET=\"ANSI\";\nDATA=1 2;");
+  });
+
+  it("elige, recuerda la sesión y guarda el fichero tal cual, con tres peticiones", async () => {
+    await noche(NOCHE_1, [fuente()]);
+    expect(pedidas.map((p) => p.method)).toEqual(["GET", "POST", "GET"]);
+    expect(enviado).toMatchObject({ cookie: "sesion=abc; otra=1", tipo: "application/x-www-form-urlencoded" });
+    expect([...new URLSearchParams(enviado.cuerpo)]).toEqual([
+      ["__VIEWSTATE", "a+b/c="], ["ctl00$C$1$ValuesListBox", "0"], ["ctl00$C$1$ValuesListBox", "1"], ["ctl00$C$2$ValuesListBox", "0"], ["ctl00$C$2$ValuesListBox", "1"],
+      ["ctl00$C$3$ValuesListBox", "1"], ["ctl00$C$4$ValuesListBox", "1"], ["C$ButtonViewTable", "Continuar "],
+    ]);
+    const [linea] = intentos();
+    expect(linea).toMatchObject({ fuente: "ss-afiliados", resultado: "nueva", estado: 200, direccion: `${base}${TABLA}table/tableViewLayout1/?downloadfile=FileTypePX` });
+    expect(gunzipSync(readFileSync(join(datos, linea.archivo))).toString()).toBe('CHARSET="ANSI";\nDATA=1 2;');
+    expect(JSON.stringify(leerRegistro(datos))).not.toMatch(/abc/);
+  });
+
+  it("deja hueco, sin reintentar, si el formulario cambia o no lleva a los datos", async () => {
+    rutas[TABLA] = formulario({ sexo: "No consta" });
+    await noche(NOCHE_1, [fuente()]);
+    expect(pedidas).toHaveLength(1);
+    expect(intentos()[0]).toMatchObject({ resultado: "fallo", error: "el formulario no trae «total sexo»" });
+    expect(() => elegirAfiliados(formulario({ extra: lista(5, ["Otra"]) }))).toThrow(/5 variables/);
+    expect(() => elegirAfiliados("<p>Mantenimiento")).toThrow(/0 variables/);
+    for (const [ahora, respuesta] of [[NOCHE_2, [200]], [NOCHE_3, [302, { location: "http://127.0.0.1:1/fuera" }]]]) {
+      rutas[TABLA] = (req, res) => (req.method === "GET" ? res.end(formulario()) : res.writeHead(...respuesta).end());
+      await noche(ahora, [fuente()]);
+      expect(intentos().at(-1)).toMatchObject({ resultado: "fallo", error: expect.stringMatching(/no lleva a los datos/) });
+    }
+    expect(pedidas).toHaveLength(5);
+  });
+
+  it("su tope cuenta las tres peticiones juntas", async () => {
+    const pagina = formulario().length;
+    await noche(NOCHE_1, [fuente({ topeMB: (pagina + 10) / 1e6 })]);
+    expect(pedidas).toHaveLength(3);
+    expect(intentos()[0]).toMatchObject({ resultado: "cortada" });
+    await noche(NOCHE_2, [fuente({ topeMB: (pagina + 100) / 1e6 })]);
+    expect(intentos()[1]).toMatchObject({ resultado: "nueva" });
   });
 });
 
@@ -337,7 +398,7 @@ describe("la lista de fuentes", () => {
       expect(url.protocol).toBe("https:");
       expect(url.username + url.password).toBe("");
       expect([...url.searchParams.keys()].join(" ")).not.toMatch(/key|token|clave|secret/i);
-      if (f.pagina) expect(f.enlace).toBeInstanceOf(RegExp);
+      if (f.pagina) expect(f.enlace ?? f.formulario, f.id).toBeInstanceOf(f.enlace ? RegExp : Function);
     }
   });
 });

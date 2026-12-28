@@ -8,7 +8,7 @@ destino="$HOME/.local/share/caja-negra"
 unidades="$HOME/.config/systemd/user"
 node=$(command -v node)
 mkdir -p "$destino/programa" "$destino/datos" "$unidades"
-cp "$origen"/nucleo.mjs "$origen"/r2.mjs "$origen"/estado.mjs "$origen"/caja-negra.mjs "$origen"/fuentes.mjs "$destino/programa/"
+cp "$origen"/nucleo.mjs "$origen"/r2.mjs "$origen"/estado.mjs "$origen"/caja-negra.mjs "$origen"/fuentes.mjs "$origen"/seg-social.mjs "$destino/programa/"
 cat > "$destino/caja-negra.nuevo" <<FIN
 #!/bin/sh
 # Generado por instalar.sh. Uso: caja-negra grabar | estado | comprobar
