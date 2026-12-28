@@ -1,5 +1,6 @@
 import { Cifra, Cifras } from "@/components/ui/Cifra";
 import { Suspense } from "react";
+import { Parada } from "@/components/caja/Parada";
 import { FooterCell, SortableTable, type Column } from "@/components/map/SortableTable";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ErrorState, Spinner } from "@/components/ui/States";
@@ -55,6 +56,8 @@ function Content({ data }: { data: RoadDeaths }) {
         title="Muertos en la carretera"
         description="Cuántas personas mueren en las carreteras de España, mes a mes y provincia a provincia, con los datos de la Dirección General de Tráfico (DGT)."
       />
+
+      <Parada id="trafico" hasta={until} />
 
       <Cifras>
         {figures.map(([value, label]) => (

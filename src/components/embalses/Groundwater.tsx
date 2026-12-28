@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Parada } from "@/components/caja/Parada";
 import { lazyChart } from "@/lib/lazyChart";
 import type { Groundwater as GroundwaterData } from "@/lib/api/subterraneas";
 import { formatDate } from "@/lib/format";
@@ -44,6 +45,7 @@ function GroundwaterSection({ data }: { data: GroundwaterData }) {
           </span>
         </p>
       </div>
+      <Parada id="subterraneas" hasta={month} />
       <p className="mt-1 max-w-2xl text-muted">
         Bajo tierra también se guarda agua, en los acuíferos. El Ministerio mira su nivel cada mes en 50 piezómetros de
         referencia: pozos estrechos hechos solo para medirlo. {groundwaterSummary(data)} {trend}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PLAZO, enCorto, finDe, lista, pasaDePlazo } from "./lista.mjs";
+import { PLAZO, parada, enCorto, finDe, lista, pasaDePlazo } from "./lista.mjs";
 
 const { fuentes } = JSON.parse(readFileSync("src/data/fuentes.json", "utf8"));
 const lee = (nombre) => JSON.parse(readFileSync(`public/data/${nombre}.json`, "utf8"));
@@ -41,6 +41,13 @@ describe("la lista de todos los datos", () => {
     const antes = (dias) => new Date(Date.parse(noche) - dias * 86_400_000).toISOString().slice(0, 10);
     expect(con(antes(3)).parada).toBeUndefined();
     expect(con(antes(20)).parada).toMatchObject({ dias: 20 });
+  });
+
+  it("cuenta el motivo solo si se quedó donde sabemos", () => {
+    expect(parada("trafico", "2026-12-16", "2026-12-20")).toBeNull();
+    expect(parada("trafico", "2026-12-16", "2026-12-28")).toMatchObject({ desde: "16 de diciembre de 2026", dias: 12, porque: expect.stringMatching(/ciberataque/) });
+    expect(parada("subterraneas", "2026-08", "2026-12-28")).toMatchObject({ desde: "agosto de 2026", porque: expect.stringMatching(/17 de septiembre/) });
+    expect(parada("trafico", "2027-05-02", "2027-06-01").porque).toBe("No sabemos por qué.");
   });
 
   it("cuenta el plazo hasta el día que se le diga, y cada plazo es de un dato que existe", () => {

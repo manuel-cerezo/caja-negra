@@ -55,12 +55,18 @@ export const PLAZO = {
 /** Los días desde el final de un periodo, y si pasan del plazo de ese dato. */
 export const diasDesde = (periodo, hoy) => Math.round((Date.parse(hoy) - Date.parse(finDe(periodo))) / DIA);
 export const pasaDePlazo = (id, periodo, hoy) => diasDesde(periodo, hoy) > (PLAZO[id] ?? Infinity);
-/** Lo que se sabe de por qué está parado un dato. */
+/** Lo que se sabe de por qué está parado un dato, con el último que había: si se para en otro, ya será por otra cosa. */
 const PORQUE = {
-  "inflacion-ue": "Avisado: Eurostat archivó esta tabla y publica otra, con una clasificación nueva.",
-  subterraneas: "El fichero no se ha vuelto a tocar, aunque en su nombre pone «mensual». No sabemos si han avisado.",
-  trafico: "El informe suele salir cada mañana. No sabemos si han avisado.",
+  "inflacion-ue": ["2025-12", "Avisado: Eurostat archivó esta tabla y publica otra, con una clasificación nueva."],
+  subterraneas: ["2026-08", "El Ministerio no ha puesto al día sus paneles del agua bajo tierra desde el 17 de septiembre, aunque el resto del boletín sale cada semana. No sabemos si han avisado."],
+  trafico: ["2026-12-16", "La DGT sufrió un ciberataque el 21 de diciembre y desde entonces no ha salido un informe nuevo."],
 };
+const porque = (id, hasta) => (PORQUE[id]?.[0] === hasta ? PORQUE[id][1] : "No sabemos por qué.");
+/** Si un dato está parado: { desde, corto, dias, porque }; null si va en plazo. */
+export function parada(id, hasta, hoy) {
+  const fin = finDe(hasta);
+  return pasaDePlazo(id, fin, hoy) ? { desde: largo(fin, /^\d{4}-\d\d-\d\d/.test(hasta)), corto: enCorto(hasta), dias: diasDesde(fin, hoy), porque: porque(id, hasta) } : null;
+}
 
 /**
  * `lee(nombre)` devuelve un JSON de public/data («caja/comida»). Sale { hoy, temas: [{ tema, datos }] }.
@@ -166,11 +172,10 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
     temas: TEMAS.map(([tema, datos]) => ({
       tema,
       datos: datos.map(([id, nombre, que, quien, { cifra, hasta, cuando, serie = null }, unidad, fuentes, ruta]) => {
-        const fin = hasta && finDe(hasta), dias = fin ? diasDesde(fin, hoy) : 0;
-        const conDia = hasta && /^\d{4}-\d\d-\d\d/.test(hasta);
+        const quieta = hasta && parada(id, hasta, hoy);
         return {
           id, nombre, que, quien, cifra, unidad, fecha: cuando ?? enCorto(hasta), serie, fuentes, ruta,
-          ...(fin && pasaDePlazo(id, fin, hoy) ? { parada: { desde: largo(fin, conDia), corto: enCorto(hasta), dias, porque: PORQUE[id] ?? "No sabemos por qué." } } : {}),
+          ...(quieta ? { parada: quieta } : {}),
         };
       }),
     })),
