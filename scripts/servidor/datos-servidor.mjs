@@ -419,7 +419,7 @@ export function resumen(estado, ahora, tareas = TAREAS) {
       lineas.push(`último fallo: ${f(e.fallo.cuando)}${cuantos}: ${e.fallo.motivo}`);
     }
     for (const aviso of e.avisos ?? []) lineas.push(`aviso: ${aviso}`);
-    const [orden, etiqueta] = e.seguidos ? [0, "FALLA"] : e.avisos?.length ? [1, "con avisos"] : e.bien ? [2, "bien"] : [2, "sin estrenar"];
+    const [orden, etiqueta] = e.seguidos ? [0, "FALLA"] : e.avisos?.length ? [1, "con avisos"] : e.bien ? [2, "bien"] : [2, "sin correr"];
     return { orden, nombre, texto: [`${etiqueta.padEnd(12)}${nombre}`, ...lineas] };
   });
   const tanda = estado._tanda;
