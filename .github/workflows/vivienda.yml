@@ -1,13 +1,13 @@
 name: Actualizar el valor de la vivienda
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # El Ministerio de Vivienda da el valor tasado de cada trimestre unos dos o tres meses
-# después de que acabe, sin día fijo (el del tercero de 2026 se aplazó sin fecha). Se mira
-# cinco veces al mes y solo hay commit (y despliegue) si llega un trimestre nuevo o cambia
-# algún valor. Si el fichero trae algo raro, el script falla y se conserva el anterior.
-# Horas en UTC.
+# después de que acabe, sin día fijo (el del tercero de 2026 se aplazó sin fecha). Solo hay
+# commit (y despliegue) si llega un trimestre nuevo o cambia algún valor. Si el fichero trae
+# algo raro, el script falla y se conserva el anterior.
 on:
-  schedule:
-    - cron: "37 9 3,9,15,21,27 * *"
   workflow_dispatch:
 
 permissions:

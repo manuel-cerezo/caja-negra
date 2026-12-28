@@ -1,12 +1,13 @@
 name: Actualizar anuncios del CIPAJ
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # Los anuncios para jóvenes del CIPAJ (hoy Info Joven) salen del servicio de datos
-# abiertos del Ayuntamiento de Zaragoza (scripts/actualizar-cipaj.mjs). Se mira cada
-# mañana; solo hay commit (y despliegue) si cambian los anuncios o si la última
-# comprobación, que la página dice, tiene ya una semana. Horas en UTC.
+# abiertos del Ayuntamiento de Zaragoza (scripts/actualizar-cipaj.mjs). Solo hay
+# commit (y despliegue) si cambian los anuncios o si la última comprobación, que la
+# página dice, tiene ya una semana.
 on:
-  schedule:
-    - cron: "41 6 * * *"
   workflow_dispatch:
 
 permissions:

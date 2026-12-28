@@ -1,13 +1,13 @@
 name: Actualizar el padrón
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # El INE publica una vez al año, en diciembre, la población de cada municipio a 1 de enero
-# (la de 2026, el 4 de diciembre). Se mira cada cuatro días en diciembre y enero: el script
-# compara primero la fecha de la tabla y, si es la publicada, acaba en unos segundos sin
-# descargar nada. Si los datos traen algo raro, falla y se conservan los anteriores.
-# Horas en UTC.
+# (la de 2026, el 4 de diciembre). El script compara primero la fecha de la tabla y, si es la
+# publicada, acaba en unos segundos sin descargar nada. Si los datos traen algo raro, falla y se
+# conservan los anteriores.
 on:
-  schedule:
-    - cron: "47 10 */4 1,12 *"
   workflow_dispatch:
 
 permissions:

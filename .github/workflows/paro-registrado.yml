@@ -1,13 +1,14 @@
 name: Actualizar el paro registrado
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # El SEPE da el paro registrado de cada mes a primeros del siguiente, y su fichero de
-# datos abiertos por municipios lo pone al día una semana más tarde. Se mira cada día
-# laborable y solo hay commit (y despliegue) si llega un mes nuevo o cambia uno. Horas en UTC.
-# sede.sepe.gob.es a veces no acepta la conexión (timeout): el script reintenta y, si
-# sigue sin responder, avisa y conserva el fichero anterior; al día siguiente lo vuelve a probar.
+# datos abiertos por municipios lo pone al día una semana más tarde. Solo hay commit (y
+# despliegue) si llega un mes nuevo o cambia uno. Ojo: sede.sepe.gob.es a veces no acepta la
+# conexión (timeout). El script reintenta y, si sigue sin responder, lo avisa y conserva el
+# fichero anterior, y la acción acaba en verde.
 on:
-  schedule:
-    - cron: "41 8 * * 1-5"
   workflow_dispatch:
 
 permissions:

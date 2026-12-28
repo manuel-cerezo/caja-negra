@@ -1,12 +1,13 @@
 name: Actualizar la superficie quemada por incendios
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # EFFIS publica cada semana del año (de siete días, desde el 1 de enero) cuando termina: en 2026 acaban
-# en miércoles, en 2027 en jueves y en 2028 en viernes. Se mira cada sábado, y solo hay commit (y
-# despliegue) si algo ha cambiado. En los primeros días de enero se queda el año anterior. Si trae algo
-# raro o incompleto, el script falla y se conserva el fichero de antes. Hora en UTC.
+# en miércoles, en 2027 en jueves y en 2028 en viernes. Solo hay commit (y despliegue) si algo ha
+# cambiado. En los primeros días de enero se queda el año anterior. Si trae algo raro o incompleto, el
+# script falla y se conserva el fichero de antes.
 on:
-  schedule:
-    - cron: "37 9 * * 6"
   workflow_dispatch:
 
 permissions:

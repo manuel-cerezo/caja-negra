@@ -6,9 +6,9 @@ Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de m
 
 - Antes de empezar cualquier tarea, ejecuta `git fetch origin main` y comprueba la divergencia con `origin/main`.
 - Si `origin/main` tiene commits nuevos, intégralos en `main` antes de modificar archivos. Usa `git merge --ff-only origin/main` cuando sea posible.
-  - Ojo con los commits automáticos: las acciones de GitHub suben el boletín de embalses y los indicadores varias veces por semana.
+  - Ojo con los commits automáticos: un servidor sube los datos a `main` varias veces al día (y GitHub, la temperatura).
 - Conserva el trabajo local ajeno. Si hay divergencia o conflictos, integra y valida los cambios antes de seguir, sin sobrescribir trabajo ni hacer force-push.
-- Vuelve a hacer `git fetch origin main` justo antes de subir: puede haber otras sesiones o acciones publicando en `main` a la vez.
+- Vuelve a hacer `git fetch origin main` justo antes de subir: puede haber otras sesiones, o el servidor de los datos, publicando en `main` a la vez.
 
 ## Tareas
 
@@ -53,7 +53,9 @@ Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de m
 ### Arquitectura
 
 - Conserva la arquitectura: SPA en Vite + React 19 + TypeScript, prerenderizada al construir (`src/prerender.tsx`) y servida como estáticos desde Cloudflare Pages.
-- Los datos que no tienen CORS o que se actualizan por lotes se generan con los scripts de Node de `scripts/`. Los ejecutan las acciones de `.github/workflows/`.
+- Los datos que no tienen CORS o que se actualizan por lotes se generan con los scripts de Node de `scripts/`. Los que se actualizan solos los ejecuta un servidor Linux con `scripts/servidor/` y su tabla `TAREAS` (`datos-servidor.mjs`): ver «Actualización de los datos» en el `README.md`.
+  - Un dato nuevo que se actualice solo necesita su fila en `TAREAS` y su acción en `.github/workflows/`, solo con `workflow_dispatch`, de respaldo. Prueba antes que la fuente responde desde el servidor.
+  - Un script que no pueda leer la fuente debe fallar o decir `::warning::<motivo>. Se conserva…`: así se cuenta como fallo.
 - Las comprobaciones del código no van en Actions: ver «Trabajo en local».
 - El servidor MCP (`mcp/`) es un Worker aparte que se despliega a mano con `npm run mcp:deploy`. Si cambias la forma de un JSON de `public/data/` o algo de `src/` que use, pasa sus tests y despliégalo. Un conjunto nuevo solo entra si su licencia lo permite: ver «Servidor MCP» en el `README.md`.
 
@@ -159,7 +161,7 @@ Reglas comunes de Manuel (18-20/12/2026), adaptadas a opendata: no visitar produ
 - Para ver, revisar o hacer capturas de un cambio, levanta el proyecto en local y pruébalo ahí: `npm run dev` (puerto 5173), o `npm run build` y `npm run preview` (puerto 4173) para ver el HTML prerenderizado. Ciérralo al terminar (ver «Servidores locales»).
 - No visites la web de producción (opendata.manuelcerezo.com): ni con el navegador, ni con Playwright, ni con Lighthouse, ni con capturas o `curl` repetidos. Ensucia la analítica y gasta peticiones.
   - Excepción: comprobar que un despliegue ha salido bien (mejor por la API de Cloudflare) o algo que solo existe en producción, como las cabeceras de `public/_headers` y `public/_redirects`. En ese caso, haz las peticiones mínimas y dilo en el `finish`.
-- Esto no afecta a las fuentes de datos externas (MITECO, REE, INE…), que se prueban desde GitHub Actions por el geobloqueo.
+- Esto no afecta a las fuentes de datos externas (MITECO, REE, INE…), que se pueden probar desde donde se van a ejecutar: el servidor o, si se quedan en GitHub, Actions. Alguna está geobloqueada y solo responde desde uno de los dos. Con pocas peticiones: son servicios públicos.
 - Para instalar en local hace falta `NODE_AUTH_TOKEN` (Savia en GitHub Packages; ver «Scripts» en el `README.md`). Los datos de prueba ya están en `public/data/`.
 
 ### Servidores locales
@@ -177,15 +179,15 @@ Reglas comunes de Manuel (18-20/12/2026), adaptadas a opendata: no visitar produ
   - Lo activa `npm ci` o `npm install`, con el script `prepare` (`scripts/activar-hooks.mjs`), que pone `core.hooksPath = .githooks` para el repositorio y todos sus worktrees. No hace nada en CI ni fuera de git. Si un push no pasa por el hook, comprueba `git config core.hooksPath`.
   - No uses `git push --no-verify` ni desactives el hook salvo que Manuel lo pida expresamente para ese push.
   - Al principio quita las variables `GIT_*` que git pasa a los hooks (`unset $(git rev-parse --local-env-vars)`). Si no, lo que ejecute git por su cuenta puede mirar en el repositorio equivocado, sobre todo en los worktrees.
-  - No se ejecuta en Actions (`CI` o `GITHUB_ACTIONS`): las acciones de datos suben sin él.
+  - No se ejecuta en Actions (`CI` o `GITHUB_ACTIONS`): las acciones de datos suben sin él. El servidor de los datos sí lo pasa: si unos datos nuevos hacen fallar una prueba, aparta ese dato y sube los demás.
   - Comprueba lo que hay en disco, no solo el commit: no subas con cambios ajenos sin commit en el worktree.
   - Los cambios solo de documentación también pasan por el hook. Si en otra máquina no lo tienes activo, puedes omitir tests y build en ellos; dilo en la entrega.
 - **Build de Cloudflare Pages.** Construye con `npm run build:pages` (tests y build, sin navegador): si fallan, no despliega y la web sigue con la versión anterior. Los minutos de build (3.000 al mes) se comparten entre todos los proyectos de la cuenta: no le añadas nada pesado ni con navegador.
-- **GitHub Actions.** Solo quedan las acciones de datos de `.github/workflows/`, porque algunas fuentes están geobloqueadas o solo responden bien desde GitHub. No añadas workflows que repitan el hook.
+- **GitHub Actions.** Solo quedan las acciones de datos de `.github/workflows/`, de respaldo y para lanzarlas a mano: los datos los actualiza el servidor (OD-98). La única con `schedule` es la temperatura, porque su clave solo está allí. Un dato lo publica el servidor o GitHub, nunca los dos: al cambiarlo, `enGitHub` en `TAREAS` y el `schedule` van en el mismo commit, y un test lo comprueba. No añadas workflows que repitan el hook.
   - Cada una lleva `timeout-minutes` y `cache: npm` si instala.
   - Todas comparten el grupo de `concurrency` `datos`, sin `cancel-in-progress`: hacen commit en `main` y cancelarlas perdería datos.
-  - Son programadas, así que no usan filtros `paths`.
-- **Playwright y pruebas de navegador.** No hay tests de navegador. `playwright-core` solo lo usan `npm run miniaturas` e `npm run iconos`, a mano en local (y las miniaturas también en la acción de embalses). Las capturas para revisar un cambio se hacen a mano en local, solo cuando toca interfaz, rutas o componentes. No van en el hook ni en Cloudflare.
+  - No se lanzan con los push, así que no usan filtros `paths`.
+- **Playwright y pruebas de navegador.** No hay tests de navegador. `playwright-core` solo lo usan `npm run miniaturas` e `npm run iconos`, a mano en local (y las miniaturas también el servidor, con cada boletín de embalses). Las capturas para revisar un cambio se hacen a mano en local, solo cuando toca interfaz, rutas o componentes. No van en el hook ni en Cloudflare.
 - **Dependabot.** No se usa.
 - **Windows.** `.gitattributes` con `* text=auto` y LF forzado en `.githooks/*`, que es ejecutable en git (`100755`). No se usa Prettier.
 

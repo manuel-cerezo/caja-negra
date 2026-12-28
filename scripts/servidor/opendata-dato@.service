@@ -1,0 +1,12 @@
+# Dice cómo va un dato y queda en fallo si está fallando (OD-98). La lanza opendata-datos por cada
+# dato que falla: así `systemctl --user --failed`, y el aviso que se le ponga con OnFailure=, dicen
+# cuál es. Vuelve a su sitio sola cuando el dato va bien.
+[Unit]
+Description=OpenData: el dato «%i»
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env node %h/.local/share/opendata-datos/opendata/scripts/servidor/actualizar-datos.mjs --fallo %i
+UMask=0077
+NoNewPrivileges=yes

@@ -1,17 +1,16 @@
 name: Actualizar escasez
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
 # El Observatorio Nacional de la Sequía (MITECO) publica una vez al mes el
 # informe de sequía y escasez, en PDF, pero sin día fijo: de 2024 a 2026 salió
 # cualquier día del mes (alguno, dos veces en el mismo mes), aunque siempre en
 # día laborable y por la mañana (entre las 6 y las 13, hora UTC, de su Last-Modified).
-# Como es mensual, basta con mirarlo cada tres días (los días 1, 4, 7… 31 de cada
-# mes, por la tarde): llega a la web como mucho tres días después. Primero solo
-# se mira la página y la cabecera del PDF (scripts/mirar-escasez.mjs): sin
+# Primero solo se mira la página y la cabecera del PDF (scripts/mirar-escasez.mjs): sin
 # informe nuevo no se instala ni se descarga nada más. Si lo hay y el anexo trae algo raro, el
-# script falla y se conserva el fichero anterior. Horas en UTC.
+# script falla y se conserva el fichero anterior.
 on:
-  schedule:
-    - cron: "37 13 */3 * *"
   workflow_dispatch:
 
 permissions:

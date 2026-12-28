@@ -1,9 +1,10 @@
 name: Actualizar galerías, pozos y manantiales de Tenerife
 
+# Solo a mano, de respaldo: los datos los actualiza un servidor (OD-98), a las horas de la tabla de
+# scripts/servidor/datos-servidor.mjs. Ver «Actualización de los datos» en el README.
+#
+# El inventario del Consejo Insular de Aguas cambia pocas veces al año.
 on:
-  schedule:
-    # El inventario del Consejo Insular de Aguas cambia pocas veces al año: basta una vez al mes.
-    - cron: "29 8 9 * *"
   workflow_dispatch:
 
 permissions:
