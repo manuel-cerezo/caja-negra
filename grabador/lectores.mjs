@@ -479,7 +479,7 @@ export const LECTORES = {
   "ine-poblacion-provincias": seriesIne,
   "ine-paro-provincias": csvIne, "ine-ipc-grupos": csvIne, "ine-vivienda-comunidades": csvIne, "interior-delitos": csvIne,
   "ine-tablas-padron": tablasIne, "ine-tablas-ipc": tablasIne,
-  "sepe-paro-2026": sepe, "sepe-paro-2025": sepe, "sepe-contratos-2026": sepe,
+  "sepe-paro": sepe, "sepe-contratos": sepe,
   "ss-afiliados": pcAxis,
   "mivau-valor-tasado": valorTasado,
   "dgt-24h": trafico, "dgt-24h-provincias": traficoProvincias, "dgt-anuario": anuario,

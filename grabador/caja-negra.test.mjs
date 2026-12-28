@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { estado } from "./estado.mjs";
-import { FUENTES } from "./fuentes.mjs";
-import { CONFIG, avisoEspacio, comprobar, diaEspanol, grabar, leerLineas, leerRegistro, ocupado, problema, sha256 } from "./nucleo.mjs";
+import { PERIODOS, fuentesDe } from "./fuentes.mjs";
+import { CONFIG, avisoEspacio, comprobar, diaEspanol, familia, grabar, leerLineas, leerRegistro, ocupado, problema, sha256 } from "./nucleo.mjs";
 import { firmar, leerClave, pendientes, subir } from "./r2.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
 
@@ -143,7 +143,7 @@ describe("una fuente con formulario, como la de la Seguridad Social", () => {
   const lista = (n, opciones) => `<select name="ctl00$C&#36;${n}$ValuesListBox" multiple>${opciones.map((o, i) => `<option selected="selected" value="${i}">${o}</option>`).join("")}</select>`;
   const formulario = ({ sexo = "TOTAL SEXO", extra = "" } = {}) =>
     `<form><input type="hidden" name="__VIEWSTATE" value="a+b&#47;c=" />${lista(1, ["202610", "202611"])}${lista(2, ["TOTAL NACIONAL", "1. &#193;lava"])}${lista(3, ["R. General", "TODOS LOS REG&#205;MENES"])}${lista(4, ["Hombres", sexo])}${extra}<input type="submit" name="C$ButtonViewTable" value="Continuar&#32;" /></form>`;
-  const fuente = (mas) => ({ ...FUENTES.find((f) => f.id === "ss-afiliados"), pagina: `${base}${TABLA}`, ...mas });
+  const fuente = (mas) => ({ ...fuentesDe("2026-12-29").find((f) => f.id === "ss-afiliados"), pagina: `${base}${TABLA}`, ...mas });
   let enviado;
   beforeEach(() => {
     enviado = null;
@@ -414,10 +414,82 @@ describe("la orden", () => {
   });
 });
 
+describe("un periodo nuevo", () => {
+  const enero = (d) => () => new Date(`2027-01-${d}T03:10:00Z`);
+  const nueva = (mas) => ({ ...csv("aire-2027-01"), filasMin: 2, esperaHasta: "2027-01-14", ...mas });
+  it("mientras está en plazo, que no haya salido no es un hueco; que la web no conteste, sí", async () => {
+    rutas["/viejo"] = "a\n1\n";
+    expect(await noche(enero("01"), [csv("viejo"), nueva()])).toMatchObject({ nuevas: 1, esperando: 1, fallos: 0 });
+    expect(intentos().at(-1)).toMatchObject({ resultado: "aún no", error: "responde 404" });
+    rutas["/aire-2027-01"] = "a\n";
+    expect(await noche(enero("02"), [nueva()])).toMatchObject({ esperando: 1, fallos: 0 });
+    const dicho = estado({ datos, fuentes: [csv("viejo"), nueva()], config, ahora: enero("02")() }).texto;
+    expect(dicho).toMatch(/2027-01-01 {2}1 de 1 fuentes/);
+    expect(dicho).toMatch(/Ninguna fuente ha fallado/);
+    expect(dicho).toMatch(/aún no han salido: aire-2027-01/);
+    expect(await noche(enero("03"), [nueva({ url: "http://127.0.0.1:1/" })])).toMatchObject({ esperando: 0, fallos: 1 });
+  });
+  it("pasado el plazo, o si ya había salido, es un hueco", async () => {
+    expect(await noche(enero("15"), [nueva()])).toMatchObject({ esperando: 0, fallos: 1 });
+    rutas["/aire-2027-01"] = "a\n1\n";
+    expect(await noche(() => new Date("2027-01-05T03:10:00Z"), [nueva()])).toMatchObject({ nuevas: 1 });
+    delete rutas["/aire-2027-01"];
+    expect(await noche(enero("06"), [nueva()])).toMatchObject({ esperando: 0, fallos: 1 });
+  });
+  it("si no se sabe el nombre, prueba uno cada noche y se queda con el que funciona", async () => {
+    const f = nueva({ filasMin: 1, alternativas: ["/dic2026", "/Dic_2026", "/dic26"].map((r) => `${base}${r}`) });
+    rutas["/Dic_2026"] = "a\n1\n";
+    for (const d of ["01", "02", "03", "04", "05"]) await noche(enero(d), [f]);
+    const vistas = pedidas.map((p) => p.url), acierto = vistas.indexOf("/Dic_2026");
+    expect(vistas).toHaveLength(5);
+    expect(new Set(vistas.slice(0, acierto + 1)).size).toBe(acierto + 1);
+    expect(vistas.slice(acierto)).toEqual(Array(5 - acierto).fill("/Dic_2026"));
+  });
+  it("la lista de cada noche la da una función", async () => {
+    rutas["/a"] = "1";
+    await noche(enero("01"), (dia) => [csv(dia === "2027-01-01" ? "a" : "b")]);
+    expect(intentos()[0].fuente).toBe("a");
+  });
+});
+
 describe("la lista de fuentes", () => {
-  it("está completa, sin claves en las direcciones y sin repetir", () => {
-    expect(new Set(FUENTES.map((f) => f.id)).size).toBe(FUENTES.length);
-    for (const f of FUENTES) {
+  const ids = (dia) => fuentesDe(dia).map((f) => f.id);
+  const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
+  it("el 29 de diciembre son las 54 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
+    const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
+    expect(antes).toHaveLength(54);
+    expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
+    expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
+    const de = (id, dia) => decodeURIComponent(fuentesDe(dia).find((f) => f.id === id).url).replaceAll("+", " ");
+    expect(de("cat-aire", "2027-01-01")).toContain("between '2026-12-01T00:00:00' and '2026-12-31T23:59:59'");
+    expect(de("cat-aire-2027-02", "2027-02-01")).toContain("between '2027-02-01T00:00:00' and '2027-02-28T23:59:59'");
+    expect(de("euskadi-aire-2027", "2027-01-01")).toContain("calidad_aire_2027");
+    expect(de("effis-semanas-2027", "2027-01-01")).toContain("year=2027");
+  });
+  it("el paro, los contratos y las presas de 2027 se piden desde febrero, y lo demás cuando suele salir", () => {
+    expect(ids("2027-01-31").filter((id) => /^sepe/.test(id))).toEqual(["sepe-paro-2025", "sepe-paro-2026", "sepe-contratos-2026"]);
+    expect(ids("2027-02-01").filter((id) => /^(sepe|gran)/.test(id))).toEqual(["sepe-paro-2026", "sepe-paro-2027", "sepe-contratos-2026", "sepe-contratos-2027", "gran-canaria-presas", "gran-canaria-presas-2027"]);
+    const delitos = fuentesDe("2027-03-01").find((f) => f.id === "interior-delitos-2026-t4");
+    expect(delitos).toMatchObject({ nombre: expect.stringContaining("cuarto trimestre de 2026"), pagina: expect.stringContaining("/20264/") });
+    expect(fuentesDe("2027-04-01").find((f) => f.id === "sanidad-espera-2026-s2").alternativas[0]).toMatch(/LISTAS_PUBLICACION_dic2026\.pdf$/);
+    expect(fuentesDe("2027-04-01").find((f) => f.id === "sanidad-recetas-2027").pagina).toMatch(/CCAA_INGESA\/2027\/home\.htm$/);
+  });
+  it("reconoce la página de recetas, que escribe las tildes en HTML", () => {
+    const recetas = fuentesDe("2026-12-29").find((f) => f.id === "sanidad-recetas");
+    expect(problema(Buffer.from("<table><tr><td>GASTO FARMAC&Eacute;UTICO A TRAV&Eacute;S DE RECETA OFICIAL</td></tr></table>"), recetas)).toBeNull();
+    expect(problema(Buffer.from("<p>Mantenimiento</p>"), recetas)).toMatch(/no trae/);
+  });
+  it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
+    const todas = PERIODOS.map((p) => p.familia);
+    for (const p of PERIODOS) expect(p.sigue, p.familia).toBeGreaterThanOrEqual(p.tarda - p.empieza);
+    for (const dia of dias) {
+      const hoy = ids(dia), de = hoy.map(familia);
+      expect(new Set(hoy).size, dia).toBe(hoy.length);
+      for (const f of todas) expect([1, 2, 3], `${f}, ${dia}`).toContain(de.filter((x) => x === f).length);
+    }
+  });
+  it("está completa y sin claves en las direcciones, hoy y dentro de un año", () => {
+    for (const f of [...fuentesDe("2026-12-29"), ...fuentesDe("2027-12-29")]) {
       expect(f.id).toMatch(/^[a-z0-9-]+$/);
       for (const campo of ["nombre", "organismo", "condiciones"]) expect(f[campo], `${f.id}: ${campo}`).toBeTruthy();
       expect(f.usa === null || f.usa.startsWith("/"), f.id).toBe(true);

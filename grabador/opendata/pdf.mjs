@@ -1,4 +1,4 @@
-// Copiado de scripts/pdf.mjs (38daef6), sin cambios. Si cambia allí, se vuelve a copiar.
+// Copiado de opendata/scripts/pdf.mjs (38daef6), sin cambios. Si cambia allí, se vuelve a copiar.
 // Lee de un PDF lo que hace falta para sacar una tabla con celdas de colores: los
 // textos con su posición y los rectángulos rellenos con su color. Usa pdf.js
 // (pdfjs-dist), sin pintar nada.

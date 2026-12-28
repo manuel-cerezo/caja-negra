@@ -36,6 +36,12 @@ export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex"
 /** El día en España: una pasada pertenece a la noche del día en que empieza. */
 export const diaEspanol = (fecha = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Madrid" }).format(fecha);
 
+/**
+ * El nombre de una fuente sin su periodo: «cat-aire-2027-01» y «cat-aire» son la misma, de meses distintos. Cada
+ * periodo se graba como una fuente aparte, y así un año nuevo no se compara nunca con el viejo.
+ */
+export const familia = (id) => id.replace(/-20\d\d(?:-(?:\d\d|t\d|s\d))?$/, "");
+
 class Corte extends Error {}
 
 /**
@@ -128,7 +134,7 @@ export async function descargar(direccion, opciones) {
 }
 
 /** Qué le pasa a una respuesta que no es lo que se pidió; null si está bien. */
-export function problema(cuerpo, { tipo, contiene, filasMax }) {
+export function problema(cuerpo, { tipo, contiene, filasMin, filasMax }) {
   if (!cuerpo.length) return "respuesta vacía";
   const principio = cuerpo.subarray(0, 512).toString("latin1").replace(/^ï»¿/, "").trimStart();
   if (tipo === "pdf" && !principio.startsWith("%PDF")) return "no es un PDF";
@@ -149,6 +155,7 @@ export function problema(cuerpo, { tipo, contiene, filasMax }) {
     if (Array.isArray(datos) && !datos.length) return "lista vacía";
   }
   if (contiene && !cuerpo.includes(contiene)) return `no trae «${contiene}»`;
+  if (filasMin && cuerpo.toString("latin1").trimEnd().split("\n").length < filasMin) return "aún no trae ninguna fila";
   if (filasMax && cuerpo.toString("latin1").trimEnd().split("\n").length >= filasMax) return `faltan filas: llega al máximo de ${filasMax}`;
   return null;
 }
@@ -203,13 +210,15 @@ const limpiar = (texto) => texto.replace(/&amp;|&#38;|\\\//g, (c) => LIMPIA[c]);
 
 /**
  * Graba lo que falte de la noche: cada fuente se intenta una sola vez al día, salga bien o mal, aunque
- * el programa se lance varias veces. Devuelve null si no había nada que hacer.
+ * el programa se lance varias veces. Devuelve null si no había nada que hacer. `fuentes` es una lista, o una
+ * función que da la de cada noche.
  */
-export async function grabar({ datos, fuentes, ahora = () => new Date(), config: ajustes = {}, avisar = () => {} }) {
+export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), config: ajustes = {}, avisar = () => {} }) {
   const config = { ...CONFIG, ...ajustes };
   const inicio = ahora();
   const noche = diaEspanol(inicio);
   if (noche < config.desde || (config.hasta && noche > config.hasta)) return null;
+  const fuentes = typeof lista === "function" ? lista(noche) : lista;
 
   mkdirSync(join(datos, "registro"), { recursive: true, mode: 0o700 });
   const antes = leerRegistro(datos);
@@ -232,7 +241,7 @@ export async function grabar({ datos, fuentes, ahora = () => new Date(), config:
     fsyncSync(registro);
   };
   const enCurso = join(datos, "en-curso.json");
-  const cuenta = { nuevas: 0, iguales: 0, fallos: 0 };
+  const cuenta = { nuevas: 0, iguales: 0, esperando: 0, fallos: 0 };
   // Lo de esta noche que ya se bajó en una pasada anterior también cuenta.
   let bajado = deHoy.filter((l) => l.tipo === "intento").reduce((suma, l) => suma + (l.descargado ?? 0), 0);
   let enDisco = ocupado(datos);
@@ -260,11 +269,18 @@ export async function grabar({ datos, fuentes, ahora = () => new Date(), config:
     }
   }
 
+  /** Si no se sabe cómo se llamará el fichero nuevo, se prueba un nombre cada noche, y el que funcione se queda. */
+  const urlDe = ({ id, url, alternativas }) => (alternativas ? ultima.get(id)?.direccion ?? alternativas[Math.round(Date.parse(noche) / 86_400_000) % alternativas.length] : url);
+
   async function intentar(fuente) {
     const empieza = Date.now();
     const bajadoAntes = bajado;
-    const linea = { tipo: "intento", noche, hora: ahora().toISOString(), fuente: fuente.id, direccion: fuente.pagina ?? fuente.url, estado: null };
-    const cerrar = (resto) => ({ ...linea, ...resto, descargado: bajado - bajadoAntes, ms: Date.now() - empieza });
+    const linea = { tipo: "intento", noche, hora: ahora().toISOString(), fuente: fuente.id, direccion: fuente.pagina ?? urlDe(fuente), estado: null };
+    const cerrar = (resto) => {
+      // Un periodo recién empezado puede no estar publicado: mientras esté en plazo y la web conteste, no es un hueco.
+      const esperando = resto.resultado === "fallo" && linea.estado !== null && noche <= (fuente.esperaHasta ?? "") && !ultima.has(fuente.id);
+      return { ...linea, ...resto, ...(esperando && { resultado: "aún no" }), descargado: bajado - bajadoAntes, ms: Date.now() - empieza };
+    };
     const pide = (direccion, sesion) => bajar(direccion, fuente, bajado - bajadoAntes, sesion);
     // Las webs con formulario guardan lo elegido en la sesión, que va en una cookie.
     const cookies = fuente.formulario ? new Map() : undefined;
@@ -319,7 +335,7 @@ export async function grabar({ datos, fuentes, ahora = () => new Date(), config:
     for (const fuente of pendientes) {
       let linea;
       if (cortada?.noche === noche && cortada.fuente === fuente.id) {
-        linea = { tipo: "intento", noche, hora: cortada.hora, fuente: fuente.id, direccion: fuente.pagina ?? fuente.url, estado: null, resultado: "fallo", error: "el programa se cortó a mitad de esta fuente" };
+        linea = { tipo: "intento", noche, hora: cortada.hora, fuente: fuente.id, direccion: fuente.pagina ?? urlDe(fuente), estado: null, resultado: "fallo", error: "el programa se cortó a mitad de esta fuente" };
       } else {
         escribirSeguro(enCurso, JSON.stringify({ noche, fuente: fuente.id, hora: ahora().toISOString() }));
         linea = await intentar(fuente);
@@ -330,7 +346,7 @@ export async function grabar({ datos, fuentes, ahora = () => new Date(), config:
         ultima.set(fuente.id, linea);
         guardados.set(`${fuente.id} ${linea.sha256}`, linea);
       }
-      cuenta[{ nueva: "nuevas", igual: "iguales" }[linea.resultado] ?? "fallos"]++;
+      cuenta[{ nueva: "nuevas", igual: "iguales", "aún no": "esperando" }[linea.resultado] ?? "fallos"]++;
       avisar(`${fuente.id}: ${linea.resultado}${linea.error ? `, ${linea.error}` : `, ${linea.bytes} bytes`}`);
     }
     apuntar({ tipo: "fin", noche, hora: ahora().toISOString(), ...cuenta, descargado: bajado, enDisco: ocupado(datos) });

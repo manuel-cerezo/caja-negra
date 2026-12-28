@@ -11,8 +11,10 @@ export function resumir(registro, { desde, hasta }, hoy) {
   const noches = [];
   for (let dia = desde; (!hasta || dia <= hasta) && dia <= hoy; dia = siguiente(dia)) {
     const lineas = registro.filter((l) => l.noche === dia);
-    const esperadas = [...new Set(lineas.filter((l) => l.tipo === "inicio").flatMap((l) => l.fuentes))];
     const intentos = new Map(lineas.filter((l) => l.tipo === "intento").map((l) => [l.fuente, l]));
+    const pedidas = [...new Set(lineas.filter((l) => l.tipo === "inicio").flatMap((l) => l.fuentes))];
+    // Un periodo nuevo que la fuente aún no ha publicado no es un hueco.
+    const esperadas = pedidas.filter((id) => intentos.get(id)?.resultado !== "aún no");
     const fallos = esperadas.filter((id) => !intentos.has(id) || !bien(intentos.get(id))).map((id) => ({ id, error: intentos.get(id)?.error ?? "no se llegó a pedir" }));
     noches.push({
       dia,
@@ -24,14 +26,16 @@ export function resumir(registro, { desde, hasta }, hoy) {
       nuevas: [...intentos.values()].filter((l) => l.resultado === "nueva").length,
       bytes: [...intentos.values()].reduce((s, l) => s + (l.comprimido ?? 0), 0),
       fallos,
+      esperando: pedidas.filter((id) => !esperadas.includes(id)),
     });
   }
   return noches;
 }
 
-export function estado({ datos, fuentes, config: ajustes = {}, ahora = new Date() }) {
+export function estado({ datos, fuentes: lista, config: ajustes = {}, ahora = new Date() }) {
   const config = { ...CONFIG, ...ajustes };
   const hoy = diaEspanol(ahora);
+  const fuentes = typeof lista === "function" ? lista(hoy) : lista;
   const noches = resumir(leerRegistro(datos), config, hoy);
   const enMarcha = (n) => n.dia === hoy && !n.arranco;
   const sinArrancar = noches.filter((n) => !n.arranco && !enMarcha(n));
@@ -54,6 +58,8 @@ export function estado({ datos, fuentes, config: ajustes = {}, ahora = new Date(
     const pedida = noches.filter((n) => n.arranco).length;
     salida.push(`  ${id}: ${f.veces} de ${pedida}, ${f.dia}, ${f.error}${fuentes.some((x) => x.id === id) ? "" : " (ya no está en la lista)"}`);
   }
+  const esperando = noches.findLast((n) => n.arranco)?.esperando ?? [];
+  if (esperando.length) salida.push(`Periodos nuevos que aún no han salido: ${esperando.join(", ")}.`);
   const subidas = leerSubidas(datos);
   const subido = subidas.filter((l) => l.ok);
   const faltan = pendientes(datos);

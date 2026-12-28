@@ -14,7 +14,8 @@ import { subir } from "./r2.mjs";
 const { CAJA_NEGRA_DATOS: datos, CAJA_NEGRA_CLAVE: ficheroClave, CAJA_NEGRA_FUENTES: otras, CAJA_NEGRA_AVISO: ordenAviso } = process.env;
 if (!datos) throw new Error("Falta CAJA_NEGRA_DATOS, la carpeta donde se guarda.");
 // Para probar contra un servidor local: otra lista, y otros ajustes si los exporta.
-const { FUENTES: fuentes, CONFIG: config } = await import(otras ? pathToFileURL(otras).href : "./fuentes.mjs");
+const { FUENTES, fuentesDe, CONFIG: config } = await import(otras ? pathToFileURL(otras).href : "./fuentes.mjs");
+const fuentes = fuentesDe ?? FUENTES;
 mkdirSync(datos, { recursive: true, mode: 0o700 });
 
 const orden = process.argv[2];
@@ -23,7 +24,7 @@ if (orden === "grabar") {
   try {
     const hecho = await grabar({ datos, fuentes, config, avisar: console.log });
     aviso = hecho?.aviso;
-    console.log(hecho ? `Noche del ${hecho.noche}: ${hecho.nuevas} con cambios, ${hecho.iguales} iguales, ${hecho.fallos} huecos.` : "Nada que grabar: lo de hoy ya se ha pedido.");
+    console.log(hecho ? `Noche del ${hecho.noche}: ${hecho.nuevas} con cambios, ${hecho.iguales} iguales, ${hecho.fallos} huecos${hecho.esperando ? ` y ${hecho.esperando} que aún no han salido` : ""}.` : "Nada que grabar: lo de hoy ya se ha pedido.");
   } catch (error) {
     fallo = error;
   }

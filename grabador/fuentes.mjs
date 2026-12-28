@@ -9,6 +9,7 @@
 //   contiene, filasMax  más comprobaciones; topeMB, pausa y plazo cambian lo normal de nucleo.mjs
 //
 // Las fechas de las direcciones son fijas a propósito: así, si cambia la respuesta, es que ha cambiado la fuente.
+// Las que van por meses, trimestres o años están en PERIODOS: cada periodo es una fuente aparte (OD-109).
 
 import { elegirAfiliados } from "./seg-social.mjs";
 
@@ -30,10 +31,12 @@ const serieIne = (codigo) => `https://servicios.ine.es/wstempus/js/ES/DATOS_SERI
 const sparql = (consulta) => conParametros("https://datos.gob.es/virtuoso/sparql", { query: consulta, format: "text/csv" });
 const DGT_CIFRAS = "https://www.dgt.es/export/sites/web-DGT/.galleries/downloads/dgt-en-cifras";
 const SANIDAD_ESPERA = "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/docs";
-const SANIDAD_RECETAS = "https://www.sanidad.gob.es/areas/farmacia/consumoMedicamentos/facturacionRecetas/CCAA_INGESA/2026";
+const SANIDAD_RECETAS = "https://www.sanidad.gob.es/areas/farmacia/consumoMedicamentos/facturacionRecetas/CCAA_INGESA";
+const SANIDAD_HOSPITALES = "https://www.sanidad.gob.es/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs";
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
 
-export const FUENTES = [
+/** Las que se piden siempre igual. */
+const FIJAS = [
   // Lo que ya usa la web.
   { id: "ine-ipc", nombre: "IPC, variación anual", ...INE, usa: "/indicadores", tipo: "json", url: serieIne("IPC290750"), contiene: '"Data"' },
   { id: "ine-pib", nombre: "PIB, variación anual", ...INE, usa: "/indicadores", tipo: "json", url: serieIne("CNTR6723"), contiene: '"Data"' },
@@ -46,8 +49,6 @@ export const FUENTES = [
   { id: "ine-paro-provincias", nombre: "Paro por provincias (EPA, tabla 65349)", ...INE, usa: "/indicadores", tipo: "csv", url: "https://www.ine.es/jaxiT3/files/t/csv_bdsc/65349.csv" },
   { id: "ine-poblacion-provincias", nombre: "Población por provincias (tabla 56945)", ...INE, usa: "/criminalidad", tipo: "json", url: "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/56945?tv=356:15668&tv=18:451&date=20160101:&tip=AM" },
   { id: "ine-tablas-padron", nombre: "Tablas del padrón y cuándo se cambiaron", ...INE, usa: "/padron", tipo: "json", url: "https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/DPOP" },
-  { id: "sepe-paro-2026", nombre: "Paro registrado por municipio, 2026", ...SEPE, usa: "/paro", url: `${SEPE_DATOS}/Paro_por_municipios_2026_csv.csv` },
-  { id: "sepe-paro-2025", nombre: "Paro registrado por municipio, 2025", ...SEPE, usa: "/paro", url: `${SEPE_DATOS}/Paro_por_municipios_2025_csv.csv` },
   {
     // Las dos primeras noches son huecos: usaba el enlace directo al fichero, que la Seguridad Social ha quitado.
     id: "ss-afiliados", nombre: "Afiliados medios por provincia, total de regímenes y de sexos", organismo: "Ministerio de Inclusión, Seguridad Social y Migraciones", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal", usa: "/paro", tipo: "texto", contiene: "DATA=",
@@ -56,16 +57,8 @@ export const FUENTES = [
     monta: ([destino]) => `${destino.split("?")[0]}?downloadfile=FileTypePX`,
   },
   { id: "mivau-valor-tasado", nombre: "Valor tasado de la vivienda", organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "CC BY 4.0, según su ficha en datos.gob.es", usa: "/vivienda", tipo: "csv", url: "https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP006_01.csv" },
-  {
-    id: "interior-delitos", nombre: "Delitos conocidos por provincia, balance del tercer trimestre de 2026", organismo: "Ministerio del Interior, Portal Estadístico de Criminalidad",
-    condiciones: "Reutilización con cita de la fuente y la fecha. https://estadisticasdecriminalidad.ses.mir.es/publico/portalestadistico/avisoLegal.html", usa: "/criminalidad", tipo: "csv",
-    pagina: "https://estadisticasdecriminalidad.ses.mir.es/sec/dynPx/inebase/index.htm?type=pcaxis&path=/DatosBalanceAnt/20263/&file=pcaxis",
-    enlace: /Tabla\.htm\?path=\/(\w+)\/l0\/&amp;file=(\d+)\.px[^>]*>[^<]*\.\s*Provincias\s*</,
-    monta: ([, carpeta, fichero]) => `https://estadisticasdecriminalidad.ses.mir.es/sec/jaxiPx/files/_px/es/csv_bdsc/${carpeta}/l0/${fichero}.csv_bdsc?nocab=1`,
-  },
   { id: "dgt-24h", nombre: "Muertos en carretera, informe diario", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-CC.pdf` },
   { id: "dgt-24h-provincias", nombre: "Muertos en carretera, informe diario por provincias", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-PROV.pdf` },
-  { id: "dgt-anuario", nombre: "Series históricas del anuario de accidentes de 2025", ...DGT, tipo: "zip", url: `${DGT_CIFRAS}/publicaciones/Series-Historicas-Anuario-Accidentes/Series-Historicas-Anuario-Accidentes-2025.xlsx` },
   { id: "eurostat-paro", nombre: "Paro en España y la UE", ...EUROSTAT, usa: "/europa", url: eurostat("une_rt_m", [...ESPANA_Y_UE, ["sex", "T"], ["unit", "PC_ACT"], ["s_adj", "SA"]]) },
   // Hasta el 28/12/2026 se pedía prc_hicp_manr, que Eurostat cerró con el dato de diciembre de 2025.
   { id: "eurostat-inflacion", nombre: "Inflación armonizada en España y la UE", ...EUROSTAT, usa: "/europa", url: eurostat("prc_hicp_minr", [...ESPANA_Y_UE, ["coicop18", "TOTAL"], ["unit", "RCH_A"]]) },
@@ -92,10 +85,8 @@ export const FUENTES = [
     monta: ([, ruta]) => `https://www.caib.es/sites/aigua/es/${ruta}`,
   },
   { id: "chg-ceuta-melilla", nombre: "Embalses de Ceuta y Melilla", organismo: "Confederación Hidrográfica del Guadalquivir", condiciones: "Citar el origen. https://www.chguadalquivir.es/saih/AvisoLegal.aspx", usa: "/embalses", tipo: "html", url: "https://www.chguadalquivir.es/saih/CeutaMelilla.aspx" },
-  { id: "gran-canaria-presas", nombre: "Presas de Gran Canaria, 2026", organismo: "Consejo Insular de Aguas de Gran Canaria", condiciones: "Citar el origen. https://www.aguasgrancanaria.com/el_consejo/avisos.php", usa: "/embalses", tipo: "zip", url: "https://www.aguasgrancanaria.com/pdfs/Presas/Volumenes/2026.xlsx" },
   { id: "ign-terremotos", nombre: "Últimos terremotos", organismo: "Instituto Geográfico Nacional", condiciones: "CC BY 4.0. https://www.ign.es/web/ign/portal/info-aviso-legal", usa: "/?capa=terremotos", tipo: "texto", url: "https://www.ign.es/web/resources/sismologia/tproximos/terremotos.js" },
   { id: "effis-totales", nombre: "Superficie quemada, total de cada año", organismo: "EFFIS, Copernicus", condiciones: "CC BY 4.0. https://forest-fire.emergency.copernicus.eu/about-effis/data-license", usa: "/incendios", tipo: "json", url: "https://api2.effis.emergency.copernicus.eu/statistics/v2/effis/estimatesbycountry?country=ESP" },
-  { id: "effis-semanas", nombre: "Superficie quemada, semanas de 2026", organismo: "EFFIS, Copernicus", condiciones: "CC BY 4.0. https://forest-fire.emergency.copernicus.eu/about-effis/data-license", usa: "/incendios", tipo: "json", url: "https://api2.effis.emergency.copernicus.eu/statistics/v2/effis/weekly?country=ESP&year=2026" },
   {
     id: "cnmc-banda-ancha", nombre: "Líneas de banda ancha fija", organismo: "Comisión Nacional de los Mercados y la Competencia", condiciones: "CC BY-SA 4.0. https://data.cnmc.es/recursos/licencias-y-reutilizacion", usa: "/banda-ancha", tipo: "csv",
     pagina: "https://catalogodatos.cnmc.es/api/3/action/package_show?id=8d81269f-6806-4f94-9b6f-9e4bb9f077b4", enlace: /"url":\s*"([^"]+\.csv)"/,
@@ -106,21 +97,87 @@ export const FUENTES = [
   { id: "ine-ipc-grupos", nombre: "IPC por grupos (tabla 76125)", ...INE, usa: null, tipo: "csv", url: "https://www.ine.es/jaxiT3/files/t/csv_bdsc/76125.csv" },
   { id: "ine-vivienda-comunidades", nombre: "Índice de precios de vivienda por comunidades (tabla 80270)", ...INE, usa: null, tipo: "csv", url: "https://www.ine.es/jaxiT3/files/t/csv_bdsc/80270.csv" },
   { id: "ine-tablas-ipc", nombre: "Tablas del IPC y cuándo se cambiaron", ...INE, usa: null, tipo: "json", url: "https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/IPC" },
-  { id: "sepe-contratos-2026", nombre: "Contratos por municipio, 2026 (solo recuentos)", ...SEPE, usa: null, url: `${SEPE_DATOS}/Contratos_por_municipios_2026_csv.csv` },
   { id: "eurostat-deficit-deuda", nombre: "Déficit y deuda pública", ...EUROSTAT, usa: null, url: eurostat("gov_10dd_edpt1", [...ESPANA_Y_UE, ["unit", "PC_GDP"], ["sector", "S13"]]) },
-  { id: "sanidad-espera", nombre: "Listas de espera, junio de 2026", ...SANIDAD, url: `${SANIDAD_ESPERA}/LISTAS_PUBLICACION_jun2026.pdf` },
-  { id: "sanidad-espera-comunidades", nombre: "Listas de espera por comunidades, junio de 2026", ...SANIDAD, url: `${SANIDAD_ESPERA}/Datos_ccaa_jun2026_.pdf` },
-  // De un mes a otro la página cambia de nombre; el año va fijo, como en los demás.
-  { id: "sanidad-recetas", nombre: "Recetas: envases y gasto por comunidad, último mes de 2026", ...SANIDAD, tipo: "html", contiene: "GASTO FARMACÉUTICO", pagina: `${SANIDAD_RECETAS}/home.htm`, enlace: /href="((?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\.htm)"/ },
   { id: "sanidad-abortos", nombre: "Abortos: total, edad, comunidad y motivo", ...SANIDAD, tipo: "html", contiene: "Total I.V.E.", url: "https://www.sanidad.gob.es/areas/promocionPrevencion/embarazo/datosEstadisticos.htm" },
-  { id: "sanidad-hospitales", nombre: "Catálogo Nacional de Hospitales, 2026", ...SANIDAD, tipo: "zip", url: "https://www.sanidad.gob.es/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs/CNH_2026_P.xlsx" },
   // Los dos puntos de «Real..xls» están así en la web.
   { id: "sanidad-gasto", nombre: "Gasto sanitario público, 2002-2024", ...SANIDAD, tipo: "xls", url: "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/gastoSanitario2005/tablasEstEGSP/egspGastoReal..xls" },
   { id: "cat-alquiler", nombre: "Alquiler medio por municipio, desde 2024", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qww9-bvhh.csv", { $where: "`any` >= 2024", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   { id: "cat-delitos", nombre: "Delitos conocidos por los Mossos, desde 2025", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qnyt-emjc.csv", { $where: "`any` >= 2025", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
-  { id: "cat-aire", nombre: "Calidad del aire por horas, diciembre de 2026", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/tasf-thgu.csv", { $where: "data between '2026-12-01T00:00:00' and '2026-12-31T23:59:59'", $order: "data,codi_eoi,contaminant", $limit: "50000" }), filasMax: 50_001 },
-  { id: "euskadi-aire", nombre: "Calidad del aire por horas, 2026", organismo: "Gobierno Vasco", condiciones: "CC BY, según su ficha. https://opendata.euskadi.eus/catalogo/-/calidad-aire-en-euskadi-2026/", usa: null, tipo: "zip", url: "https://opendata.euskadi.eus/contenidos/ds_informes_estudios/calidad_aire_2026/es_def/adjuntos/datos_historicos_csv.zip" },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
   { id: "catalogo-organismos", nombre: "Catálogo: cuántos conjuntos tiene cada organismo", ...CATALOGO, url: sparql("select ?p (count(distinct ?d) as ?n) where {?d a <http://www.w3.org/ns/dcat#Dataset> . ?d <http://purl.org/dc/terms/publisher> ?p} group by ?p order by ?p") },
   { id: "catalogo-estado", nombre: "Catálogo: lista de conjuntos del Estado, sin los del INE", ...CATALOGO, url: sparql('select distinct ?d where {?d a <http://www.w3.org/ns/dcat#Dataset> . filter(regex(str(?d),"^https?://datos.gob.es/catalogo/e") && !regex(str(?d),"/catalogo/ea0042823-"))} order by ?d') },
 ];
+
+const dos = (n) => String(n).padStart(2, "0");
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const ORDINAL = ["primer", "segundo", "tercer", "cuarto"];
+const EFFIS = { organismo: "EFFIS, Copernicus", condiciones: "CC BY 4.0. https://forest-fire.emergency.copernicus.eu/about-effis/data-license" };
+/** De un semestre se publica la foto de su último mes. */
+const foto = ({ ano, n }) => ({ mes: n === 1 ? "junio" : "diciembre", corto: n === 1 ? "jun" : "dic", ano });
+/** Los informes de las listas de espera los nombran a mano («dic2024», «dic_2022», «jun25»…): se prueba uno cada noche. */
+const conNombres = (principio, p, final = "") => {
+  const { corto, ano } = foto(p), Corto = corto.replace(/^./, (c) => c.toUpperCase());
+  const alternativas = [`${corto}${ano}${final}`, `${corto}${ano}${final ? "" : "_"}`, `${Corto}_${ano}`, `${corto}_${ano}`, `${corto}${ano % 100}`].map((n) => `${SANIDAD_ESPERA}/${principio}_${n}.pdf`);
+  return { url: alternativas[0], ...(p.clave !== "2026-s1" && { alternativas }) };
+};
+
+/**
+ * Las fuentes que cambian de dirección con el mes, el trimestre o el año. Días contados desde que empieza el periodo:
+ *   cada      cuántos meses dura un periodo
+ *   primero   el primero que se grabó, y `id`, el nombre que tenía entonces, si no llevaba el periodo
+ *   empieza   cuándo se empieza a pedir: poco antes de lo que suele tardar en salir
+ *   tarda     hasta cuándo es normal que no esté: después ya cuenta como un hueco
+ *   sigue     cuántos días más se pide el anterior, desde que se empieza con el nuevo, porque aún se corrige
+ */
+export const PERIODOS = [
+  { familia: "sepe-paro", cada: 12, primero: "2025", empieza: 31, tarda: 90, sigue: 365, haz: ({ ano }) => ({ nombre: `Paro registrado por municipio, ${ano}`, ...SEPE, usa: "/paro", url: `${SEPE_DATOS}/Paro_por_municipios_${ano}_csv.csv` }) },
+  { familia: "sepe-contratos", cada: 12, primero: "2026", empieza: 31, tarda: 90, sigue: 120, haz: ({ ano }) => ({ nombre: `Contratos por municipio, ${ano} (solo recuentos)`, ...SEPE, usa: null, url: `${SEPE_DATOS}/Contratos_por_municipios_${ano}_csv.csv` }) },
+  {
+    familia: "interior-delitos", id: "interior-delitos", cada: 3, primero: "2026-t3", empieza: 107, tarda: 232, sigue: 130,
+    haz: ({ ano, n }) => ({
+      nombre: `Delitos conocidos por provincia, balance del ${ORDINAL[n - 1]} trimestre de ${ano}`, organismo: "Ministerio del Interior, Portal Estadístico de Criminalidad",
+      condiciones: "Reutilización con cita de la fuente y la fecha. https://estadisticasdecriminalidad.ses.mir.es/publico/portalestadistico/avisoLegal.html", usa: "/criminalidad", tipo: "csv",
+      pagina: `https://estadisticasdecriminalidad.ses.mir.es/sec/dynPx/inebase/index.htm?type=pcaxis&path=/DatosBalanceAnt/${ano}${n}/&file=pcaxis`,
+      enlace: /Tabla\.htm\?path=\/(\w+)\/l0\/&amp;file=(\d+)\.px[^>]*>[^<]*\.\s*Provincias\s*</,
+      monta: ([, carpeta, fichero]) => `https://estadisticasdecriminalidad.ses.mir.es/sec/jaxiPx/files/_px/es/csv_bdsc/${carpeta}/l0/${fichero}.csv_bdsc?nocab=1`,
+    }),
+  },
+  { familia: "dgt-anuario", id: "dgt-anuario", cada: 12, primero: "2025", empieza: 546, tarda: 760, sigue: 215, haz: ({ ano }) => ({ nombre: `Series históricas del anuario de accidentes de ${ano}`, ...DGT, tipo: "zip", url: `${DGT_CIFRAS}/publicaciones/Series-Historicas-Anuario-Accidentes/Series-Historicas-Anuario-Accidentes-${ano}.xlsx` }) },
+  { familia: "gran-canaria-presas", id: "gran-canaria-presas", cada: 12, primero: "2026", empieza: 31, tarda: 90, sigue: 90, haz: ({ ano }) => ({ nombre: `Presas de Gran Canaria, ${ano}`, organismo: "Consejo Insular de Aguas de Gran Canaria", condiciones: "Citar el origen. https://www.aguasgrancanaria.com/el_consejo/avisos.php", usa: "/embalses", tipo: "zip", url: `https://www.aguasgrancanaria.com/pdfs/Presas/Volumenes/${ano}.xlsx` }) },
+  { familia: "effis-semanas", id: "effis-semanas", cada: 12, primero: "2026", empieza: 0, tarda: 21, sigue: 60, haz: ({ ano }) => ({ nombre: `Superficie quemada, semanas de ${ano}`, ...EFFIS, usa: "/incendios", tipo: "json", contiene: "banfweekly", url: `https://api2.effis.emergency.copernicus.eu/statistics/v2/effis/weekly?country=ESP&year=${ano}` }) },
+  { familia: "sanidad-espera", id: "sanidad-espera", cada: 6, primero: "2026-s1", empieza: 260, tarda: 400, sigue: 150, haz: (p) => ({ nombre: `Listas de espera, ${foto(p).mes} de ${p.ano}`, ...SANIDAD, ...conNombres("LISTAS_PUBLICACION", p) }) },
+  { familia: "sanidad-espera-comunidades", id: "sanidad-espera-comunidades", cada: 6, primero: "2026-s1", empieza: 260, tarda: 400, sigue: 150, haz: (p) => ({ nombre: `Listas de espera por comunidades, ${foto(p).mes} de ${p.ano}`, ...SANIDAD, ...conNombres("Datos_ccaa", p, "_") }) },
+  // De un mes a otro la página cambia de nombre: la del año enlaza el último.
+  { familia: "sanidad-recetas", id: "sanidad-recetas", cada: 12, primero: "2026", empieza: 45, tarda: 120, sigue: 120, haz: ({ ano }) => ({ nombre: `Recetas: envases y gasto por comunidad, último mes de ${ano}`, ...SANIDAD, tipo: "html", contiene: "GASTO FARMAC", pagina: `${SANIDAD_RECETAS}/${ano}/home.htm`, enlace: new RegExp(`href="((?:${MESES.join("|")})\\.htm)"`) }) },
+  { familia: "sanidad-hospitales", id: "sanidad-hospitales", cada: 12, primero: "2026", empieza: 304, tarda: 455, sigue: 155, haz: ({ ano }) => ({ nombre: `Catálogo Nacional de Hospitales, ${ano}`, ...SANIDAD, tipo: "zip", url: `${SANIDAD_HOSPITALES}/CNH_${ano}_P.xlsx` }) },
+  {
+    familia: "cat-aire", id: "cat-aire", cada: 1, primero: "2026-12", empieza: 0, tarda: 14, sigue: 31,
+    haz: ({ ano, mes }) => ({
+      nombre: `Calidad del aire por horas, ${MESES[mes - 1]} de ${ano}`, ...GENCAT, filasMin: 2, filasMax: 50_001,
+      url: conParametros("https://analisi.transparenciacatalunya.cat/resource/tasf-thgu.csv", { $where: `data between '${ano}-${dos(mes)}-01T00:00:00' and '${ano}-${dos(mes)}-${new Date(Date.UTC(ano, mes, 0)).getUTCDate()}T23:59:59'`, $order: "data,codi_eoi,contaminant", $limit: "50000" }),
+    }),
+  },
+  { familia: "euskadi-aire", id: "euskadi-aire", cada: 12, primero: "2026", empieza: 0, tarda: 45, sigue: 60, haz: ({ ano }) => ({ nombre: `Calidad del aire por horas, ${ano}`, organismo: "Gobierno Vasco", condiciones: `CC BY, según su ficha. https://opendata.euskadi.eus/catalogo/-/calidad-aire-en-euskadi-${ano}/`, usa: null, tipo: "zip", url: `https://opendata.euskadi.eus/contenidos/ds_informes_estudios/calidad_aire_${ano}/es_def/adjuntos/datos_historicos_csv.zip` }) },
+];
+
+const mas = (fecha, dias) => new Date(Date.parse(fecha) + dias * 86_400_000).toISOString().slice(0, 10);
+/** El periodo que empieza tantos meses después del año 0: su nombre, su primer día y sus números. */
+const periodo = (meses, cada) => {
+  const ano = Math.floor(meses / 12), mes = (meses % 12) + 1, n = (mes - 1) / cada + 1;
+  return { ano, mes, n, clave: { 12: `${ano}`, 6: `${ano}-s${n}`, 3: `${ano}-t${n}`, 1: `${ano}-${dos(mes)}` }[cada], inicio: `${ano}-${dos(mes)}-01` };
+};
+const mesesDe = (clave, cada) => { const [, ano, n = 1] = /^(\d{4})(?:-[ts]?(\d+))?$/.exec(clave); return ano * 12 + (n - 1) * cada; };
+
+/** Las fuentes de una familia que toca pedir un día: el último periodo y, mientras se corrige, el anterior. */
+function dePeriodo({ familia, id, cada, primero, empieza, tarda, sigue, haz }, dia) {
+  const lista = [];
+  for (let m = mesesDe(primero, cada); ; m += cada) {
+    const p = periodo(m, cada), nuevo = p.clave !== primero;
+    if (nuevo && mas(p.inicio, empieza) > dia) return lista;
+    if (dia >= mas(periodo(m + cada, cada).inicio, empieza + sigue)) continue;
+    lista.push({ id: nuevo || !id ? `${familia}-${p.clave}` : id, ...haz(p), ...(nuevo && { esperaHasta: mas(p.inicio, tarda) }) });
+  }
+}
+
+/** Todo lo que toca pedir un día. */
+export const fuentesDe = (dia) => [...FIJAS, ...PERIODOS.flatMap((f) => dePeriodo(f, dia))];

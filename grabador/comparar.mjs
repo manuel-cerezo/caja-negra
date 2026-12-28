@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { gunzipSync } from "node:zlib";
 import { LECTORES, hueco } from "./lectores.mjs";
-import { escribirSeguro, leerRegistro, sha256 } from "./nucleo.mjs";
+import { escribirSeguro, familia, leerRegistro, sha256 } from "./nucleo.mjs";
 
 /**
  * Qué puede pasarle a una cifra. Las cuatro primeras son cambios sobre lo ya publicado; las demás, datos que llegan.
@@ -119,13 +119,15 @@ export async function compararNoche(datos, noche, { lectores = LECTORES, registr
   const leer = async (l) => {
     const bytes = gunzipSync(readFileSync(join(datos, l.archivo)));
     if (sha256(bytes) !== l.sha256) throw new Error(`${l.archivo}: la huella no coincide`);
-    if (!lectores[l.fuente]) throw new Error("no hay lector para esta fuente");
-    return lectores[l.fuente](bytes, { noche: l.noche });
+    const lector = lectores[l.fuente] ?? lectores[familia(l.fuente)];
+    if (!lector) throw new Error("no hay lector para esta fuente");
+    return lector(bytes, { noche: l.noche });
   };
   const fuentes = {};
   for (const id of pedidas) {
     const l = deHoy.get(id), previa = previas.get(id);
     if (!l) { fuentes[id] = { estado: "sin pedir" }; continue; }
+    if (l.resultado === "aún no") { fuentes[id] = { estado: "aún no" }; continue; }
     if (!l.archivo) { fuentes[id] = { estado: "sin respuesta", hora: l.hora, error: l.error }; continue; }
     const base = { hora: l.hora, huella: l.sha256 };
     if (!previa || tabla(previa) !== tabla(l)) { fuentes[id] = { estado: "primera", ...base }; continue; }

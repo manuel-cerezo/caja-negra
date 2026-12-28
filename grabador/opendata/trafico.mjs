@@ -1,4 +1,4 @@
-// Copiado de scripts/trafico.mjs (38daef6), sin cambios. Si cambia allí, se vuelve a copiar.
+// Copiado de opendata/scripts/trafico.mjs (38daef6), sin cambios. Si cambia allí, se vuelve a copiar.
 // Lógica pura de los fallecidos en carretera (OD-61): del informe diario de la DGT
 // (PDF, cómputo a 24 horas en vías interurbanas, datos provisionales) y de sus
 // series históricas anuales (XLSX, datos definitivos) al JSON que sirve la web.

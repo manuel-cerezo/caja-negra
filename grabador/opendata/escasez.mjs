@@ -1,4 +1,4 @@
-// Copiado de scripts/escasez.mjs (38daef6), sin cambios. Si cambia allí, se vuelve a copiar.
+// Copiado de opendata/scripts/escasez.mjs (38daef6), sin cambios. Si cambia allí, se vuelve a copiar.
 // Lógica pura de la escasez de agua (sin red), para poder probarla.
 //
 // El Observatorio Nacional de la Sequía (MITECO) publica cada mes un informe de

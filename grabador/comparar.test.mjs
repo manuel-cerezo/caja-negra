@@ -6,13 +6,13 @@ import { gzipSync } from "node:zlib";
 import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TOPES, compararLecturas, compararNoche } from "./comparar.mjs";
-import { FUENTES } from "./fuentes.mjs";
+import { fuentesDe } from "./fuentes.mjs";
 import { LECTORES } from "./lectores.mjs";
-import { sha256 } from "./nucleo.mjs";
+import { familia, sha256 } from "./nucleo.mjs";
 
 const lectura = (filas, resto = {}) => ({ columnas: ["valor"], ...resto, filas: new Map(Object.entries(filas).map(([k, [v, p = k, marca = null, abierta = false]]) => [k, [Array.isArray(v) ? v : [v], p, marca, abierta]])) });
 const tipos = (r) => r.cambios.map((c) => c.tipo);
-const lee = (id, texto, noche = "2026-12-28") => LECTORES[id](typeof texto === "string" ? Buffer.from(texto) : texto, { noche });
+const lee = (id, texto, noche = "2026-12-28") => (LECTORES[id] ?? LECTORES[familia(id)])(typeof texto === "string" ? Buffer.from(texto) : texto, { noche });
 const uno = async (id, a, b) => compararLecturas(await lee(id, a, "2026-12-27"), await lee(id, b));
 
 describe("qué le ha pasado a cada cifra", () => {
@@ -73,7 +73,7 @@ describe("qué le ha pasado a cada cifra", () => {
 
 describe("los lectores", () => {
   it("hay uno por fuente y no sobra ninguno", () => {
-    expect(Object.keys(LECTORES).sort()).toEqual(FUENTES.map((f) => f.id).sort());
+    for (const dia of ["2026-12-29", "2027-01-01", "2028-06-15"]) expect(Object.keys(LECTORES).sort()).toEqual([...new Set(fuentesDe(dia).map((f) => familia(f.id)))].sort());
   });
   it("INE en JSON: periodo, provisional y ceros que son huecos", async () => {
     const serie = (...d) => JSON.stringify({ Nombre: "x", Data: d.map(([p, v, t = 1]) => ({ Fecha: 0, FK_TipoDato: t, FK_Periodo: p, Anyo: 2026, Valor: v, Secreto: false })) });
@@ -215,6 +215,18 @@ describe("una noche entera", () => {
     registro("2026-12-30", [id], [pide(guarda("2026-12-30", id, json(3.1, 2.2)), "prc_hicp_minr")]);
     expect((await compararNoche(datos, "2026-12-29")).fuentes[id]).toEqual({ estado: "primera", hora: "2026-12-29T03:10:00Z", huella: expect.any(String) });
     expect((await compararNoche(datos, "2026-12-30")).fuentes[id]).toMatchObject({ estado: "corregida", con: "2026-12-29", recuentos: { corregida: 1 } });
+  });
+  it("el cambio de mes no es una corrección: enero empieza de cero y diciembre se sigue mirando", async () => {
+    const aire = (...dias) => `nom_estacio,codi_eoi,contaminant,data,${Array.from({ length: 24 }, (_, i) => `h${String(i + 1).padStart(2, "0")}`).join()}\n${dias.map(([d, v]) => `Gràcia,1,NO2,${d}T00:00:00,${Array(24).fill(v).join()}\n`).join("")}`;
+    const [dic, ene] = ["cat-aire", "cat-aire-2027-01"], aunNo = (noche) => ({ tipo: "intento", noche, hora: "h", fuente: ene, resultado: "aún no", error: "aún no trae ninguna fila" });
+    registro("2026-12-31", [dic], [guarda("2026-12-31", dic, aire(["2026-12-29", 5], ["2026-12-30", 7]))]);
+    registro("2027-01-01", [dic, ene], [guarda("2027-01-01", dic, aire(["2026-12-29", 5], ["2026-12-30", 7], ["2026-12-31", 9])), aunNo("2027-01-01")]);
+    registro("2027-01-02", [dic, ene], [guarda("2027-01-02", dic, aire(["2026-12-29", 6], ["2026-12-30", 7], ["2026-12-31", 9])), guarda("2027-01-02", ene, aire(["2027-01-01", 20]))]);
+    registro("2027-01-03", [dic, ene], [guarda("2027-01-03", dic, aire(["2026-12-29", 6], ["2026-12-30", 7], ["2026-12-31", 9])), guarda("2027-01-03", ene, aire(["2027-01-01", 20], ["2027-01-02", 21]))]);
+    const de = async (noche) => { const { fuentes } = await compararNoche(datos, noche); return [dic, ene].map((id) => [fuentes[id].estado, fuentes[id].recuentos]); };
+    expect(await de("2027-01-01")).toEqual([["con datos nuevos", { nueva: 1 }], ["aún no", undefined]]);
+    expect(await de("2027-01-02")).toEqual([["corregida", { corregida: 24 }], ["primera", undefined]]);
+    expect(await de("2027-01-03")).toEqual([["igual", undefined], ["con datos nuevos", { nueva: 1 }]]);
   });
   it("un fichero que no es el que se grabó no se da por bueno", async () => {
     registro("2026-12-27", ["ine-ipc"], [guarda("2026-12-27", "ine-ipc", hoja(1))]);
