@@ -6,12 +6,14 @@ import {
   TAREAS,
   anotaBien,
   anotaFallo,
+  anotaOpcionales,
   avisosDe,
   culpables,
   esDeNoche,
   falloDe,
   falloDelHook,
   horaLocal,
+  mensajeOpcionales,
   proximoTurno,
   resumen,
   tocaAvisar,
@@ -209,6 +211,62 @@ describe("tocaAvisar", () => {
     const pasadas = [["2026-12-15T09:20", "a"], ["2026-12-15T11:20", null], ["2026-12-15T13:40", "a"], ["2026-12-15T19:20", "a"], ["2026-12-16T09:20", "a"]];
     expect(avisos(pasadas)).toEqual(["2026-12-15T09:20", "2026-12-16T09:20"]);
   });
+});
+
+describe("lo opcional que falla", () => {
+  /** Una serie de pasadas buenas del dato principal: [cuándo, resultados, si publica]. Da los mensajes. */
+  function mensajes(pasadas, { sale = () => true } = {}) {
+    let e;
+    const dichos = [];
+    for (const [ahora, resultados, commit] of pasadas) {
+      if (resultados === "falla") e = anotaFallo(e, { ahora, motivo: "HTTP 500" });
+      else {
+        e = anotaBien(e, { ahora, publicado: commit ? { commit } : null });
+        e.opcionales = anotaOpcionales(e.opcionales, resultados, ahora);
+      }
+      const texto = mensajeOpcionales("embalses", e, ahora);
+      if (!texto || !sale(ahora)) continue;
+      dichos.push(texto);
+      e.opcionales = { avisado: { dia: ahora.slice(0, 10), partes: Object.keys(e.opcionales.pendientes) }, pendientes: {} };
+    }
+    return dichos;
+  }
+  const lineas = (texto) => texto.split("\n").filter((l) => l.startsWith("- "));
+
+  it("dice qué ha fallado y si lo nuevo se ha publicado", () => {
+    expect(mensajes([["2026-12-29T13:40", { "las miniaturas": "no está Chrome", "los ríos": null }, "abc1234"]])).toEqual([
+      "⚠️ OpenData, embalses: el dato principal está bien y lo nuevo ya está publicado (abc1234), pero ha fallado:\n" +
+        "- las miniaturas (29/12 13:40): no está Chrome\nDe eso se queda lo anterior.",
+    ]);
+    expect(mensajes([["2026-12-29T13:40", { "los ríos": "HTTP 500" }]])[0]).toContain("no había nada nuevo que subir");
+    expect(mensajes([["2026-12-29T13:40", { "los ríos": null }, "abc1234"]])).toEqual([]);
+  });
+
+  it("uno al día: lo nuevo espera al siguiente, y lo ya dicho o arreglado no se repite", () => {
+    const dichos = mensajes([
+      ["2026-12-29T09:20", { "los ríos": "a" }],
+      ["2026-12-29T11:20", { "los ríos": "a", "la lluvia": "b", "las miniaturas": "c" }, "abc1234"],
+      ["2026-12-29T13:40", { "los ríos": "a", "la lluvia": null }],
+      ["2026-12-30T09:20", { "los ríos": null, "la lluvia": null }],
+      ["2026-12-30T11:20", { "los ríos": null, "la lluvia": null }],
+    ]);
+    expect(dichos.map(lineas)).toEqual([["- los ríos (29/12 09:20): a"], ["- las miniaturas (29/12 11:20): c"]]);
+  });
+
+  it("si falla el dato principal calla, y lo pendiente sale cuando vuelve a ir bien", () => {
+    const pasadas = [
+      ["2026-12-29T13:40", { "las miniaturas": "c" }, "abc1234"],
+      ["2026-12-29T15:20", "falla"],
+      ["2026-12-29T17:20", {}],
+    ];
+    expect(mensajes(pasadas.slice(0, 2), { sale: (ahora) => ahora > "2026-12-29T14" })).toEqual([]);
+    expect(mensajes(pasadas, { sale: (ahora) => ahora > "2026-12-29T14" }).map(lineas)).toEqual([["- las miniaturas (29/12 13:40): c"]]);
+  });
+});
+
+it("falloDe encuentra el motivo de un error de Playwright", () => {
+  const salida = "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nbrowserType.launch: Chromium is not found\n    at x.mjs:4\n  name: 'Error'\n}\n\nNode.js v24.24.0\n";
+  expect(falloDe(salida, 1)).toBe("browserType.launch: Chromium is not found");
 });
 
 it("resumen: los que fallan primero, con su motivo y desde cuándo", () => {

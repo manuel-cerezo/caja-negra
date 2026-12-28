@@ -25,6 +25,9 @@
 //   DATOS_TOKEN_FILE   fichero con la línea NODE_AUTH_TOKEN=…; se lee solo para `npm ci`
 //   DATOS_CLAVES_FILE  fichero 600 con las claves de las fuentes que piden una (AEMET_API_KEY=…)
 //   DATOS_UNIDAD       la unidad que se lanza para avisar de un dato que falla (opendata-dato)
+//   DATOS_AVISO        orden que manda un mensaje, con el texto como último argumento. Se usa si falla
+//                      algo opcional de un dato (sus miniaturas, por ejemplo) y el dato va bien. Sin
+//                      ella, eso solo sale en el log y en --estado
 //   DATOS_TURNO        orden que da turno a los trabajos pesados. Por defecto `turno --corto`, si
 //                      existe; vacía, ninguna
 //   DATOS_ESPERA       segundos de espera tras el primer fallo de red o de push (30)
@@ -46,12 +49,14 @@ import {
   TAREAS,
   anotaBien,
   anotaFallo,
+  anotaOpcionales,
   avisosDe,
   culpables,
   esDeNoche,
   falloDe,
   falloDelHook,
   horaLocal,
+  mensajeOpcionales,
   resumen,
   sinEstrenar,
   tocaAvisar,
@@ -198,9 +203,11 @@ const systemctl = (...argumentos) => spawnSync("systemctl", ["--user", ...argume
 
 let fallidos = 0;
 
-function apuntaBien({ tarea, turno, avisos }, publicado = null) {
+function apuntaBien({ tarea, turno, avisos, opcionales }, publicado = null) {
   const previo = estado[tarea.nombre];
-  estado[tarea.nombre] = anotaBien(previo, { turno, ahora: ahora(), avisos, publicado });
+  const nuevo = anotaBien(previo, { turno, ahora: ahora(), avisos, publicado });
+  if (Object.keys(opcionales).length) nuevo.opcionales = anotaOpcionales(previo?.opcionales, opcionales, nuevo.bien);
+  estado[tarea.nombre] = nuevo;
   guardaEstado();
   if (subir && previo?.seguidos && process.env.DATOS_UNIDAD) systemctl("reset-failed", unidad(tarea.nombre));
 }
@@ -217,6 +224,28 @@ function apuntaFallo({ tarea, turno }, motivo, { ya = false } = {}) {
   systemctl("start", "--no-block", unidad(tarea.nombre));
   nuevo.avisado = { cuando: nuevo.fallo.cuando, desde: nuevo.desde, motivo };
   guardaEstado();
+}
+
+/**
+ * Manda lo opcional que ha fallado (mensajeOpcionales). Va al final de la tanda, cuando ya se sabe
+ * si el dato principal ha salido. Si el mensaje no sale, se queda pendiente para la tanda siguiente.
+ */
+async function avisaOpcionales() {
+  const orden = (process.env.DATOS_AVISO ?? "").split(" ").filter(Boolean);
+  if (!subir || !orden.length) return;
+  for (const { nombre } of TAREAS) {
+    const cuando = ahora();
+    const texto = mensajeOpcionales(nombre, estado[nombre], cuando);
+    if (!texto) continue;
+    const { codigo } = await ejecuta(conLimite(4, [...orden, texto])).catch(() => ({ codigo: 1 }));
+    if (codigo !== 0) {
+      aviso(`No ha salido el mensaje sobre ${nombre}: se intenta otra vez en la tanda siguiente.`);
+      continue;
+    }
+    const { pendientes } = estado[nombre].opcionales;
+    estado[nombre].opcionales = { avisado: { dia: cuando.slice(0, 10), partes: Object.keys(pendientes) }, pendientes: {} };
+    guardaEstado();
+  }
 }
 
 /** npm ci solo cuando cambia package-lock.json: un día normal no instala nada. */
@@ -264,6 +293,7 @@ async function recoge(pedido) {
     pedido.avisos.push(...avisosDe(salida));
     const fallo = falloDe(salida, codigo);
     if (fallo && !opcional) throw new Error(fallo);
+    if (opcional) pedido.opcionales[opcional] = fallo;
     if (fallo) {
       aviso(`${script} ha fallado: ${fallo}. Se sigue sin él.`);
       pedido.avisos.push(`${script}: ${fallo}`);
@@ -272,6 +302,7 @@ async function recoge(pedido) {
   }
   if (tarea.miniaturas && consulta("status", "--porcelain", "--", ...tarea.miniaturas)) {
     const fallo = await miniaturas();
+    pedido.opcionales["las miniaturas"] = fallo;
     if (fallo) {
       // Que no se suba una imagen de una tanda a medias.
       git("checkout", "--quiet", "--", "public/og");
@@ -385,7 +416,7 @@ function elegidas() {
 /** Qué datos se miran en esta tanda, cada uno con el turno que cumple. */
 function pedidosDe(solo) {
   const cuando = ahora();
-  const todos = (solo ?? TAREAS).map((tarea) => ({ tarea, turno: turnoPendiente(tarea, estado, cuando), avisos: [] }));
+  const todos = (solo ?? TAREAS).map((tarea) => ({ tarea, turno: turnoPendiente(tarea, estado, cuando), avisos: [], opcionales: {} }));
   return solo ? todos : todos.filter((p) => p.turno);
 }
 
@@ -463,15 +494,16 @@ async function main() {
   const inicio = Date.now();
   log(`Inicio en ${repo}`);
   estado = leeEstado();
+  let roto = null;
   try {
     await tanda(solo);
   } catch (fallo) {
-    estado._tanda = { cuando: ahora(), fallo: fallo.message };
-    guardaEstado();
-    throw fallo;
+    roto = fallo;
   }
-  estado._tanda = { cuando: ahora(), fallo: null };
+  estado._tanda = { cuando: ahora(), fallo: roto?.message ?? null };
   guardaEstado();
+  await avisaOpcionales();
+  if (roto) throw roto;
   log(`Hecho en ${Math.round((Date.now() - inicio) / 1000)} s${fallidos ? `, con fallos en ${fallidos} de los datos` : ""}.`);
   return fallidos && !process.env.DATOS_UNIDAD ? 1 : 0;
 }

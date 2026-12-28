@@ -23,7 +23,8 @@ const SCRIPTS = TAREAS.flatMap((t) => t.pasos.map((p) => p.script));
 
 /**
  * Lo que haría cualquier script de datos, según FALSO, un JSON { nombre: qué hace }:
- * nada (sin cambios), «nuevo», «malo» (datos que el hook rechaza), «falla» (a medias) o «conserva».
+ * nada (sin cambios), «nuevo», «malo» (datos que el hook rechaza), «falla» (a medias), «conserva» o
+ * «advierte» (avisa de algo que no es un fallo).
  */
 const DESCARGA = `
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -37,6 +38,7 @@ if (process.argv[1].includes("mirar")) {
   process.exit(0);
 }
 if (que === "conserva") console.warn("::warning::HTTP 404 en https://x/y. Se conserva el fichero anterior.");
+else if (que === "advierte") console.warn("::warning::faltan dos estaciones");
 else if (que) {
   const datos = JSON.parse(readFileSync(fichero, "utf8"));
   writeFileSync(fichero, JSON.stringify({ ...datos, n: datos.n + 1, estado: que }) + "\\n");
@@ -69,6 +71,11 @@ exec "$@"
 `;
 const SYSTEMCTL = `#!/bin/sh
 echo "systemctl $*" >> "$CUADERNO"
+`;
+// El que manda los mensajes. Nunca el de verdad: va delante en el PATH y solo escribe en el cuaderno.
+const AVISO = `#!/bin/sh
+echo "aviso $# $(echo "$1" | tr '\\n' '|')" >> "$CUADERNO"
+[ -z "$FALSO_SIN_AVISO" ]
 `;
 // Falla si hay datos malos, si main está roto o, con FALSO_HOOK_FALLA, las primeras N veces.
 const HOOK = `#!/bin/sh
@@ -104,7 +111,7 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     base = mkdtempSync(join(tmpdir(), "datos-"));
     const bin = join(base, "bin");
     mkdirSync(bin);
-    for (const [nombre, texto] of Object.entries({ npm: NPM, turno: TURNO, otra: OTRA, systemctl: SYSTEMCTL })) {
+    for (const [nombre, texto] of Object.entries({ npm: NPM, turno: TURNO, otra: OTRA, systemctl: SYSTEMCTL, "aviso-telegram": AVISO })) {
       writeFileSync(join(bin, nombre), texto);
       chmodSync(join(bin, nombre), 0o755);
     }
@@ -370,6 +377,63 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
     expect(m.commits()).toHaveLength(3);
     expect(m.cambiados("main")).toEqual([fichero("embalses")]);
     expect(m.estado().embalses.avisos).toEqual(["miniaturas: no está Chrome"]);
+    // Sin DATOS_AVISO, nada de eso manda un mensaje.
+    expect(m.pasos("aviso")).toEqual([]);
+  });
+
+  // Los demás casos, en datos-servidor.test.mjs: aquí cada tanda de embalses son muchos procesos.
+  describe("aviso de lo opcional que falla", () => {
+    /** Una tanda con el mensajero puesto. */
+    const tanda = (m, que, falso, cuando, extra = {}) =>
+      m.lanza({ falso, DATOS_AHORA: cuando, DATOS_AVISO: "aviso-telegram", ...extra }, "--solo", que);
+
+    it.concurrent("un mensaje con todo, si no sale se repite, y no más de uno al día", async () => {
+      const m = mundo();
+      const sinSalir = { FALSO_SIN_CHROME: "1", FALSO_SIN_AVISO: "1" };
+      const { codigo, salida } = await tanda(m, "embalses", { embalses: "nuevo", hidraulica: "conserva" }, MARTES, sinSalir);
+      // Que no salga el mensaje no estropea la tanda, y se intenta después del push.
+      expect(codigo).toBe(0);
+      expect(m.commits()).toHaveLength(1);
+      expect(m.pasos().at(-2)).toMatch(/^hook embalses/);
+      expect(salida).toContain("No ha salido el mensaje sobre embalses");
+      const mensaje =
+        `aviso 1 ⚠️ OpenData, embalses: el dato principal está bien y lo nuevo ya está publicado (${m.estado().embalses.publicado.commit}), pero ha fallado:|` +
+        "- la hidráulica (29/12 13:40): HTTP 404 en https://x/y|- las miniaturas (29/12 13:40): no está Chrome|De eso se queda lo anterior.|";
+      expect(m.pasos("aviso")).toEqual([mensaje]);
+
+      m.borraPasos();
+      expect((await tanda(m, "cipaj", {}, "2026-12-29T15:20", { DATOS_AVISO: "no-existe" })).codigo).toBe(0);
+      await tanda(m, "cipaj", {}, "2026-12-29T17:20");
+      expect(m.pasos("aviso")).toEqual([mensaje]);
+      await tanda(m, "embalses", { hidraulica: "conserva" }, "2026-12-29T19:20");
+      expect(m.pasos("aviso")).toHaveLength(1);
+      await tanda(m, "embalses", { hidraulica: "conserva" }, "2026-12-30T09:20");
+      expect(m.pasos("aviso")).toHaveLength(2);
+      expect(m.pasos("aviso")[1]).toContain("no había nada nuevo que subir, pero ha fallado:|- la hidráulica (30/12 09:20)");
+    });
+
+    it.concurrent("si el dato principal no pasa el hook, solo sale su aviso de siempre", async () => {
+      const m = mundo();
+      await tanda(m, "embalses", { embalses: "malo", hidraulica: "conserva" }, MARTES);
+      expect(m.estado().embalses.fallo.motivo).toContain("no pasan el hook");
+      expect(m.pasos("aviso")).toEqual([]);
+      expect(m.pasos("systemctl")).toHaveLength(1);
+    });
+
+    it.concurrent("si el push no sale, no se manda", async () => {
+      const m = mundo();
+      const { codigo } = await tanda(m, "embalses", { embalses: "nuevo", hidraulica: "conserva" }, MARTES, { FALSO_HOOK_FALLA: "99" });
+      expect(codigo).toBe(1);
+      expect(m.commits()).toEqual([]);
+      expect(m.pasos("aviso")).toEqual([]);
+    });
+
+    it.concurrent("un aviso de un script que no es un fallo no manda nada", async () => {
+      const m = mundo();
+      await tanda(m, "embalses", { rios: "advierte" }, MARTES);
+      expect(m.estado().embalses.avisos).toEqual(["faltan dos estaciones"]);
+      expect(m.pasos("aviso")).toEqual([]);
+    });
   });
 
   it.concurrent("escasez: sin informe nuevo no descarga nada más", async () => {

@@ -162,6 +162,13 @@ está allí. Los precios de los [carburantes](#carburantes) tienen su propio ser
   una vez por semana o, si cambia el motivo, como mucho una vez al día. A los que a veces no responden
   se les dejan pasar uno o dos fallos (`tolera`). Si falla la tanda entera, el que queda en fallo es
   `opendata-datos`. Para recibir un mensaje, un `OnFailure=` en esos dos servicios.
+- **Aviso de lo opcional** (las miniaturas, la lluvia, la electricidad…): si falla y el dato principal va
+  bien, no hay nada en fallo, así que el mensaje lo manda la propia tanda con la orden de `DATOS_AVISO`,
+  que recibe el texto como último argumento. Se pone en la máquina, en un añadido de `opendata-datos.service`
+  (`Environment=DATOS_AVISO=orden`); sin ella, eso solo sale en el log y en `estado`. Sale al acabar la
+  tanda, con todo junto y como mucho una vez al día. Lo que falle después, o si el mensaje no sale, espera a
+  la primera tanda en que se pueda, salvo que ya se haya arreglado. Los `::warning::` que no son fallos no
+  mandan nada.
 - **Repetir uno ya:** `scripts/servidor/actualizar-datos.mjs --solo aceite`, desde el clon. Con
   `--sin-subir` para antes de subir y no apunta nada.
 - **Necesita** `git` con credenciales para subir, Node y npm en el `PATH`, y `flock` y `timeout`. El

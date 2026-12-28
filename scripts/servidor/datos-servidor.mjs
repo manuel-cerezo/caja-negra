@@ -25,7 +25,7 @@ const BOLETIN = datos("embalses.json", "embalses-historico.json", "embalses.csv"
  * - `cuando`: a qué horas (de TANDAS) y, si no es a diario, qué días de la semana (1 = lunes), del
  *   mes y qué meses;
  * - `pasos`: los scripts de scripts/ que ejecuta, en orden. `opcional`: si falla, se avisa y se
- *   sigue. `sigueSi`: si lo que escribe no casa, no hay nada nuevo y no se hace el resto;
+ *   sigue; es su nombre en el aviso. `sigueSi`: si lo que escribe no casa, no hay nada nuevo y no se hace el resto;
  * - `minutos`: el límite de todos los pasos juntos; cada paso puede tener uno menor;
  * - `ficheros`: lo único que puede subir;
  * - `mensaje`: el del commit. `lee(nombre)` da un JSON de public/data ya actualizado;
@@ -46,12 +46,12 @@ export const TAREAS = [
       { script: "actualizar-embalses.mjs" },
       // La lluvia, los ríos y las aguas subterráneas salen del mismo boletín, y la electricidad, de
       // Red Eléctrica. Si fallan, los embalses se publican igual.
-      { script: "actualizar-lluvia.mjs", opcional: true },
-      { script: "actualizar-lluvia-acumulada.mjs", opcional: true },
-      { script: "actualizar-rios.mjs", opcional: true },
-      { script: "actualizar-hidraulica.mjs", opcional: true, minutos: 6 },
-      { script: "actualizar-electricidad.mjs", opcional: true, minutos: 8 },
-      { script: "actualizar-subterraneas.mjs", opcional: true },
+      { script: "actualizar-lluvia.mjs", opcional: "la lluvia" },
+      { script: "actualizar-lluvia-acumulada.mjs", opcional: "la lluvia acumulada" },
+      { script: "actualizar-rios.mjs", opcional: "los ríos" },
+      { script: "actualizar-hidraulica.mjs", opcional: "la hidráulica", minutos: 6 },
+      { script: "actualizar-electricidad.mjs", opcional: "la electricidad", minutos: 8 },
+      { script: "actualizar-subterraneas.mjs", opcional: "las aguas subterráneas" },
     ],
     // Las miniaturas llevan los datos: se rehacen si cambia alguno de estos ficheros. Si fallan, el
     // boletín se publica igual, con las de antes.
@@ -325,8 +325,10 @@ export function falloDe(salida, codigo) {
   if (codigo === 124 || codigo === 137) return "ha pasado de su límite de tiempo";
   const mensaje = /^(?:Uncaught )?\w*(?:Error|Exception)(?: \[\w+\])?: (.+)$/m.exec(salida)?.[1];
   const causa = /\[cause\]: (?:\w*Error: )?(.+?)(?: \{)?$/m.exec(salida)?.[1];
+  // Los errores de Playwright no llevan «Error:» delante: es lo que Node pone tras señalar la línea.
+  const senalado = /^ *\^\n\n(.+)$/m.exec(salida)?.[1];
   const ultima = salida.trim().split("\n").at(-1);
-  return corta([mensaje ?? (ultima || `código de salida ${codigo}`), causa && `(${causa})`].filter(Boolean).join(" "));
+  return corta([mensaje ?? senalado ?? (ultima || `código de salida ${codigo}`), causa && `(${causa})`].filter(Boolean).join(" "));
 }
 
 /** Qué comprobación del hook ha fallado: la primera prueba que falla o, si no hay, el paso. */
@@ -362,6 +364,38 @@ export const anotaBien = (previo, { turno, ahora, avisos = [], publicado = null 
   avisos,
   publicado: publicado ? { cuando: ahora, ...publicado } : (previo?.publicado ?? null),
 });
+
+/**
+ * Lo opcional de un dato que ha fallado y aún no se ha contado, tras una pasada en la que el dato
+ * principal ha ido bien. `resultados` son sus partes: { nombre: motivo, o null si ha ido bien }.
+ * Lo que se arregla deja de estar pendiente; lo que ya se contó hoy no vuelve a estarlo.
+ */
+export function anotaOpcionales({ avisado, pendientes } = {}, resultados, ahora) {
+  const quedan = { ...pendientes };
+  const contadas = avisado?.dia === ahora.slice(0, 10) ? avisado.partes : [];
+  for (const [parte, motivo] of Object.entries(resultados)) {
+    if (!motivo) delete quedan[parte];
+    else if (!contadas.includes(parte)) quedan[parte] = { cuando: ahora, motivo };
+  }
+  return { avisado, pendientes: quedan };
+}
+
+/**
+ * El mensaje sobre lo opcional que ha fallado, o null si no toca: uno al día por dato, con todo
+ * junto, y nunca mientras falle el dato principal, que tiene su propio aviso.
+ */
+export function mensajeOpcionales(nombre, { seguidos, bien, publicado, opcionales } = {}, ahora) {
+  const pendientes = Object.entries(opcionales?.pendientes ?? {});
+  if (!pendientes.length || seguidos || opcionales.avisado?.dia === ahora.slice(0, 10)) return null;
+  // Lo publicado en la última pasada buena; si no publicó nada, es que no había nada nuevo.
+  const principal =
+    publicado?.cuando === bien ? `lo nuevo ya está publicado (${publicado.commit})` : "no había nada nuevo que subir";
+  return [
+    `⚠️ OpenData, ${nombre}: el dato principal está bien y ${principal}, pero ha fallado:`,
+    ...pendientes.map(([parte, { cuando, motivo }]) => `- ${parte} (${fecha(cuando, ahora)}): ${motivo}`),
+    "De eso se queda lo anterior.",
+  ].join("\n");
+}
 
 /** El estado de un dato tras fallar. */
 export const anotaFallo = (previo, { turno, ahora, motivo }) => ({
