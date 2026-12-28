@@ -23,7 +23,7 @@ $ErrorActionPreference = 'Stop'
 $Tarea = 'OpenData carburantes'
 $Base = Join-Path $env:USERPROFILE '.opendata-carburantes'
 $Clon = Join-Path $Base 'opendata'
-$Origen = 'https://github.com/manuel-cerezo/opendata.git'
+$Origen = 'https://github.com/manuel-cerezo/caja-negra.git'
 
 if (Get-ScheduledTask -TaskName $Tarea -ErrorAction SilentlyContinue) {
   Unregister-ScheduledTask -TaskName $Tarea -Confirm:$false
