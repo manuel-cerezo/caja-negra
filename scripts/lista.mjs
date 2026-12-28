@@ -59,7 +59,7 @@ export const pasaDePlazo = (id, periodo, hoy) => diasDesde(periodo, hoy) > (PLAZ
 const PORQUE = {
   "inflacion-ue": ["2025-12", "Avisado: Eurostat archivó esta tabla y publica otra, con una clasificación nueva."],
   subterraneas: ["2026-08", "El Ministerio no ha puesto al día sus paneles del agua bajo tierra desde el 17 de septiembre, aunque el resto del boletín sale cada semana. No sabemos si han avisado."],
-  trafico: ["2026-12-16", "La DGT sufrió un ciberataque el 21 de diciembre y desde entonces no ha salido un informe nuevo."],
+  trafico: ["2026-12-16", "El informe salía cada día, pero el último es del 17 de diciembre. El 21, la DGT anunció un ciberataque que tumbó su web. No sabemos si dejó de salir por eso."],
 };
 const porque = (id, hasta) => (PORQUE[id]?.[0] === hasta ? PORQUE[id][1] : "No sabemos por qué.");
 /** Si un dato está parado: { desde, corto, dias, porque }; null si va en plazo. */
