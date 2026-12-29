@@ -15,6 +15,10 @@ temporizador, y el que compara (`comparar.mjs`), que solo lee lo grabado. La web
 - **Topes:** 160 MB por noche y 10 GB en total en disco; en R2, 3 GB (`TOPES_R2` en `r2.mjs`). Cortan también a mitad de una descarga.
   Al pasar del 80 % del disco llega un Telegram, y otro cada 5 % más.
 
+Los resúmenes de comercio exterior de Aduanas (OD-117) tienen tres ZIP por mes. Cada ZIP se solicita una vez
+por noche y se compara con su versión anterior del mismo mes. El comparador cuenta cambios en el valor de
+exportación e importación por país y posición numérica de producto. El saldo se calcula al preparar la página.
+
 ## Usarla
 
 Para grabar hace falta Node 22 o posterior y nada más. `./instalar.sh` copia el programa a `~/.local/share/caja-negra`, así que no

@@ -130,6 +130,7 @@ export interface PaginaCaja {
   cifras: CifraPagina[];
   graficos: GraficoPagina[];
   tablas: TablaPagina[];
+  desgloses?: Record<string, TablaPagina[]>;
   /** Contratos: municipios con «<5», que no se pueden sumar. */
   tapados?: number;
 }

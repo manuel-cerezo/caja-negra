@@ -5,7 +5,7 @@ Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
-(«Antes 8.069, ahora 8.297») en las 73 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+(«Antes 8.069, ahora 8.297») en las 76 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
 [`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
@@ -112,7 +112,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 
 ## La caja negra
 
-Un programa aparte graba cada noche en el servidor, tal como están, 73 fuentes públicas, y otro compara cada
+Un programa aparte graba cada noche en el servidor, tal como están, 76 fuentes públicas, y otro compara cada
 grabación con la anterior. Esos dos programas viven en otro repositorio; aquí solo se lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
@@ -163,6 +163,15 @@ grabado, y se usan los ficheros ya publicados.
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.
 - **Aire**: medias propias de cada estación y día con 18 horas o más de medidas.
+- **Comercio exterior** (`scripts/caja-comercio.mjs`, OD-117): reúne los tres ZIP mensuales de
+  [Aduanas (AEAT)](https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-comercio-exterior.html).
+  La serie arranca en enero de 2026 y publica solo meses con los tres tramos. Suma las posiciones numéricas por
+  socio y por capítulo, excluyendo WW e YY. El XLSX oficial de octubre contiene una serie de comercio total
+  (2011–2026) y cuadros de comercio declarado con distinta cobertura. En octubre, por ejemplo, el valor de
+  importación de YY coincide con la estimación por no presentación del cuadro oficial. Los totales de la página
+  corresponden a los registros con código numérico de producto de los ZIP. La AEAT indica la fecha y si el
+  dato es definitivo en algunos años de su portal. Los ZIP de 2026 consultados carecen de marca de revisión.
+  Rigen las [condiciones de reutilización de la AEAT](https://sede.agenciatributaria.gob.es/Sede/gobierno-abierto/reutilizacion-informacion/condiciones-reutilizacion.html).
 - **Impuestos** (`scripts/caja-impuestos.mjs`): lee la hoja «Ingresos tributarios» del Excel mensual de la Agencia
   Tributaria (`Cuadros_estadisticos_series_es_es.xlsx`), con la serie desde 1995 en territorio de régimen fiscal
   común y criterio de caja (ingresos líquidos). Distingue el último mes del acumulado del año y el reparto entre
@@ -185,7 +194,7 @@ grabado, y se usan los ficheros ya publicados.
   pensionistas del mes anterior, permitidos por `robots.txt` y reutilizables citando fuente y fecha según su aviso
   legal; eSTADISS lleva reCAPTCHA y no se usa). La página `/pensiones` separa expresamente pensiones de pensionistas,
   muestra la pensión media por provincia y clase, la evolución desde 2016 y la serie pensiones/pensionistas desde 2006.
-- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 73. Solo
+- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 76. Solo
   se publican cifras de las que permiten reutilizarlas.
 - **Feed**: `cambios.xml`, un RSS con las cifras que cambiaron, sale del build.
 - **Cuándo**: la tarea `caja-negra` del servidor, a las 9:20 y a las 11:20. No tiene acción en GitHub (`soloServidor`).
@@ -1654,11 +1663,11 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 
 | Ruta | Descripción |
 | --- | --- |
-| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 73 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
+| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 76 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
 | `/datos` | La lista de todos los datos con su última cifra, por temas, con buscador (`?q=`), filtro por tema (`?tema=`) y los que se movieron anoche |
 | `/cambios`, `/cambios/:noche/:fuente` | Todas las cifras publicadas que después cambiaron, por meses, y cada una con el detalle, qué ponía y qué pone. Con RSS (`/cambios.xml`) |
 | `/como-se-hace` | Cómo se graba, cómo se compara y qué cuenta como cambio |
-| `/comida`, `/precios-alimentos`, `/vivienda-comunidades`, `/compraventas-vivienda`, `/precio-suelo`, `/construccion-vivienda`, `/alquiler-cataluna`, `/alquiler-euskadi`, `/contratos`, `/empleo-publico`, `/deuda-publica`, `/impuestos`, `/pensiones`, `/ingreso-minimo-vital`, `/dependencia`, `/delitos-cataluna`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/universidades`, `/nacimientos`, `/matrimonios`, `/nacionalidades` | Las veintiocho páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
+| `/comida`, `/precios-alimentos`, `/vivienda-comunidades`, `/compraventas-vivienda`, `/precio-suelo`, `/construccion-vivienda`, `/alquiler-cataluna`, `/alquiler-euskadi`, `/contratos`, `/empleo-publico`, `/deuda-publica`, `/comercio-exterior`, `/impuestos`, `/pensiones`, `/ingreso-minimo-vital`, `/dependencia`, `/delitos-cataluna`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/universidades`, `/nacimientos`, `/matrimonios`, `/nacionalidades` | Las veintinueve páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
 | `/lluvia`, `/temperatura`, `/rios`, `/aviones`, `/terremotos` | Lo que eran capas del mapa, cada una con sus cifras y su tabla. La de los terremotos consulta el IGN en directo |
 | `/embalses` | Agua embalsada en España y por cuencas: histórico desde 1988, años superpuestos con el récord de la semana, lluvia desde octubre frente a lo normal, los que más suben y bajan, uso, electricidad hidráulica producida y buscador. Las aguas subterráneas de cada cuenca, del último mes publicado, y el escenario de escasez de cada unidad territorial del último informe de sequía, por demarcación. Aparte, fuera de los totales, las islas y ciudades autónomas |
 | `/embalses/cuenca/:slug` | Los embalses de una cuenca, con su histórico, la lluvia desde octubre, la temperatura de la semana en sus capitales y, en las que gestiona el Estado, el escenario de escasez de cada unidad territorial. Para las islas, Ceuta y Melilla (p. ej. `gran-canaria`, `islas-baleares`, `ceuta`): por qué sus embalses no están en el boletín, de dónde sale su agua, en las canarias cuánta se desala y se regenera, en Tenerife el nivel del agua subterránea en cuatro puntos, la lluvia desde octubre frente a lo normal (la estación de la isla o, si no tiene, la media de Canarias), la temperatura de la semana y quién publica sus reservas. Ceuta y Melilla, además, su escenario de escasez y el agua de sus embalses del día, del SAIH Guadalquivir. Gran Canaria, el agua de sus siete presas a fin de cada mes, del Consejo Insular de Aguas. En Tenerife, además, el caudal de sus galerías y pozos desde 1985 y un mapa con galerías, pozos y manantiales |

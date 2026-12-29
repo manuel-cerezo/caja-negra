@@ -69,6 +69,7 @@ export function deQueEs(id, { clave, rotulo, columna, periodo }) {
   }
   const fecha = cuando(String(periodo ?? ""));
   const partes = (rotulo ?? clave).split(" · ").map((p) => p.trim())
+    .map((p) => id.startsWith("aeat-comercio-") && /^\d{8}$/.test(p) ? `producto ${p}` : p)
     .filter((p) => cuando(p) === null && !/^\d{5,9}$/.test(p))
     .map((p) => trozo(id, p)).filter(Boolean);
   // «España, Aragón»: con la comunidad basta.

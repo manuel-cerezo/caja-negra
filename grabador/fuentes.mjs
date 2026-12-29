@@ -1,3 +1,4 @@
+import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 // Las fuentes de la caja negra (OD-96): una entrada por dirección, y se baja una vez al día. Para añadir
 // una hay que mirar antes su robots.txt y sus condiciones; si no están claras, no entra.
 //
@@ -173,6 +174,7 @@ const FIJAS = [
 ];
 
 const dos = (n) => String(n).padStart(2, "0");
+const MESES_AEAT = ["en", "fb", "mz", "ab", "my", "jn", "jl", "ag", "sp", "oc", "nv", "dc"];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const ORDINAL = ["primer", "segundo", "tercer", "cuarto"];
 const EFFIS = { organismo: "EFFIS, Copernicus", condiciones: "CC BY 4.0. https://forest-fire.emergency.copernicus.eu/about-effis/data-license" };
@@ -185,6 +187,8 @@ const conNombres = (principio, p, final = "") => {
   return { url: alternativas[0], ...(p.clave !== "2026-s1" && { alternativas }) };
 };
 
+const COMERCIO_AEAT = "https://sede.agenciatributaria.gob.es/static_files/Sede/Tema/Aduanas/Comercio_exterior/resumenes_mens";
+
 /**
  * Las fuentes que cambian de dirección con el mes, el trimestre o el año. Días contados desde que empieza el periodo:
  *   cada      cuántos meses dura un periodo
@@ -194,6 +198,16 @@ const conNombres = (principio, p, final = "") => {
  *   sigue     cuántos días más se pide el anterior, desde que se empieza con el nuevo, porque aún se corrige
  */
 export const PERIODOS = [
+  ...TRAMOS_COMERCIO.map((fin, i) => ({
+    familia: FUENTES_COMERCIO[i], cada: 1, primero: "2026-10", empieza: 74, tarda: 92, sigue: 56,
+    haz: ({ ano, mes }) => ({
+      nombre: `Comercio de bienes, capítulos ${["01", "40", "80"][i]}–${fin}, ${MESES[mes - 1]} de ${ano}`,
+      organismo: "Agencia Tributaria (Aduanas)",
+      condiciones: "Condiciones generales del Real Decreto 1495/2011: citar la fuente y la fecha. https://sede.agenciatributaria.gob.es/Sede/gobierno-abierto/reutilizacion-informacion/condiciones-reutilizacion.html",
+      usa: "/comercio-exterior", tipo: "zip",
+      url: `${COMERCIO_AEAT}/${ano}/${MESES[mes - 1]}/be${ano % 100}${MESES_AEAT[mes - 1]}${fin}.zip`,
+    }),
+  })),
   { familia: "sepe-paro", cada: 12, primero: "2025", empieza: 31, tarda: 90, sigue: 365, haz: ({ ano }) => ({ nombre: `Paro registrado por municipio, ${ano}`, ...SEPE, usa: "/paro", url: `${SEPE_DATOS}/Paro_por_municipios_${ano}_csv.csv` }) },
   { familia: "sepe-contratos", cada: 12, primero: "2026", empieza: 31, tarda: 90, sigue: 120, haz: ({ ano }) => ({ nombre: `Contratos por municipio, ${ano} (solo recuentos)`, ...SEPE, usa: null, url: `${SEPE_DATOS}/Contratos_por_municipios_${ano}_csv.csv` }) },
   {

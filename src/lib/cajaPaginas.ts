@@ -93,6 +93,19 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Eurostat, déficit y deuda de las administraciones públicas (gov_10dd_edpt1). Las cifras son las de Eurostat.",
   },
+  "comercio-exterior": {
+    h1: "Comercio exterior de bienes",
+    titulo: "Comercio exterior de España, mes a mes",
+    descripcion: "Exportaciones, importaciones y saldo del comercio de bienes de España, por país y capítulo de producto, con datos de Aduanas.",
+    lema: "Cuánto vende y compra España en bienes cada mes, por socio comercial y capítulo de producto.",
+    notas: [
+      ["Qué entra en la suma.", "Sumamos los registros de los tres resúmenes con código numérico de producto. Los códigos especiales WW e YY quedan fuera, incluida la estimación por declaraciones sin presentar. La cifra corresponde a esa cobertura y puede diferir tanto del comercio total como del declarado en otros cuadros oficiales."],
+      ["Los meses pueden revisarse.", "Los ficheros de los resúmenes mensuales no identifican cada cifra como provisional o definitiva."],
+      ["Cómo se agrupa.", "El país es el de origen para las importaciones y el de destino para las exportaciones según el resumen oficial. Para cada capítulo sumamos los códigos de producto correspondientes."],
+    ],
+    origen: "Agencia Tributaria, Departamento de Aduanas e Impuestos Especiales, resúmenes mensuales de comercio exterior. Elaboración propia a partir de los tres ficheros de cada mes, bajo las condiciones generales del Real Decreto 1495/2011.",
+    ficha: "https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-comercio-exterior.html",
+  },
   impuestos: {
     h1: "Cuánto se recauda en impuestos",
     titulo: "Recaudación de impuestos: IVA, IRPF y Sociedades",

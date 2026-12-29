@@ -2,6 +2,8 @@
 // con su última cifra, su fecha y su línea. No se guarda en el repo: vite.config.ts la calcula al servir y
 // al construir (/data/lista.json) y src/prerender.tsx la usa para el HTML.
 
+import { FUENTES_COMERCIO } from "../grabador/comercio-fuentes.mjs";
+
 const nf = (d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "always" });
 const n = (v, d = 0) => nf(d).format(v).replace("-", "−");
 const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
@@ -48,7 +50,7 @@ const hastaDato = (periodos, valores) => {
  */
 export const PLAZO = {
   ipc: 60, comida: 80, "precios-alimentos": 75, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, "compraventas-vivienda": 260, "precio-suelo": 260, "construccion-vivienda": 260, hipotecas: 130, euribor: 60, alquiler: 330,
-  epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pensiones: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, impuestos: 140, "ingreso-minimo-vital": 60, turistas: 100, pasajeros: 270, internet: 130,
+  epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pensiones: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, impuestos: 140, "comercio-exterior": 100, "ingreso-minimo-vital": 60, turistas: 100, pasajeros: 270, internet: 130,
   poblacion: 270, defunciones: 90, nacimientos: 14, matrimonios: 14, nacionalidades: 14, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130, dependencia: 75,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
   electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
@@ -74,7 +76,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "empleo-publico", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "empleo-publico", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -127,6 +129,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["paro-ue", "Paro, comparado con la UE", "España, con la cuenta de Eurostat", "Eurostat", de(paroUE, 1, 72), "%", ["eurostat-paro"], "/europa"],
       ["inflacion-ue", "Inflación, comparada con la UE", "España, con la cuenta de Eurostat", "Eurostat", de(inflacion, 1, 72), "%", ["eurostat-inflacion"], "/europa"],
       ["deuda", "Deuda pública", "Lo que deben todas las administraciones, frente a lo que produce el país", "Eurostat", deCaja("deuda-publica"), "% del PIB", ["eurostat-deficit-deuda"], "/deuda-publica"],
+      ["comercio-exterior", "Comercio exterior de bienes", "Exportaciones, importaciones y saldo por país y capítulo de producto", "Agencia Tributaria", deCaja("comercio-exterior"), "mill. €", FUENTES_COMERCIO, "/comercio-exterior"],
       ["impuestos", "Recaudación de impuestos", "Lo que recauda la Agencia Tributaria en un mes (IVA, IRPF, Sociedades…)", "Agencia Tributaria", deCaja("impuestos"), "mill. €", ["aeat-recaudacion"], "/impuestos"],
       ["ingreso-minimo-vital", "Ingreso mínimo vital", "Hogares con prestación en vigor en un mes", "Seguridad Social (INSS)", deCaja("ingreso-minimo-vital"), "", ["ss-imv"], "/ingreso-minimo-vital"],
       ["turistas", "Turistas extranjeros", "Los que entran en un mes", "INE", de(ind.FREG337, 0, 72), "", ["ine-turistas"], "/indicadores"],

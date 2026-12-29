@@ -79,6 +79,7 @@ Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de m
   | `public/data/aeropuertos.json` | `npm run aeropuertos` |
   | `public/data/terremotos.json` | `npm run terremotos`, y cada mañana `npm run caja` |
   | `public/data/caja/*.json` | `npm run caja` (solo donde está lo grabado por la caja negra) |
+  | `public/data/caja/comercio-exterior.json` | `npm run caja` con los tres tramos mensuales de Aduanas |
   | `public/data/cambios.json`, `public/data/cambios/*.json` | `npm run cambios` (igual) |
   | `/data/lista.json` | No se guarda: la calcula `scripts/lista.mjs` al compilar |
   | `public/data/hidraulica.json` | `npm run hidraulica` |

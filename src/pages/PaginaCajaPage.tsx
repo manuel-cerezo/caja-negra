@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { escribe, TablaCaja } from "@/components/caja/TablaCaja";
 import { Cifra, Cifras } from "@/components/ui/Cifra";
@@ -30,6 +30,8 @@ const hastaCuando = (p: string) => (/^\d{4}-\d\d-\d\d$/.test(p) ? `el ${formatDa
 
 function Contenido({ datos }: { datos: PaginaCaja }) {
   const textos = TEXTOS[datos.slug];
+  const [mes, setMes] = useState("");
+  const periodo = mes || datos.hasta;
   return (
     <div>
       <PageHeader title={textos.h1} description={textos.lema} />
@@ -52,7 +54,15 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
           </Suspense>
         </section>
       ))}
-      {datos.tablas.map((t) => (
+      {datos.desgloses && (
+        <label className="mt-12 block">
+          Mes del desglose{" "}
+          <select className="sv-select" value={periodo} onChange={(e) => setMes(e.target.value)}>
+            {Object.keys(datos.desgloses).sort().reverse().map((p) => <option key={p} value={p}>{periodText(p)}</option>)}
+          </select>
+        </label>
+      )}
+      {[...datos.tablas, ...(datos.desgloses?.[periodo] ?? [])].map((t) => (
         <section key={t.titulo} className="mt-12">
           <h2 className="mb-3 text-2xl">{t.titulo}</h2>
           <TablaCaja tabla={t} />

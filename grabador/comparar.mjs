@@ -121,7 +121,7 @@ export async function compararNoche(datos, noche, { lectores = LECTORES, registr
     if (sha256(bytes) !== l.sha256) throw new Error(`${l.archivo}: la huella no coincide`);
     const lector = lectores[l.fuente] ?? lectores[familia(l.fuente)];
     if (!lector) throw new Error("no hay lector para esta fuente");
-    return lector(bytes, { noche: l.noche });
+    return lector(bytes, { noche: l.noche, fuente: l.fuente });
   };
   const fuentes = {};
   for (const id of pedidas) {

@@ -16,6 +16,8 @@ import { strFromU8, unzipSync } from "fflate";
 import { parseAnnex } from "./opendata/escasez.mjs";
 import { readPdf } from "./opendata/pdf.mjs";
 import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
+import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
+import { leerComercio } from "./comercio.mjs";
 import { leerXls } from "./xls.mjs";
 import { pdfLines, readDaily, readProvinces } from "./opendata/trafico.mjs";
 
@@ -965,6 +967,7 @@ const rcpEmpleoCcaa = (b) => {
 
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
+  ...Object.fromEntries(FUENTES_COMERCIO.map((id, i) => [id, (b, { fuente } = {}) => leerComercio(b, TRAMOS_COMERCIO[i], fuente?.match(/\d{4}-\d{2}$/)?.[0])])),
   "aeat-recaudacion": aeatRecaudacion,
   "rcp-empleo-publico": rcpEmpleoPublico, "rcp-empleo-ccaa": rcpEmpleoCcaa,
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
