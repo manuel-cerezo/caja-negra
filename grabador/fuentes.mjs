@@ -20,6 +20,7 @@ const SEPE = { organismo: "Servicio Público de Empleo Estatal (SEPE)", condicio
 const DGT = { organismo: "Dirección General de Tráfico", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/trafico" };
 const GENCAT = { organismo: "Generalitat de Catalunya", condiciones: "Llicència oberta d'ús d'informació - Catalunya: citar la fuente. https://web.gencat.cat/ca/generalitat/dades-indicadors/dades-obertes/llicencies", usa: null, tipo: "csv" };
 const SANIDAD = { organismo: "Ministerio de Sanidad", condiciones: "Reutilización con cita de la fuente y la fecha. https://www.sanidad.gob.es/avisoLegal/home.htm", usa: null, tipo: "pdf" };
+const SIIU = { organismo: "Ministerio de Ciencia, Innovación y Universidades", condiciones: "Reutilización con cita de la fuente y la fecha. https://www.ciencia.gob.es/InfoGeneralPortal/AvisoLegal.html", usa: "/universidades", tipo: "texto", contiene: "DATA=" };
 const CATALOGO = { organismo: "datos.gob.es", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/catalogo", tipo: "csv", filasMax: 20_001 };
 
 const conParametros = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
@@ -33,6 +34,7 @@ const DGT_CIFRAS = "https://www.dgt.es/export/sites/web-DGT/.galleries/downloads
 const SANIDAD_ESPERA = "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/docs";
 const SANIDAD_RECETAS = "https://www.sanidad.gob.es/areas/farmacia/consumoMedicamentos/facturacionRecetas/CCAA_INGESA";
 const SANIDAD_HOSPITALES = "https://www.sanidad.gob.es/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs";
+const SIIU_HIST = "https://estadisticas.ciencia.gob.es/jaxiPx/files/_px/es/px/Universitaria/ESTU/HIST_SUE/l0";
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
 
 /** Las que se piden siempre igual. */
@@ -101,6 +103,8 @@ const FIJAS = [
   { id: "sanidad-abortos", nombre: "Abortos: total, edad, comunidad y motivo", ...SANIDAD, tipo: "html", contiene: "Total I.V.E.", url: "https://www.sanidad.gob.es/areas/promocionPrevencion/embarazo/datosEstadisticos.htm" },
   // Los dos puntos de «Real..xls» están así en la web.
   { id: "sanidad-gasto", nombre: "Gasto sanitario público, 2002-2024", ...SANIDAD, tipo: "xls", url: "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/gastoSanitario2005/tablasEstEGSP/egspGastoReal..xls" },
+  { id: "siiu-matriculados", nombre: "Estudiantes matriculados en la universidad, desde 1985-1986", ...SIIU, url: `${SIIU_HIST}/px_estu_hist_sue_matric_sexo_rama_univ.px?nocab=1` },
+  { id: "siiu-egresados", nombre: "Estudiantes egresados de la universidad, desde 1985-1986", ...SIIU, url: `${SIIU_HIST}/px_estu_hist_sue_egre_sexo_rama_univ.px?nocab=1` },
   { id: "cat-alquiler", nombre: "Alquiler medio por municipio, desde 2024", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qww9-bvhh.csv", { $where: "`any` >= 2024", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   { id: "cat-delitos", nombre: "Delitos conocidos por los Mossos, desde 2025", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qnyt-emjc.csv", { $where: "`any` >= 2025", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.

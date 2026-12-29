@@ -7,7 +7,7 @@ const { fuentes } = JSON.parse(readFileSync("src/data/fuentes.json", "utf8"));
 
 describe("en palabras", () => {
   it("las fechas de cada fuente", () => {
-    expect(["2026-T3", "2026M11", "202611", "2026-S44", "2026-12-26 11:32:17", "2026"].map(cuando)).toEqual(["3.er trimestre de 2026", "noviembre de 2026", "noviembre de 2026", "semana 44 de 2026", "26 de diciembre de 2026, 11:32", "2026"]);
+    expect(["2026-T3", "2026M11", "202611", "2026-S44", "2026-12-26 11:32:17", "2025-2026", "2026"].map(cuando)).toEqual(["3.er trimestre de 2026", "noviembre de 2026", "noviembre de 2026", "semana 44 de 2026", "26 de diciembre de 2026, 11:32", "curso 2025-2026", "2026"]);
     expect(cuando("Madrid")).toBeNull();
   });
 
@@ -26,6 +26,7 @@ describe("en palabras", () => {
 
   it("de qué es, sin códigos ni la palabra España delante de una comunidad", () => {
     expect(deQueEs("x", { clave: "Nacional · 02 Aragón · 2026-T3", periodo: "2026-T3" })).toEqual({ que: "Aragón", periodo: "3.er trimestre de 2026" });
+    expect(deQueEs("siiu-matriculados", { clave: "Complutense de Madrid · Grado · Ambos sexos · Total · 2025-2026", periodo: "2025-2026" })).toEqual({ que: "Complutense de Madrid, Grado", periodo: "curso 2025-2026" });
     expect(deQueEs("ign-terremotos", { clave: "S LA ZUBIA.GR, 2026-12-26 11:32:17", columna: "intensidad", periodo: "2026-12-26" })).toEqual({ que: "Terremoto en La Zubia (Granada): lo que se notó, en una escala del I al XII", periodo: "26 de diciembre de 2026" });
   });
 

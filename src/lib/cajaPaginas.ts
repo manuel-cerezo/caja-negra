@@ -184,6 +184,18 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Ministerio de Sanidad, Estadística de Gasto Sanitario Público, y población del INE. Hemos calculado lo que toca por habitante y los cambios de un año a otro.",
   },
+  universidades: {
+    h1: "Estudiantes universitarios en España",
+    titulo: "Estudiantes universitarios en España",
+    descripcion: "Matriculados y egresados en las universidades de España desde 1985-1986, por curso, universidad y rama de enseñanza, con datos del SIIU.",
+    lema: "Cuántas personas estudian y terminan la universidad cada curso, en públicas y privadas, por rama y universidad.",
+    notas: [
+      ["Avance y definitivo van por separado.", "El Ministerio publica primero un avance provisional de la matrícula y después el dato definitivo; los egresados salen cuando cierra el curso."],
+      ["Solo son sumas.", "El SIIU no publica datos personales y aquí tampoco los hay. Cuando una universidad no aporta datos —como la de las Hespérides en 2024-2025 y 2025-2026— sale «sin dato», nunca cero."],
+      ["La serie larga cambia de alcance.", "De 1985-1986 a 1993-1994 procede del Anuario Estadístico del INE; el doctorado se suma a matriculados desde 2015-2016 y a egresados desde 2018-2019."],
+    ],
+    origen: "Elaboración propia con datos extraídos del catálogo de datos del Ministerio de Ciencia, Innovación y Universidades (ciencia.gob.es), Sistema Integrado de Información Universitaria (SIIU).",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

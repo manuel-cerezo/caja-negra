@@ -5,7 +5,7 @@ Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
-(«Antes 8.069, ahora 8.297») en las 54 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+(«Antes 8.069, ahora 8.297») en las 56 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
 [`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
@@ -112,7 +112,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 
 ## La caja negra
 
-Un programa aparte graba cada noche en el servidor, tal como están, 54 fuentes públicas, y otro compara cada
+Un programa aparte graba cada noche en el servidor, tal como están, 56 fuentes públicas, y otro compara cada
 grabación con la anterior. Esos dos programas viven en otro repositorio; aquí solo se lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
@@ -122,9 +122,9 @@ grabado, y se usan los ficheros ya publicados.
   de la primera noche salen del historial de git de esta web y están a mano en `src/data/cambiosAnteriores.json`.
   No publica menos noches de las que ya había.
 - **Las páginas nuevas** (`npm run caja`, `scripts/actualizar-caja.mjs`, con la lógica en `scripts/caja.mjs`):
-  `public/data/caja/*.json`, con las catorce páginas que no tenían datos en esta web (comida, vivienda y listas de
+  `public/data/caja/*.json`, con las quince páginas que no tenían datos en esta web (comida, vivienda y listas de
   espera por comunidades, listas de espera, alquiler y delitos en Cataluña, contratos, deuda pública, aire de
-  Cataluña y de Euskadi, recetas, abortos, hospitales y gasto sanitario), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
+  Cataluña y de Euskadi, recetas, abortos, hospitales, gasto sanitario y universidades), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
   sale con mucho menos que la anterior, no se toca y se avisa. Sus textos están en `src/lib/cajaPaginas.ts`.
 - **El cambio de mes y de año** (OD-109): las fuentes con el mes o el año en la dirección se graban por periodos, cada uno
   como una fuente aparte (`cat-aire-2027-01`, `sepe-paro-2027`). Aquí son una sola, sin el periodo en el nombre: `familia()`
@@ -139,13 +139,17 @@ grabado, y se usan los ficheros ya publicados.
   recetas solo traen el último mes, así que la página junta todas las versiones grabadas. Lo que toca por habitante
   se hace con la población del INE. La dirección del catálogo de hospitales y la de las recetas llevan el año: hay que
   cambiarlas cada enero en el otro repositorio y, la de los hospitales, también en `PAGINAS` (`scripts/caja.mjs`).
+- **Universidades** (`scripts/caja-universidades.mjs`, OD-124): las tablas históricas PC-Axis del SIIU
+  (`HIST_SUE`, desde 1985-1986) de matriculados y egresados por universidad, nivel, sexo y rama de enseñanza. Los
+  cursos marcados como «Datos provisionales» en las notas del fichero se conservan aparte como avance frente al último
+  curso definitivo; los huecos («..») se muestran siempre como «sin dato».
 - **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.
 - **Aire**: medias propias de cada estación y día con 18 horas o más de medidas.
 - **La lista** (`/data/lista.json`): no está en el repositorio. La calcula `scripts/lista.mjs` al compilar, y en
   local al pedirla (`vite.config.ts`), con el último valor de cada dato.
-- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 54. Solo
+- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 56. Solo
   se publican cifras de las que permiten reutilizarlas.
 - **Feed**: `cambios.xml`, un RSS con las cifras que cambiaron, sale del build.
 - **Cuándo**: la tarea `caja-negra` del servidor, a las 9:20 y a las 11:20. No tiene acción en GitHub (`soloServidor`).
@@ -1606,11 +1610,11 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 
 | Ruta | Descripción |
 | --- | --- |
-| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 54 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
+| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 56 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
 | `/datos` | La lista de todos los datos con su última cifra, por temas, con buscador (`?q=`), filtro por tema (`?tema=`) y los que se movieron anoche |
 | `/cambios`, `/cambios/:noche/:fuente` | Todas las cifras publicadas que después cambiaron, por meses, y cada una con el detalle, qué ponía y qué pone. Con RSS (`/cambios.xml`) |
 | `/como-se-hace` | Cómo se graba, cómo se compara y qué cuenta como cambio |
-| `/comida`, `/vivienda-comunidades`, `/alquiler-cataluna`, `/contratos`, `/deuda-publica`, `/delitos-cataluna`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario` | Las catorce páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
+| `/comida`, `/vivienda-comunidades`, `/alquiler-cataluna`, `/contratos`, `/deuda-publica`, `/delitos-cataluna`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/universidades` | Las quince páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
 | `/lluvia`, `/temperatura`, `/rios`, `/aviones`, `/terremotos` | Lo que eran capas del mapa, cada una con sus cifras y su tabla. La de los terremotos consulta el IGN en directo |
 | `/embalses` | Agua embalsada en España y por cuencas: histórico desde 1988, años superpuestos con el récord de la semana, lluvia desde octubre frente a lo normal, los que más suben y bajan, uso, electricidad hidráulica producida y buscador. Las aguas subterráneas de cada cuenca, del último mes publicado, y el escenario de escasez de cada unidad territorial del último informe de sequía, por demarcación. Aparte, fuera de los totales, las islas y ciudades autónomas |
 | `/embalses/cuenca/:slug` | Los embalses de una cuenca, con su histórico, la lluvia desde octubre, la temperatura de la semana en sus capitales y, en las que gestiona el Estado, el escenario de escasez de cada unidad territorial. Para las islas, Ceuta y Melilla (p. ej. `gran-canaria`, `islas-baleares`, `ceuta`): por qué sus embalses no están en el boletín, de dónde sale su agua, en las canarias cuánta se desala y se regenera, en Tenerife el nivel del agua subterránea en cuatro puntos, la lluvia desde octubre frente a lo normal (la estación de la isla o, si no tiene, la media de Canarias), la temperatura de la semana y quién publica sus reservas. Ceuta y Melilla, además, su escenario de escasez y el agua de sus embalses del día, del SAIH Guadalquivir. Gran Canaria, el agua de sus siete presas a fin de cada mes, del Consejo Insular de Aguas. En Tenerife, además, el caudal de sus galerías y pozos desde 1985 y un mapa con galerías, pozos y manantiales |

@@ -11,10 +11,11 @@ const suma = (a) => a.reduce((x, y) => x + (y ?? 0), 0);
 const media = (a) => suma(a) / a.length;
 const DIA = 86400000;
 
-/** El último día de un periodo: «2026», «2026-Q3», «2026-11», «2026-W47» o un día. */
+/** El último día de un periodo: «2026», «2025-2026», «2026-Q3», «2026-11», «2026-W47» o un día. */
 export function finDe(p) {
   let m;
   if (/^\d{4}$/.test(p)) return `${p}-12-31`;
+  if ((m = /^(\d{4})-(\d{4})$/.exec(p))) return `${m[2]}-07-31`;
   if ((m = /^(\d{4})-Q(\d)$/.exec(p))) return new Date(Date.UTC(+m[1], m[2] * 3, 0)).toISOString().slice(0, 10);
   if ((m = /^(\d{4})-(\d\d)$/.exec(p))) return new Date(Date.UTC(+m[1], +m[2], 0)).toISOString().slice(0, 10);
   if ((m = /^(\d{4})-W(\d\d)$/.exec(p))) {
@@ -26,7 +27,7 @@ export function finDe(p) {
 /** Un periodo en corto, para la columna de la fecha. */
 export function enCorto(p) {
   let m;
-  if (/^\d{4}$/.test(p)) return p;
+  if (/^\d{4}(?:-\d{4})?$/.test(p)) return p;
   if ((m = /^(\d{4})-Q(\d)$/.exec(p))) return `${m[2]}.º trim. ${m[1]}`;
   if ((m = /^(\d{4})-(\d\d)$/.exec(p))) return `${MES[m[2] - 1]} ${m[1]}`;
   const d = finDe(p);
@@ -73,7 +74,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -141,6 +142,9 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["abortos", "Abortos voluntarios", "Los de un año", "Ministerio de Sanidad", deCaja("abortos"), "", ["sanidad-abortos"], "/abortos"],
       ["hospitales", "Hospitales", "Camas, públicas y privadas", "Ministerio de Sanidad", deCaja("hospitales", 1), "", ["sanidad-hospitales"], "/hospitales"],
       ["gasto-sanitario", "Gasto en sanidad pública", "Todas las administraciones, en un año", "Ministerio de Sanidad", deCaja("gasto-sanitario"), "mill. €", ["sanidad-gasto"], "/gasto-sanitario"],
+    ]],
+    ["Educación", [
+      ["universidades", "Estudiantes universitarios", "Matriculados en grado, máster y doctorado", "Ministerio de Ciencia", deCaja("universidades"), "", ["siiu-matriculados", "siiu-egresados"], "/universidades"],
     ]],
     ["Agua", [
       ["embalses", "Embalses", "Cómo de llenos están", "Transición Ecológica", { ...de(emb.history, 1, 156), hasta: emb.date }, "%", ["miteco-embalses", "miteco-embalses-historico"], "/embalses"],
