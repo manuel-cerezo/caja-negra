@@ -108,3 +108,32 @@ revisión; se distingue por la dirección apuntada en el registro. `dgt-24h` y `
 | Previsión de lluvia de Open-Meteo | Es una previsión: cambia siempre |
 | Informe del agua de Canarias y galerías de Tenerife | Se publican una vez al año o menos |
 | Catálogo entero de datos.gob.es | No se puede bajar de una vez: da 20.000 fichas como mucho y hay unas 118.000. Se guarda cuántas tiene cada organismo y la lista de las del Estado, sin las del INE |
+| Primera venta de pesca fresca en Galicia (OD-134) | La ficha diaria enlaza a un informe interactivo. La descarga anual disponible llega a 2025. |
+
+### Primera venta en las lonjas de Galicia (OD-134)
+
+Comprobado el 29 de diciembre de 2026. La [ficha 0154 de Abert@s](https://abertos.xunta.gal/catalogo/economia-empresa-emprego/-/dataset/0154/primera-venta-productos-pesqueros-frescos?langId=es_ES)
+declara actualización diaria y está fechada ese día. Su [enlace CSV](https://abertos.xunta.gal/catalogo/economia-empresa-emprego/-/dataset/0154/principais-indicadores-vendas-produtos-pesqueiros/101/acceso-aos-datos.csv)
+redirige al [informe de Pesca de Galicia](https://www.pescadegalicia.gal/informe-notasventa/agregation).
+El informe incluye cifras de 2026 y permite exportar una consulta, con un límite de 25.000 filas en la interfaz.
+Queda pendiente verificar con la Xunta una descarga periódica apta para el grabador, con cobertura y desglose estables.
+Las comprobaciones de hoy no permiten medir revisiones entre versiones.
+
+El [catálogo de descargas](https://www.pescadegalicia.gal/gl/descargas) ofrece CSV anuales de 2003 a 2025.
+Se comprobó el [CSV de 2025](https://www.pescadegalicia.gal/descargas/pescafresca/pescafresca2025.csv).
+Tiene 189.448 filas de diez campos y cubre del 1 de enero al 31 de diciembre de 2025. Incluye fecha,
+código FAO, especie, lonja, kilos, importe y precio medio en €/kg. El [manual](https://www.pescadegalicia.gal/descargas/pescafresca/pdf/instruccions.pdf)
+describe los campos. La URL equivalente de [2026](https://www.pescadegalicia.gal/descargas/pescafresca/pescafresca2026.csv)
+devuelve HTTP 404. La comprobación de 2025 fue temporal y no se incorporó ningún fichero al repositorio.
+
+El [robots.txt de Abert@s](https://abertos.xunta.gal/robots.txt) excluye `/documents/non-indexar/` y
+`/documents/ficheiros/`. El enlace de la ficha queda fuera de ambas rutas. El
+[robots.txt de Pesca de Galicia](https://www.pescadegalicia.gal/robots.txt) devuelve HTTP 404.
+
+La ficha declara [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Las
+[condiciones de Abert@s](https://abertos.xunta.gal/condicions-de-uso) permiten guardar copias y
+piden atribuir «Fonte dos datos: Xunta de Galicia», indicar la fecha de actualización, conservar
+los metadatos de origen y distribuir los datos transformados con la misma licencia.
+El [aviso de Pesca de Galicia](https://www.pescadegalicia.gal/gl/aviso-legal) permite reutilizar
+la información con cita de la fuente y sin desnaturalizarla. Al publicar una agregación se debe
+identificar el cálculo y distinguir la fecha de la fuente, el periodo de ventas y la fecha de captura.
