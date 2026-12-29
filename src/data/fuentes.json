@@ -2,7 +2,7 @@
   "temas": [
     ["Precios y vivienda",["ine-ipc","ine-ipc-grupos","ine-tablas-ipc","mapa-precios-alimentos","carburantes","ine-precio-vivienda","ine-vivienda-comunidades","mivau-valor-tasado","mivau-compraventas","mivau-precio-suelo","mivau-construccion","ine-hipotecas","cat-alquiler"]],
     ["Trabajo",["ine-tasa-paro","ine-paro-provincias","sepe-paro","sepe-paro-antes","sepe-contratos","ss-afiliados","ss-pensiones-provincias","ss-pensiones-mensual","ss-pensionistas"]],
-    ["Economía",["ine-pib","eurostat-pib","eurostat-paro","eurostat-inflacion","eurostat-deficit-deuda","aeat-recaudacion","ine-turistas","eurostat-aeropuertos","cnmc-banda-ancha"]],
+    ["Economía",["ine-pib","eurostat-pib","eurostat-paro","eurostat-inflacion","eurostat-deficit-deuda","aeat-recaudacion","ine-turistas","eurostat-aeropuertos","cnmc-banda-ancha","ss-imv"]],
     ["Población y muertes",["ine-poblacion","ine-poblacion-provincias","ine-tablas-padron","ine-defunciones"]],
     ["Registro Civil",["justicia-nacimientos","justicia-matrimonios","justicia-nacionalidades"]],
     ["Carretera y delitos",["dgt-24h","dgt-24h-provincias","dgt-anuario","interior-delitos","cat-delitos"]],
@@ -12,6 +12,7 @@
     ["Catálogo",["catalogo-organismos","catalogo-estado"]]
   ],
   "fuentes": [
+    {"id":"ss-imv","desde":"2026-12-29","nombre":"Ingreso mínimo vital","que":"Hogares activos, beneficiarios, cuantía y acumulados por comunidad","quien":"Seguridad Social (INSS)","sale":"cada mes","ruta":"/ingreso-minimo-vital","unidad":"","peso":7,"licencia":"cita","condiciones":"https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal","enlace":"https://www.seg-social.es/wps/portal/wss/internet/EstadisticasPresupuestosEstudios/Estadisticas/cbe2fda1-3ac7-4bc8-a5ec-06c178839e11/0e716715-d290-4745-a74a-28cc1c3bc9ea"},
     {"id":"ine-ipc","nombre":"Subida de los precios (IPC)","que":"Cuánto han subido los precios en un año","quien":"INE","sale":"cada mes","ruta":"/indicadores","unidad":"%","peso":9,"licencia":"by","condiciones":"https://www.ine.es/dyngs/AYU/index.htm?cid=125","enlace":"https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/IPC290750?date=20020101:"},
     {"id":"ine-ipc-grupos","nombre":"IPC por grupos","que":"Lo mismo, por comida, ropa, luz y los demás grupos","quien":"INE","sale":"cada mes","ruta":"/comida","unidad":"","peso":5,"licencia":"by","condiciones":"https://www.ine.es/dyngs/AYU/index.htm?cid=125","enlace":"https://www.ine.es/jaxiT3/files/t/csv_bdsc/76125.csv"},
     {"id":"ine-tablas-ipc","nombre":"Lista de tablas del IPC","que":"Qué 59 tablas hay y cuándo se tocó cada una","quien":"INE","sale":"con cada IPC","ruta":"/indicadores","unidad":"","nombres":["tabla","tablas"],"peso":1,"licencia":"by","condiciones":"https://www.ine.es/dyngs/AYU/index.htm?cid=125","enlace":"https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/IPC"},

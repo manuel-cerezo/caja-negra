@@ -147,6 +147,13 @@ grabado, y se usan los ficheros ya publicados.
   con prestación efectiva y el reparto por tipo de prestación. El histórico comparable de expedientes en vigor arranca en 2009
   (2008 y hasta mayo de 2009 solo publicaban acumulados desde 2007 sin descontar bajas ni fallecimientos); el desglose de la
   tercera fase (con PIA sin prestación efectiva) se publica desde 2023 y antes queda en blanco (`null`).
+- **Ingreso Mínimo Vital** (`scripts/caja-imv.mjs`, OD-115): lee el dosier mensual en Excel del INSS
+  (`ss-imv`, que el grabador resuelve en dos pasos desde la página del Dosier: año y mes). Distingue siempre
+  **hogares y beneficiarios en vigor** (nómina mensual, con cuantía media sin atrasos y desglose por tipo de
+  prestación) de **altas y beneficiarios acumulados** desde junio de 2020. Incluye la gestión asumida por País Vasco,
+  Navarra y, desde octubre de 2026, Cataluña. El histórico de `scripts/datos/pasado.json` cubre desde enero de 2023
+  (los doce meses de 2023 solo para prestaciones en vigor, tomados de las columnas interanuales del dosier de 2024;
+  acumulados queda en blanco).
 - **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.

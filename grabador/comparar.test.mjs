@@ -322,6 +322,29 @@ describe("los lectores", () => {
     ]);
     expect((await uno("ss-pensionistas", ptasLibro("1 DE NOVIEMBRE DE 2026", 1525.26), ptasLibro("1 DE DICIEMBRE DE 2026", 1530))).recuentos).toEqual({ actualizada: 1 });
   });
+  it("IMV: distingue prestaciones en vigor de altas acumuladas y detecta correcciones", async () => {
+    const celda = (ref, v) => (typeof v === "number" ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="str"><v>${v}</v></c>`);
+    const fila = (n, vals) => `<row r="${n}">${Object.entries(vals).map(([col, v]) => celda(`${col}${n}`, v)).join("")}</row>`;
+    const filasBase = (extra) => [
+      fila(14, { A: "Total", ...extra(879214) }),
+      ...Array.from({ length: 19 }, (_, i) => fila(15 + i, { A: `CA${i + 1}`, B: "Total", ...extra(1000 + i) })),
+      ...Array.from({ length: 52 }, (_, i) => fila(35 + i, { B: `Prov${i + 1}`, ...extra(100 + i) })),
+    ].join("");
+    const dosier = (cuantia, acumBenef) => zipSync({
+      "xl/workbook.xml": strToU8('<sheets><sheet name="IMV. 1.1. Principales datos" r:id="r1"/><sheet name="IMV. 3.1. Altas prest sexo" r:id="r2"/><sheet name="IMV. 3.3. Altas beneficiarios" r:id="r3"/></sheets>'),
+      "xl/_rels/workbook.xml.rels": strToU8('<Relationship Id="r1" Target="worksheets/sheet1.xml"/><Relationship Id="r2" Target="worksheets/sheet2.xml"/><Relationship Id="r3" Target="worksheets/sheet3.xml"/>'),
+      "xl/sharedStrings.xml": strToU8(""),
+      "xl/worksheets/sheet1.xml": strToU8(fila(11, { A: "1.1. IMV. Principales datos. Nómina de noviembre de 2026." }) + filasBase((n) => ({ C: n, D: n * 3, F: n * 500, G: cuantia, H: 168.28 }))),
+      "xl/worksheets/sheet2.xml": strToU8(filasBase((n) => ({ C: n + 500 }))),
+      "xl/worksheets/sheet3.xml": strToU8(filasBase((n) => ({ C: n === 879214 ? acumBenef : n * 4, D: n * 2, E: n * 2 }))),
+    });
+    const r = await uno("ss-imv", dosier(518.93, 4005269), dosier(520.1, 4006000));
+    expect(r.recuentos).toEqual({ corregida: 73 });
+    expect(r.cambios).toEqual(expect.arrayContaining([
+      expect.objectContaining({ clave: "en vigor · España · 2026-11", columna: "cuantía por hogar (€)", periodo: "2026-11", antes: 518.93, ahora: 520.1 }),
+      expect.objectContaining({ clave: "acumulado · España · 2026-11", columna: "beneficiarios acumulados", periodo: "2026-11", antes: 4005269, ahora: 4006000 }),
+    ]));
+  });
   it("una clave repetida es un fallo, no se pisa en silencio", async () => {
     const f = "\uFEFFa;Provincias;Periodo;Total\r\n;x;2026T1;1\r\n;x;2026T1;2\r\n";
     await expect(async () => lee("ine-paro-provincias", f)).rejects.toThrow(/clave repetida/);

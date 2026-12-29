@@ -328,6 +328,27 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Ministerio de Inclusión, Seguridad Social y Migraciones (INSS), avances mensual y provincial de pensiones contributivas y estadística mensual de pensionistas. Las cifras son las de la Seguridad Social.",
   },
+  "ingreso-minimo-vital": {
+    h1: "El Ingreso Mínimo Vital, mes a mes",
+    titulo: "Ingreso mínimo vital: hogares y cuantía por comunidad",
+    descripcion: "Cuántos hogares y personas cobran cada mes el Ingreso Mínimo Vital en España, cuánto perciben de media por comunidad y cuántos son los beneficiarios acumulados desde 2020, con datos del INSS.",
+    lema: "Hogares con prestación en vigor, beneficiarios y cuantía media por comunidad, separados de los datos acumulados desde 2020.",
+    notas: [
+      [
+        "En vigor no es lo mismo que acumulado.",
+        "Las prestaciones en vigor son los hogares que cobran en la nómina de ese mes. Los acumulados suman todas las altas que han pasado alguna vez por nómina desde junio de 2020, aunque ya hayan dejado de cobrarlo.",
+      ],
+      [
+        "La cuantía media no lleva atrasos y mezcla tres ayudas.",
+        "Unos hogares reciben el IMV Completo (con complemento infantil), otros el IMV Básico y cuatro de cada diez solo cobran el complemento de ayuda para la infancia (IMV-CAPI), que es menor y baja la media general.",
+      ],
+      [
+        "Incluye las comunidades que lo gestionan.",
+        "El dosier estatal suma la gestión asumida por el País Vasco (desde junio de 2022), Navarra (desde noviembre de 2022) y Cataluña (desde octubre de 2026). Quedan fuera las rentas mínimas propias de cada comunidad.",
+      ],
+    ],
+    origen: "Instituto Nacional de la Seguridad Social (INSS), Dosier mensual de prestaciones del Ingreso Mínimo Vital. Las cifras son las del INSS; los datos de 2023 proceden de las columnas interanuales del dosier de 2024.",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

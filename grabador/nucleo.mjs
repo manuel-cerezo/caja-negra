@@ -286,21 +286,27 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
     const cookies = fuente.formulario ? new Map() : undefined;
     try {
       if (fuente.pagina) {
-        const pagina = await pide(fuente.pagina, { cookies });
+        const pasos = fuente.formulario ? [null] : Array.isArray(fuente.enlace) ? fuente.enlace : [fuente.enlace];
         linea.pagina = fuente.pagina;
-        linea.estado = pagina.estado;
-        if (pagina.estado !== 200) return cerrar({ resultado: "fallo", error: `la página del enlace responde ${pagina.estado}` });
-        const html = pagina.cuerpo.toString("utf8");
-        let hallado;
-        if (fuente.formulario) {
-          const elegido = await pide(fuente.pagina, { cookies, formulario: fuente.formulario(html) });
-          linea.estado = elegido.estado;
-          const destino = elegido.cabeceras.location && new URL(elegido.cabeceras.location, fuente.pagina).href;
-          if (elegido.estado !== 302 || !destino?.startsWith(fuente.pagina)) return cerrar({ resultado: "fallo", error: `el formulario responde ${elegido.estado} y no lleva a los datos` });
-          hallado = [destino, destino];
-        } else hallado = fuente.enlace.exec(html);
-        if (!hallado) return cerrar({ resultado: "fallo", error: "la página ya no trae el enlace" });
-        linea.direccion = new URL(limpiar(fuente.monta ? fuente.monta(hallado) : hallado[1]), pagina.final).href;
+        let siguiente = fuente.pagina;
+        for (const [i, enlace] of pasos.entries()) {
+          const pagina = await pide(siguiente, { cookies });
+          linea.estado = pagina.estado;
+          if (pagina.estado !== 200) return cerrar({ resultado: "fallo", error: `la página del enlace responde ${pagina.estado}` });
+          const html = pagina.cuerpo.toString("utf8");
+          let hallado;
+          if (fuente.formulario) {
+            const elegido = await pide(fuente.pagina, { cookies, formulario: fuente.formulario(html) });
+            linea.estado = elegido.estado;
+            const destino = elegido.cabeceras.location && new URL(elegido.cabeceras.location, fuente.pagina).href;
+            if (elegido.estado !== 302 || !destino?.startsWith(fuente.pagina)) return cerrar({ resultado: "fallo", error: `el formulario responde ${elegido.estado} y no lleva a los datos` });
+            hallado = [destino, destino];
+          } else hallado = enlace.exec(html);
+          if (!hallado) return cerrar({ resultado: "fallo", error: "la página ya no trae el enlace" });
+          const ultimo = i === pasos.length - 1;
+          siguiente = new URL(limpiar(ultimo && fuente.monta ? fuente.monta(hallado) : hallado[1]), pagina.final).href;
+        }
+        linea.direccion = siguiente;
         linea.estado = null;
       }
       const { estado, cabeceras, cuerpo, final } = await pide(linea.direccion, { cookies });

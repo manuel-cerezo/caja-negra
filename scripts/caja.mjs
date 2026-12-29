@@ -10,6 +10,7 @@
 import { unzipSync } from "fflate";
 import { utf8, latin1, leerCsv, conCabecera, numero, suma, media, redondea, agrupa, exige, cambio, COMUNIDADES, PROVINCIAS, llano, comunidad, periodoIne, haceUnAno, lineasDe } from "./caja-comun.mjs";
 
+import { imv } from "./caja-imv.mjs";
 import { abortos, cuentaHospitales, gastoSanitario, hospitales, leerHospitales, poblacion, recetas } from "./caja-sanidad.mjs";
 import { compraventasVivienda, construccionVivienda, precioSuelo } from "./caja-vivienda.mjs";
 import { preciosAlimentos } from "./caja-agricultura.mjs";
@@ -459,6 +460,7 @@ export const PAGINAS = [
   { slug: "dependencia", fuentes: ["imserso-dependencia"], haz: ({ todos, antes }) => dependencia(todos("imserso-dependencia"), antes) },
   { slug: "pensiones", fuentes: ["ss-pensiones-provincias", "ss-pensiones-mensual", "ss-pensionistas"], haz: ({ lee }) => pensiones(lee("ss-pensiones-provincias"), lee("ss-pensiones-mensual"), lee("ss-pensionistas")) },
   { slug: "impuestos", fuentes: ["aeat-recaudacion"], haz: ({ lee, modificado }) => impuestos(lee("aeat-recaudacion"), { modificado: modificado?.("aeat-recaudacion") }) },
+  { slug: "ingreso-minimo-vital", fuentes: ["ss-imv"], haz: ({ cada, antes }) => imv(cada("ss-imv").map((p) => p.bytes()), antes) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */
