@@ -207,6 +207,12 @@ grabado, y se usan los ficheros ya publicados.
 - El grabador localiza los dos XLSX en esa ficha conforme se publican nuevas ediciones. Guarda las respuestas originales por huella y compara renta y contratos con fianza por trimestre y lugar. Los cambios de formato y de fecha de registro por sí solos no son cambios de cifras. La primera edición da una base de comparación. Contiene el histórico trimestral, sin las versiones anteriores de esos mismos datos.
 - La página toma los contratos iniciados de vivienda libre habitual colectiva, por territorio, comarca, área funcional y municipio de más de 20.000 habitantes. Preserva «<5» y los huecos. Galdakao con y sin Usansolo tiene claves distintas en el comparador. Las tablas de contratos vigentes, las anuales y las de locales quedan fuera de la serie.
 
+### Avances mensuales de cosechas (OD-120)
+
+El [índice de Agricultura](https://www.mapa.gob.es/va/estadistica/temas/estadisticas-agrarias/agricultura/avances-superficies-producciones-agricolas/) enlaza cuadernos por mes y archivos históricos desde 2007. Comprobado el 29 de diciembre de 2026: el [robots.txt](https://www.mapa.gob.es/robots.txt) permite el acceso y el [aviso legal](https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal) permite reutilizar la información del Ministerio citando la fuente y conservando la fecha de actualización y las condiciones aplicables.
+
+La incorporación queda bloqueada con el grabador actual: el XLSM de septiembre de 2026 lleva nombres personales en los campos de autor y última modificación, y el grabador conserva el fichero íntegro. El índice publica además una dirección distinta con identificadores de versión para cada cuaderno. La resolución automática por el índice y la descarga supondrían dos peticiones al portal por comprobación. La fuente sigue fuera del catálogo y de los recuentos.
+
 ## Datos
 
 El catálogo se consulta en directo en la API pública
