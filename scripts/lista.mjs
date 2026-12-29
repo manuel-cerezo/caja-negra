@@ -73,7 +73,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "impuestos", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "impuestos", "empleo-publico", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -117,6 +117,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["contratos", "Contratos firmados", "Contratos en un mes", "SEPE", (() => { const { graficos: [g] } = caja.contratos; return { ...deCaja("contratos"), serie: g.periodos.map((_, i) => suma(g.series.map((s) => s.valores[i]))).slice(-60) }; })(), "", ["sepe-contratos"], "/contratos"],
       ["afiliados", "Afiliados a la Seguridad Social", "Gente trabajando dada de alta", "Seguridad Social", deListas(afi.months, afi.spain, 0), "", ["ss-afiliados"], "/paro"],
       ["pensiones", "Pensiones contributivas", "Pensión media al mes en el conjunto del sistema", "Seguridad Social", deCaja("pensiones", 0, 0), "€/mes", ["ss-pensiones-provincias", "ss-pensiones-mensual", "ss-pensionistas"], "/pensiones"],
+      ["empleo-publico", "Empleo público", "Personal al servicio de todas las administraciones públicas", "Función Pública", (() => { const { cifras, graficos: [g], hasta } = caja["empleo-publico"]; return { cifra: n(cifras[0].valor, cifras[0].decimales), hasta, serie: redondo([...g.series[1].valores.filter((v) => v != null), null, ...g.series[0].valores.filter((v) => v != null)], 48) }; })(), "", ["rcp-empleo-publico", "rcp-empleo-ccaa"], "/empleo-publico"],
     ]],
     ["Economía", [
       ["pib", "Crecimiento de la economía (PIB)", "Cuánto crece en un año", "INE", de(ind.CNTR6723, 1), "%", ["ine-pib"], "/indicadores"],

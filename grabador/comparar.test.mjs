@@ -271,6 +271,67 @@ describe("los lectores", () => {
     expect(r.cambios.find((c) => c.columna === "IVA (miles de €)")).toEqual({ tipo: "corregida", clave: "2026-11", columna: "IVA (miles de €)", periodo: "2026-11", antes: 300, ahora: 315, avisada: null });
     expect(r.cambios.find((c) => c.tipo === "nueva")?.clave).toBe("2026-12");
   });
+  it("empleo público (RCP): deja huecos sin convertirlos en cero y detecta correcciones y ediciones nuevas", async () => {
+    const cel = (ref, v) => (v == null ? `<c r="${ref}"/>` : typeof v === "string" ? `<c r="${ref}" t="str"><v>${v}</v></c>` : `<c r="${ref}"><v>${v}</v></c>`);
+    const fila = (n, celdas) => `<row r="${n}">${celdas.map(([c, v]) => cel(`${c}${n}`, v)).join("")}</row>`;
+    const libroAapp = (univ26, con27 = false) => {
+      const cols = [["D", 2022], ["E", 2023], ["F", 2024], ["G", 2025], ["H", 2026], ...(con27 ? [["I", 2027]] : [])];
+      const serie = (fn) => cols.map(([c, a]) => [c, fn(a)]);
+      const datos = [
+        fila(4, cols.map(([c, a]) => [c, `Enero ${a}${a === 2022 ? " (7)" : ""}`])),
+        fila(5, [["B", "Sector Público del Estado"], ...serie(() => 500)]),
+        fila(6, [["B", "Administración del Estado (2)"], ...serie(() => 250)]),
+        fila(7, [["C", "Ministerios"], ...serie((a) => (a >= 2023 ? 100 : null))]),
+        fila(14, [["B", "Fuerzas Armadas"], ...serie(() => 120)]),
+        fila(15, [["B", "Fuerzas y Cuerpos de Seguridad del Estado"], ...serie(() => 130)]),
+        fila(17, [["B", "Sector Público de las Comunidades Autónomas (09) (11)"], ...serie((a) => (a === 2026 ? 1800 + univ26 : 1900))]),
+        fila(18, [["B", "Administración General"], ...serie(() => 200)]),
+        fila(23, [["B", "Universidades (4) (6) (10)"], ...serie((a) => (a === 2026 ? univ26 : 100))]),
+        fila(24, [["B", "Sector Público de la Administración Local (3)"], ...serie(() => 600)]),
+        fila(27, [["B", "TOTAL . . ."], ...serie((a) => (a === 2026 ? 2900 + univ26 : 3000))]),
+      ].join("");
+      return zipSync({
+        "xl/workbook.xml": strToU8('<workbook><sheets><sheet name="Hoja2" sheetId="1" r:id="r1"/></sheets></workbook>'),
+        "xl/_rels/workbook.xml.rels": strToU8('<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>'),
+        "xl/sharedStrings.xml": strToU8(""),
+        "xl/worksheets/sheet1.xml": strToU8(`<worksheet><sheetData>${datos}</sheetData></worksheet>`),
+      });
+    };
+    const l1 = await lee("rcp-empleo-publico", libroAapp(100, false));
+    expect(l1.filas.get("2022-01")[0][l1.columnas.indexOf("Estado · Ministerios")]).toBeNull();
+    const r = await uno("rcp-empleo-publico", libroAapp(100, false), libroAapp(115, true));
+    expect(r.recuentos).toEqual({ corregida: 3, nueva: 1 });
+    expect(r.cambios.find((c) => c.columna === "CCAA · Universidades")).toEqual({ tipo: "corregida", clave: "2026-01", columna: "CCAA · Universidades", periodo: "2026-01", antes: 100, ahora: 115, avisada: null });
+    expect(r.cambios.find((c) => c.tipo === "nueva")?.clave).toBe("2027-01");
+  });
+  it("empleo público por CCAA (RCP): conserva huecos en policía y justicia y detecta revisiones territoriales", async () => {
+    const cel = (ref, v) => (v == null ? `<c r="${ref}"/>` : typeof v === "string" ? `<c r="${ref}" t="str"><v>${v}</v></c>` : `<c r="${ref}"><v>${v}</v></c>`);
+    const fila = (n, celdas) => `<row r="${n}">${celdas.map(([c, v]) => cel(`${c}${n}`, v)).join("")}</row>`;
+    const ccaaLista = Array.from({ length: 17 }, (_, i) => `CCAA ${i + 1}`);
+    const libroCcaa = (sanidadC1) => {
+      const cols = [["C", 2022], ["D", 2023], ["E", 2024], ["F", 2025], ["G", 2026]];
+      const rows = [fila(6, [["A", "Comunidad Autónoma"], ["B", "Área"], ...cols.map(([c, a]) => [c, `Enero ${a}${a === 2026 ? "*" : ""}`])])];
+      let n = 7;
+      for (const [i, nombre] of ccaaLista.entries()) {
+        const s26 = i === 0 ? sanidadC1 : 500;
+        rows.push(fila(n++, [["A", nombre], ["B", "ADMINISTRACION GENERAL"], ...cols.map(([c]) => [c, 100])]));
+        rows.push(fila(n++, [["B", "INSTITUCIONES SANITARIAS S.N.S"], ...cols.map(([c, a]) => [c, a === 2026 ? s26 : 500])]));
+        if (i === 0) rows.push(fila(n++, [["B", "CUERPOS DE POLICIA AUTONOMICOS"], ...cols.map(([c]) => [c, 50])]));
+        rows.push(fila(n++, [["B", "Total"], ...cols.map(([c, a]) => [c, (a === 2026 ? s26 : 500) + 100 + (i === 0 ? 50 : 0)])]));
+      }
+      return zipSync({
+        "xl/workbook.xml": strToU8('<workbook><sheets><sheet name="CCAA-Evolutivo" sheetId="1" r:id="r1"/></sheets></workbook>'),
+        "xl/_rels/workbook.xml.rels": strToU8('<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>'),
+        "xl/sharedStrings.xml": strToU8(""),
+        "xl/worksheets/sheet1.xml": strToU8(`<worksheet><sheetData>${rows.join("")}</sheetData></worksheet>`),
+      });
+    };
+    const l = await lee("rcp-empleo-ccaa", libroCcaa(500));
+    expect(l.filas.get("CCAA 2 · 2026-01")[0][l.columnas.indexOf("Policía autonómica")]).toBeNull();
+    const r = await uno("rcp-empleo-ccaa", libroCcaa(500), libroCcaa(525));
+    expect(r.recuentos).toEqual({ corregida: 2 });
+    expect(r.cambios.find((c) => c.columna === "Sanidad (SNS)")).toEqual({ tipo: "corregida", clave: "CCAA 1 · 2026-01", columna: "Sanidad (SNS)", periodo: "2026-01", antes: 500, ahora: 525, avisada: null });
+  });
   it("afiliados: tabla PC-Axis", async () => {
     const d = (n) => Buffer.from(`CHARSET="ANSI";\nSTUB="Provincia";\nHEADING="Mes";\nVALUES("Provincia")="Álava","Albacete";\nVALUES("Mes")="202610","202611";\nDATA=\n10 11\n20 ${n};\n`, "latin1");
     expect((await uno("ss-afiliados", d(21), d(22.5))).cambios).toEqual([{ tipo: "corregida", clave: "Albacete · 202611", periodo: "202611", antes: 21, ahora: 22.5, avisada: null }]);

@@ -24,7 +24,7 @@ export function TablaCaja({ tabla }: { tabla: TablaPagina }) {
       tabla.columnas.map((c, i) => ({
         key: c.id,
         label: c.nombre,
-        numeric: i > 0,
+        numeric: i > 0 && !c.texto,
         value: (f) => f[i],
         render: (f) => (f[i] === null ? <span className="text-muted">sin dato</span> : escribe(f[i], c)),
       })),
@@ -55,7 +55,7 @@ export function TablaCaja({ tabla }: { tabla: TablaPagina }) {
             tabla.pie && (
               <tr>
                 {tabla.pie.map((v, i) => (
-                  <FooterCell key={i} first={i === 0} numeric={i > 0}>
+                  <FooterCell key={i} first={i === 0} numeric={i > 0 && !tabla.columnas[i].texto}>
                     {i === 0 ? v : escribe(v, tabla.columnas[i])}
                   </FooterCell>
                 ))}

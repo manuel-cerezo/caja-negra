@@ -105,6 +105,8 @@ export interface ColumnaPagina {
   signo?: boolean;
   /** Es un día, «2026-12-28»: se escribe en palabras y se ordena bien. */
   fecha?: boolean;
+  /** Es texto descriptivo (notas, cobertura): alineado a la izquierda y con salto de línea. */
+  texto?: boolean;
 }
 export interface TablaPagina {
   titulo: string;
@@ -121,6 +123,7 @@ export interface PaginaCaja {
   fuentes: string[];
   hasta: string;
   /** Fecha de actualización del fichero original, si la fuente la da («2026-12-23»). */
+  /** Fecha de actualización del fichero original, si la fuente la da («2026-09-11»). */
   actualizado?: string;
   cifras: CifraPagina[];
   graficos: GraficoPagina[];

@@ -18,6 +18,7 @@ import { matrimonios, nacimientos, nacionalidades } from "./caja-justicia.mjs";
 import { dependencia } from "./caja-dependencia.mjs";
 import { pensiones } from "./caja-pensiones.mjs";
 import { impuestos } from "./caja-impuestos.mjs";
+import { empleoPublico } from "./caja-empleo-publico.mjs";
 
 export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -461,6 +462,7 @@ export const PAGINAS = [
   { slug: "pensiones", fuentes: ["ss-pensiones-provincias", "ss-pensiones-mensual", "ss-pensionistas"], haz: ({ lee }) => pensiones(lee("ss-pensiones-provincias"), lee("ss-pensiones-mensual"), lee("ss-pensionistas")) },
   { slug: "impuestos", fuentes: ["aeat-recaudacion"], haz: ({ lee, modificado }) => impuestos(lee("aeat-recaudacion"), { modificado: modificado?.("aeat-recaudacion") }) },
   { slug: "ingreso-minimo-vital", fuentes: ["ss-imv"], haz: ({ cada, antes }) => imv(cada("ss-imv").map((p) => p.bytes()), antes) },
+  { slug: "empleo-publico", fuentes: ["rcp-empleo-publico", "rcp-empleo-ccaa"], haz: ({ lee, modificado }) => empleoPublico(lee("rcp-empleo-publico"), lee("rcp-empleo-ccaa"), { modificado: [modificado?.("rcp-empleo-publico"), modificado?.("rcp-empleo-ccaa")] }) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */

@@ -25,6 +25,12 @@ const MIVAU = { organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones
 const MAPA = { organismo: "Ministerio de Agricultura, Pesca y Alimentación", condiciones: "Aviso legal: reutilización sin autorización expresa citando la fuente y la fecha. https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal" };
 const JUSTICIA = { organismo: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.justicia.es/aviso-legal", tipo: "csv" };
 const IMSERSO = { organismo: "Instituto de Mayores y Servicios Sociales (Imserso)", condiciones: "Condiciones generales del Real Decreto 1495/2011 (citar «Origen de los datos: Imserso» y la fecha). https://imserso.es/aviso-legal" };
+const FUNCION_PUBLICA = {
+  organismo: "Ministerio para la Transformación Digital y de la Función Pública",
+  condiciones: "Condiciones generales del Real Decreto 1495/2011: citar la fuente («Origen de los datos: Ministerio para la Transformación Digital y de la Función Pública») y la fecha. https://digital.gob.es/nota-legal",
+  usa: "/empleo-publico",
+  tipo: "zip",
+};
 const CATALOGO = { organismo: "datos.gob.es", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/catalogo", tipo: "csv", filasMax: 20_001 };
 
 const conParametros = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
@@ -131,6 +137,14 @@ const FIJAS = [
     usa: "/impuestos", tipo: "zip",
     pagina: "https://sede.agenciatributaria.gob.es/Sede/datosabiertos/catalogo/hacienda/Informe_mensual_de_Recaudacion_Tributaria.shtml",
     enlace: /href="([^"]*Cuadros_estadisticos_series[^"]*\.xlsx)"/i,
+    id: "rcp-empleo-publico", nombre: "Efectivos al servicio de las Administraciones Públicas, serie desde 2002", ...FUNCION_PUBLICA,
+    pagina: "https://digital.gob.es/funcion-publica/dgfp/registro-central-personal/evolucion-administraciones-publicas",
+    enlace: /href="([^"]*Evolucion_efectivos_AAPP[^"]*\.xlsx)"/i,
+  },
+  {
+    id: "rcp-empleo-ccaa", nombre: "Efectivos de las comunidades autónomas por área de actividad, serie desde 2002", ...FUNCION_PUBLICA,
+    pagina: "https://digital.gob.es/funcion-publica/dgfp/registro-central-personal/evolucion-ccaa-por-actividad",
+    enlace: /href="([^"]*Evolucion_efectivos_CCAA[^"]*\.xlsx)"/i,
   },
   { id: "sanidad-abortos", nombre: "Abortos: total, edad, comunidad y motivo", ...SANIDAD, tipo: "html", contiene: "Total I.V.E.", url: "https://www.sanidad.gob.es/areas/promocionPrevencion/embarazo/datosEstadisticos.htm" },
   // Los dos puntos de «Real..xls» están así en la web.

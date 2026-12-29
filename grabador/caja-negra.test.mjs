@@ -513,6 +513,12 @@ describe("la lista de fuentes", () => {
     const html = '<a href="/static_files/Sede/Tema/Estadisticas/Recaudacion_Tributaria/Informes_mensuales/Cuadros_estadisticos_series_es_es.xlsx">Cuadros</a>';
     expect(aeat.enlace.exec(html)?.[1]).toMatch(/Cuadros_estadisticos_series_es_es\.xlsx$/);
   });
+  it("reconoce los enlaces a los Excel de empleo público del Registro Central de Personal", () => {
+    const aapp = fuentesDe("2026-12-29").find((f) => f.id === "rcp-empleo-publico");
+    const ccaa = fuentesDe("2026-12-29").find((f) => f.id === "rcp-empleo-ccaa");
+    expect(aapp.enlace.exec('<a href="/content/dam/portal-mtdfp/funcion-publica/rcp/sabanas/2026/Evolucion_efectivos_AAPP_2002_a_2026.xlsx">Serie</a>')?.[1]).toMatch(/Evolucion_efectivos_AAPP.*\.xlsx$/);
+    expect(ccaa.enlace.exec('<a href="/content/dam/portal-mtdfp/funcion-publica/rcp/sabanas/2026/Evolucion_efectivos_CCAA_areas_de_actividad_2002_2026.xlsx">Serie</a>')?.[1]).toMatch(/Evolucion_efectivos_CCAA.*\.xlsx$/);
+  });
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);
     for (const p of PERIODOS) expect(p.sigue, p.familia).toBeGreaterThanOrEqual(p.tarda - p.empieza);

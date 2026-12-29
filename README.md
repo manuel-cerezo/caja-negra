@@ -163,6 +163,11 @@ grabado, y se usan los ficheros ya publicados.
   común y criterio de caja (ingresos líquidos). Distingue el último mes del acumulado del año y el reparto entre
   Estado y administraciones territoriales. La AEAT publica diciembre, enero y febrero juntos a finales de marzo, así
   que su `PLAZO` en `scripts/lista.mjs` es de 140 días.
+- **Empleo público** (`scripts/caja-empleo-publico.mjs`): lee las dos series históricas anuales (a 1 de enero, desde
+  2002) del Registro Central de Personal (Ministerio para la Transformación Digital y de la Función Pública):
+  `Evolucion_efectivos_AAPP_2002_a_2026.xlsx` (por administración y ámbito) y
+  `Evolucion_efectivos_CCAA_areas_de_actividad_2002_2026.xlsx` (efectivos autonómicos por comunidad o ciudad y área).
+  Separa la serie tras la ruptura metodológica de enero de 2023 y documenta la cobertura de cada edición.
 - **La lista** (`/data/lista.json`): no está en el repositorio. La calcula `scripts/lista.mjs` al compilar, y en
   local al pedirla (`vite.config.ts`), con el último valor de cada dato.
 - **Vivienda, Agricultura y Justicia** (OD-108): `scripts/caja-vivienda.mjs` lee los tres CSV del MIVAU
