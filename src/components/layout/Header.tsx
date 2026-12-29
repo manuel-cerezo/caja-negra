@@ -1,10 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { CAMBIOS_PATH, COMO_PATH, DATOS_PATH } from "@/lib/caja";
+import { CAMBIOS_PATH, COMO_PATH, DATOS_PATH, INDICADORES_PATH } from "@/lib/caja";
+import { Buscador } from "./Buscador";
 import { RefreshButton } from "./RefreshButton";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV = [
-  { to: DATOS_PATH, label: "Todos los datos" },
+  { to: DATOS_PATH, label: "Todos los datos", corto: "Datos" },
+  { to: INDICADORES_PATH, label: "Indicadores" },
   { to: CAMBIOS_PATH, label: "Cambios" },
   { to: COMO_PATH, label: "Cómo se hace" },
 ];
@@ -23,7 +25,7 @@ export function Header() {
   return (
     <header>
       <div className="border-b border-foreground">
-        <div className="ancho flex flex-wrap items-center gap-x-6 py-2 md:h-16 md:flex-nowrap">
+        <div className="ancho flex flex-wrap items-center gap-x-3 py-2 lg:gap-x-6 md:h-16 md:flex-nowrap">
           <Link to="/" className="marca py-2" aria-current={pathname === "/" ? "page" : undefined}>
             {/* La marca: una traza plana con un salto. */}
             <svg viewBox="0 0 44 20" aria-hidden="true">
@@ -33,12 +35,13 @@ export function Header() {
             </svg>
             Caja negra
           </Link>
-          <nav aria-label="Principal" className="sv-tabs sv-tabs--flush order-last w-full gap-x-5 md:order-none md:ml-auto md:w-auto md:gap-x-6 md:self-stretch">
+          <nav aria-label="Principal" className="sv-tabs sv-tabs--flush order-last w-full gap-x-4 sm:gap-x-5 md:order-none md:ml-auto md:w-auto md:gap-x-4 md:self-stretch lg:gap-x-6">
             {NAV.map((item) => (
               <NavItem key={item.to} {...item} current={isWithin(pathname, item.to)} />
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <Buscador />
             <RefreshButton />
             <ThemeToggle />
           </div>
@@ -57,10 +60,18 @@ export function Header() {
   );
 }
 
-function NavItem({ to, label, current }: { to: string; label: string; current: boolean }) {
+/** `corto`: el nombre en el móvil, donde no cabe el entero. */
+function NavItem({ to, label, corto, current }: { to: string; label: string; corto?: string; current: boolean }) {
   return (
-    <Link to={to} aria-current={current ? "page" : undefined} className="sv-tabs__tab">
-      {label}
+    <Link to={to} aria-current={current ? "page" : undefined} aria-label={corto && label} className="sv-tabs__tab">
+      {corto ? (
+        <>
+          <span className="sm:hidden">{corto}</span>
+          <span className="hidden sm:inline">{label}</span>
+        </>
+      ) : (
+        label
+      )}
     </Link>
   );
 }

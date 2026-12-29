@@ -1,5 +1,6 @@
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Caso } from "@/components/caja/Caso";
+import { Destacadas } from "@/components/caja/Destacadas";
 import { Errata } from "@/components/caja/Errata";
 import { Seccion } from "@/components/caja/Seccion";
 import { Traza } from "@/components/caja/Traza";
@@ -41,6 +42,10 @@ function Contenido({ lista, cambios }: { lista: Lista; cambios: Cambios }) {
       </section>
 
       <Movidas noche={noche} />
+
+      <Seccion titulo="Para mirar con calma">
+        <Destacadas lista={lista} />
+      </Seccion>
 
       <Seccion
         id="datos"

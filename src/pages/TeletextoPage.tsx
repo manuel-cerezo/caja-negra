@@ -130,7 +130,7 @@ function Screen({ number, snapshot }: { number: number; snapshot: ReservoirSnaps
         <span className={searching !== null ? "text-tt-green" : ""}>
           P{searching ?? (typed ? entry : number)}
         </span>
-        <span className="text-tt-green">OPENDATA</span>
+        <span className="text-tt-green">CAJA NEGRA</span>
         {subpages > 1 ? (
           <button onClick={() => setSubpage((s) => s + 1)} aria-label="Siguiente subpágina" className="hover:bg-tt-blue">
             {page.kind === "reservoirs" && page.subpage + 1}/{subpages}

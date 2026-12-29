@@ -38,6 +38,8 @@ describe("lo que cambió anoche, en palabras", () => {
     expect(titular({ ...noche, movidas: noche.movidas.slice(1) }, "anoche")).toBe("Anoche no cambió ninguna cifra ya publicada");
     expect(titular({ ...noche, movidas: [{ ...noche.movidas[0], n: 1200 }] }, "anoche")).toBe("Anoche cambiaron 1.200 cifras ya publicadas");
     expect(vistazo(noche)).toBe("De 50 fuentes, 47 dicen lo mismo que la noche anterior, 2 traen algo distinto y 1 no respondió.");
+    // Las recién añadidas se dicen: si no, la cuenta no cuadra con las que se miran cada noche.
+    expect(vistazo({ ...noche, total: 48, nuevas: 6 })).toBe("De 54 fuentes, 45 dicen lo mismo que la noche anterior, 2 traen algo distinto, 1 no respondió y 6 son nuevas y aún no se pueden comparar.");
   });
 
   it("«anoche» solo si fue anoche: si el servidor se para, dice el día", () => {

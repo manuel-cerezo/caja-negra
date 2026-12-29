@@ -51,7 +51,7 @@ function Indicator({ indicator, query, from }: { indicator: SeriesIndicator; que
   const latest = useMemo(() => latestPoint(data?.[indicator.series[0].cod]), [data, indicator]);
 
   return (
-    <article>
+    <article id={indicator.id} className="scroll-mt-20">
       <div className="flex items-baseline justify-between gap-4">
         <h3 className="text-xl leading-tight text-foreground">{indicator.title}</h3>
         {latest && (
@@ -124,7 +124,7 @@ export default function IndicadoresPage() {
 
       <nav
         aria-label="Temas"
-        className="sticky top-0 z-10 -mx-5 mb-8 flex gap-1 overflow-x-auto border-b border-border bg-background/90 px-5 py-2 backdrop-blur md:-mx-10 md:px-10"
+        className="sticky top-0 z-10 -mx-5 mb-8 flex gap-1 overflow-x-auto border-b border-border bg-background/90 px-5 py-2 backdrop-blur md:-mx-8 md:px-8"
       >
         {INE_THEMES.map((t) => (
           <a

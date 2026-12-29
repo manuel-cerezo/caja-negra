@@ -56,9 +56,9 @@ describe("una noche", () => {
     expect(detalle.fuentes["ign-terremotos"].rellenadas).toHaveLength(1);
   });
 
-  it("una fuente recién añadida no cuenta hasta la noche siguiente", () => {
+  it("una fuente recién añadida va aparte hasta la noche siguiente", () => {
     const con = { ...datos, fuentes: { ...datos.fuentes, "ine-pib": { estado: "primera" } } };
-    expect(noche(con, fuentes).indice).toEqual(noche(datos, fuentes).indice);
+    expect(noche(con, fuentes).indice).toEqual({ ...noche(datos, fuentes).indice, nuevas: 1 });
   });
 
   it("el índice va de lo más nuevo a lo más viejo, y separa lo de antes de grabar", () => {
