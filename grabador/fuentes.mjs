@@ -34,6 +34,7 @@ const SANIDAD_ESPERA = "https://www.sanidad.gob.es/estadEstudios/estadisticas/in
 const SANIDAD_RECETAS = "https://www.sanidad.gob.es/areas/farmacia/consumoMedicamentos/facturacionRecetas/CCAA_INGESA";
 const SANIDAD_HOSPITALES = "https://www.sanidad.gob.es/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs";
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
+const SS_IMV_DOSIER = "https://www.seg-social.es/wps/portal/wss/internet/EstadisticasPresupuestosEstudios/Estadisticas/cbe2fda1-3ac7-4bc8-a5ec-06c178839e11/0e716715-d290-4745-a74a-28cc1c3bc9ea";
 
 /** Las que se piden siempre igual. */
 const FIJAS = [
@@ -158,6 +159,21 @@ export const PERIODOS = [
     }),
   },
   { familia: "euskadi-aire", id: "euskadi-aire", cada: 12, primero: "2026", empieza: 0, tarda: 45, sigue: 60, haz: ({ ano }) => ({ nombre: `Calidad del aire por horas, ${ano}`, organismo: "Gobierno Vasco", condiciones: `CC BY, según su ficha. https://opendata.euskadi.eus/catalogo/-/calidad-aire-en-euskadi-${ano}/`, usa: null, tipo: "zip", url: `https://opendata.euskadi.eus/contenidos/ds_informes_estudios/calidad_aire_${ano}/es_def/adjuntos/datos_historicos_csv.zip` }) },
+  // El INSS publica el dosier del mes alrededor del quinto día hábil del mes siguiente; el enlace pasa por la página de cada año.
+  {
+    familia: "ss-imv", id: "ss-imv", cada: 1, primero: "2026-11", empieza: 35, tarda: 55, sigue: 45,
+    haz: ({ ano, mes }) => ({
+      nombre: `Ingreso mínimo vital: hogares, beneficiarios y cuantía, ${MESES[mes - 1]} de ${ano}`,
+      organismo: "Ministerio de Inclusión, Seguridad Social y Migraciones (INSS)",
+      condiciones: "Aviso legal: citar la fuente y la fecha. https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal",
+      usa: "/ingreso-minimo-vital", tipo: "zip",
+      pagina: SS_IMV_DOSIER,
+      enlace: [
+        new RegExp(`href="([^"]+)"[^>]*>\\s*A(?:ñ|&ntilde;)o\\s+${ano}\\b`, "i"),
+        new RegExp(`href="([^"]*/${ano}${dos(mes)}[^"]*\\.xlsx[^"]*)"`, "i"),
+      ],
+    }),
+  },
 ];
 
 const mas = (fecha, dias) => new Date(Date.parse(fecha) + dias * 86_400_000).toISOString().slice(0, 10);

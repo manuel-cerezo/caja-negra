@@ -46,6 +46,7 @@ const TAMBIEN: Record<string, string> = {
   "aire-cataluna": "contaminación barcelona",
   "aire-euskadi": "contaminación bilbao país vasco",
   incendios: "fuego hectáreas quemadas",
+  "ingreso-minimo-vital": "imv renta mínima ayuda prestación inss seguridad social capi infancia hogares beneficiarios",
 };
 
 const conUnidad = (d: Dato) => (d.unidad ? `${d.cifra} ${d.unidad}` : d.cifra);

@@ -472,6 +472,56 @@ const gastoSanitario = (b) => {
   return { filas: m.filas, columnas: ["miles de euros"] };
 };
 
+/** Dosier mensual del Ingreso Mínimo Vital (INSS): prestaciones en vigor, por tipo y altas acumuladas. */
+const red2 = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : null);
+const imv = (b) => {
+  const m = mapa(), hojas = xlsx(b);
+  const hoja = (re) => { const k = Object.keys(hojas).find((n) => re.test(n)); return k ? hojas[k] : null; };
+  const s11 = hoja(/^IMV\.\s*1\.1\./i), s12 = hoja(/^IMV\.\s*1\.2\./i), s31 = hoja(/^IMV\.\s*3\.1\./i), s33 = hoja(/^IMV\.\s*3\.3\./i);
+  exige(s11 && s31 && s33, "el dosier del IMV");
+  const titulo = s11.flat().map(([, v]) => String(v ?? "")).find((t) => /N[oó]mina de\s+\p{L}+\s+de\s+20\d\d/iu.test(t));
+  const [, mesTxt, ano] = /N[oó]mina de\s+(\p{L}+)\s+de\s+(20\d\d)/iu.exec(titulo ?? "") ?? [];
+  const nMes = MES.indexOf(mesTxt?.toLowerCase()) + 1;
+  exige(nMes && ano, "el mes del dosier del IMV");
+  const periodo = `${ano}-${dos(nMes)}`;
+  const filaDe = (f) => Object.fromEntries(f.map(([ref, v]) => [letras(ref), v]));
+  const lugarDe = (r) => (r.A === "Total" ? "España" : r.A && r.B === "Total" ? r.A.trim() : !r.A && r.B && r.B !== "Total" ? `${r.B.trim()} (provincia)` : null);
+  let enVigor = 0;
+  for (const f of s11) {
+    const r = filaDe(f), lugar = lugarDe(r);
+    if (!lugar || typeof r.C !== "number") continue;
+    m.pon(`en vigor · ${lugar} · ${periodo}`, [r.C, r.D, red2(r.F), red2(r.G), red2(r.H)], periodo);
+    enVigor++;
+  }
+  if (s12) {
+    for (const f of s12) {
+      const r = filaDe(f), lugar = r.A === "Total" ? "España" : r.A && r.B === "Total" ? r.A.trim() : null;
+      if (!lugar || typeof r.C !== "number") continue;
+      m.pon(`por tipo · ${lugar} · ${periodo}`, [r.D, r.E, r.F, red2(r.H), red2(r.I), red2(r.J)], periodo);
+    }
+  }
+  const benefAcum = new Map();
+  for (const f of s33) {
+    const r = filaDe(f), lugar = lugarDe(r);
+    if (lugar && typeof r.C === "number") benefAcum.set(lugar, [r.C, r.D, r.E]);
+  }
+  let acum = 0;
+  for (const f of s31) {
+    const r = filaDe(f), lugar = lugarDe(r);
+    if (!lugar || typeof r.C !== "number") continue;
+    const [benef = null, adultos = null, menores = null] = benefAcum.get(lugar) ?? [];
+    m.pon(`acumulado · ${lugar} · ${periodo}`, [r.C, benef, adultos, menores], periodo);
+    acum++;
+  }
+  exige(enVigor >= 70 && acum >= 70, "las filas del dosier del IMV");
+  const COLS = {
+    "en vigor": ["prestaciones en vigor", "beneficiarios en vigor", "importe bruto (€)", "cuantía por hogar (€)", "cuantía por beneficiario (€)"],
+    "por tipo": ["IMV básico", "IMV completo", "IMV-CAPI", "cuantía básico (€)", "cuantía completo (€)", "cuantía IMV-CAPI (€)"],
+    acumulado: ["prestaciones acumuladas", "beneficiarios acumulados", "adultos acumulados", "menores acumulados"],
+  };
+  return { filas: m.filas, columnas: (clave) => COLS[clave.split(" · ")[0]] };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
@@ -480,7 +530,7 @@ export const LECTORES = {
   "ine-paro-provincias": csvIne, "ine-ipc-grupos": csvIne, "ine-vivienda-comunidades": csvIne, "interior-delitos": csvIne,
   "ine-tablas-padron": tablasIne, "ine-tablas-ipc": tablasIne,
   "sepe-paro": sepe, "sepe-contratos": sepe,
-  "ss-afiliados": pcAxis,
+  "ss-afiliados": pcAxis, "ss-imv": imv,
   "mivau-valor-tasado": valorTasado,
   "dgt-24h": trafico, "dgt-24h-provincias": traficoProvincias, "dgt-anuario": anuario,
   "eurostat-paro": eurostat, "eurostat-inflacion": eurostat, "eurostat-pib": eurostat, "eurostat-aeropuertos": eurostat, "eurostat-deficit-deuda": eurostat,

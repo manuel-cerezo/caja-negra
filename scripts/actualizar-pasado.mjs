@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { GASES, alquilerCataluna, contratos, delitosCataluna, leerEvolucionEspera } from "./caja.mjs";
 import { exige, latin1, redondea, utf8 } from "./caja-comun.mjs";
+import { seriePasadoImv } from "./caja-imv.mjs";
 import { gastoAntiguo, leerAbortosPdf, leerHospitales, leerRecetas } from "./caja-sanidad.mjs";
 import { alquilerAnos, anoAireCataluna, anoAireEuskadi, graficoAire, leerCatalogo, lugarClaro, mediaCarburante, paroMeses, soloSerie } from "./pasado.mjs";
 import { readPdf } from "./pdf.mjs";
@@ -65,6 +66,7 @@ const HACER = {
     return { ...anos, ...aMano };
   },
   hospitales: () => Object.fromEntries(partes("hospitales").map(([a, b]) => { const l = leerHospitales(b()), camas = (x) => x.reduce((s, h) => s + h.camas, 0); return [a, [l.length, camas(l), camas(l.filter((h) => h.publico))]]; })),
+  "ingreso-minimo-vital": () => seriePasadoImv(partes("ss-imv").map(([, b]) => b())),
   "gasto-sanitario": () => gastoAntiguo(una("gasto-sanitario", "1988-2005")),
   "lista-de-espera": async () => {
     const fotos = new Map();

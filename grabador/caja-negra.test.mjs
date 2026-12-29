@@ -114,6 +114,18 @@ describe("grabar", () => {
     expect(intentos()[1]).toMatchObject({ resultado: "fallo", error: "la página ya no trae el enlace" });
   });
 
+  it("sigue enlaces en dos pasos, y si el segundo aún no está en plazo, apunta «aún no»", async () => {
+    rutas["/indice"] = '<a href="/2027">Año 2027</a>';
+    rutas["/2027"] = '<a href="/202701.xlsx?MOD=AJPERES&amp;x=1">Enero</a>';
+    rutas["/202701.xlsx?MOD=AJPERES&x=1"] = "PK\x03\x04datos";
+    const fuente = { id: "imv-2027-01", tipo: "zip", pagina: `${base}/indice`, enlace: [/href="([^"]+)"[^>]*>Año 2027/, /href="([^"]*202701\.xlsx[^"]*)"/], esperaHasta: "2027-02-25" };
+    await noche(() => new Date("2027-02-05T03:10:00Z"), [fuente]);
+    expect(intentos()[0]).toMatchObject({ resultado: "nueva", pagina: `${base}/indice`, direccion: `${base}/202701.xlsx?MOD=AJPERES&x=1` });
+    const pendiente = { ...fuente, id: "imv-2027-02", enlace: [/href="([^"]+)"[^>]*>Año 2027/, /href="([^"]*202702\.xlsx[^"]*)"/], esperaHasta: "2027-03-25" };
+    await noche(() => new Date("2027-03-08T03:10:00Z"), [pendiente]);
+    expect(intentos()[1]).toMatchObject({ resultado: "aún no", error: "la página ya no trae el enlace" });
+  });
+
   it("sigue redirecciones y abre lo que llega comprimido sin pedirlo", async () => {
     rutas["/a"] = (_, res) => res.writeHead(302, { location: "/b" }).end();
     rutas["/b"] = (_, res) => res.writeHead(200, { "content-encoding": "gzip" }).end(gzipSync("hola"));
@@ -455,11 +467,12 @@ describe("un periodo nuevo", () => {
 describe("la lista de fuentes", () => {
   const ids = (dia) => fuentesDe(dia).map((f) => f.id);
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
-  it("el 29 de diciembre son las 54 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
+  it("el 29 de diciembre son las 55 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(54);
+    expect(antes).toHaveLength(55);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
+    expect(ids("2027-01-05")).toContain("ss-imv-2026-12");
     const de = (id, dia) => decodeURIComponent(fuentesDe(dia).find((f) => f.id === id).url).replaceAll("+", " ");
     expect(de("cat-aire", "2027-01-01")).toContain("between '2026-12-01T00:00:00' and '2026-12-31T23:59:59'");
     expect(de("cat-aire-2027-02", "2027-02-01")).toContain("between '2027-02-01T00:00:00' and '2027-02-28T23:59:59'");
@@ -498,7 +511,12 @@ describe("la lista de fuentes", () => {
       expect(url.protocol).toBe("https:");
       expect(url.username + url.password).toBe("");
       expect([...url.searchParams.keys()].join(" ")).not.toMatch(/key|token|clave|secret/i);
-      if (f.pagina) expect(f.enlace ?? f.formulario, f.id).toBeInstanceOf(f.enlace ? RegExp : Function);
+      if (f.pagina) {
+        if (Array.isArray(f.enlace)) {
+          expect(f.enlace.length, f.id).toBeGreaterThan(0);
+          for (const e of f.enlace) expect(e, f.id).toBeInstanceOf(RegExp);
+        } else expect(f.enlace ?? f.formulario, f.id).toBeInstanceOf(f.enlace ? RegExp : Function);
+      }
     }
   });
 });
