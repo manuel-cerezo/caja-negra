@@ -455,9 +455,9 @@ describe("un periodo nuevo", () => {
 describe("la lista de fuentes", () => {
   const ids = (dia) => fuentesDe(dia).map((f) => f.id);
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
-  it("el 29 de diciembre son las 54 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
+  it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(54);
+    expect(antes).toHaveLength(61);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     const de = (id, dia) => decodeURIComponent(fuentesDe(dia).find((f) => f.id === id).url).replaceAll("+", " ");
@@ -473,6 +473,11 @@ describe("la lista de fuentes", () => {
     expect(delitos).toMatchObject({ nombre: expect.stringContaining("cuarto trimestre de 2026"), pagina: expect.stringContaining("/20264/") });
     expect(fuentesDe("2027-04-01").find((f) => f.id === "sanidad-espera-2026-s2").alternativas[0]).toMatch(/LISTAS_PUBLICACION_dic2026\.pdf$/);
     expect(fuentesDe("2027-04-01").find((f) => f.id === "sanidad-recetas-2027").pagina).toMatch(/CCAA_INGESA\/2027\/home\.htm$/);
+    expect(ids("2027-01-16").filter((id) => id.startsWith("justicia-"))).toEqual([
+      "justicia-nacimientos", "justicia-nacimientos-2027",
+      "justicia-matrimonios", "justicia-matrimonios-2027",
+      "justicia-nacionalidades", "justicia-nacionalidades-2027",
+    ]);
   });
   it("reconoce la página de recetas, que escribe las tildes en HTML", () => {
     const recetas = fuentesDe("2026-12-29").find((f) => f.id === "sanidad-recetas");

@@ -142,6 +142,39 @@ const valorTasado = (b) => {
   for (const [nivel, , ccaa, , prov, ano, t, v] of filas) m.pon(`${[nivel, ccaa, prov].filter(Boolean).join(" · ")} · ${ano}-T${t}`, [punto(v ?? "") || null], `${ano}-T${t}`);
   return { filas: m.filas, columnas: ["€/m²"] };
 };
+
+/** Identifica cada dato por código territorial, periodo y categoría, aunque cambie el orden de las filas. */
+const tablaMivau = ({ periodo, claves, campo, unidad }) => (bytes) => {
+  const [cabecera, ...filas] = csv(utf8(bytes), ";"), m = mapa(), rotulos = new Map();
+  const nombres = [...new Set(["COD_CCAA", "COD_PROV", "NOM_CCAA", "NOM_PROV", "ANIO", periodo, campo, ...claves])];
+  const indices = new Map(nombres.map((nombre) => [nombre, cabecera?.indexOf(nombre) ?? -1]));
+  exige(filas.length && [...indices.values()].every((i) => i >= 0), "la tabla de Vivienda");
+  for (const fila of filas) {
+    const de = (columna) => fila[indices.get(columna)]?.trim() ?? "";
+    const regional = de("NIVEL_TERRITORIAL") === "CCAA";
+    // El suelo por comunidad viene sin código provincial. Ceuta y Melilla juntas llevan solo nombre.
+    const autonomia = de("COD_CCAA") || (regional ? de("NOM_CCAA") : "");
+    const provincia = de("COD_PROV") || (regional ? "00" : "");
+    const ano = de("ANIO");
+    const n = Number(de(periodo)), mensual = periodo === "MES";
+    const categorias = claves.map(de);
+    const territorioValido = (regional ? Boolean(autonomia) : /^\d{2}$/.test(autonomia)) && /^\d{2}$/.test(provincia);
+    const periodoValido = /^\d{4}$/.test(ano) && Number.isInteger(n) && n >= 1 && n <= (mensual ? 12 : 4);
+    exige(territorioValido && periodoValido && categorias.every(Boolean), "el territorio, periodo o categoría de Vivienda");
+    const fecha = `${ano}-${mensual ? dos(n) : `T${n}`}`;
+    const clave = [autonomia, provincia, ...categorias, fecha].join(" · ");
+    const celda = de(campo);
+    const valor = hueco(celda) || /^n[.,]?s[.,]?$/i.test(celda) ? null : espanol(celda);
+    exige(valor == null || typeof valor === "number", `el valor de Vivienda para ${clave}`);
+    const anterior = m.filas.get(clave);
+    // El CSV de suelo repite algunas filas idénticas. Si las cifras discrepan, se avisa.
+    if (anterior && anterior[0][0] === valor) continue;
+    m.pon(clave, [valor], fecha);
+    const lugar = regional ? de("NOM_CCAA") : provincia !== "00" ? de("NOM_PROV") : "España";
+    rotulos.set(clave, [lugar, ...categorias.filter((c) => !["NACIONAL", "CCAA", "PROVINCIA", "PROVINCIAL"].includes(c)), fecha].join(" · ").replaceAll("_", " "));
+  }
+  return { filas: m.filas, columnas: [unidad], rotulos };
+};
 const cnmc = (b) => {
   const m = mapa(), [cab, ...filas] = csv(utf8(b), ";");
   const corte = cab.indexOf("Unidades") + 1;
@@ -472,6 +505,67 @@ const gastoSanitario = (b) => {
   return { filas: m.filas, columnas: ["miles de euros"] };
 };
 
+/** Precios semanales de alimentos frescos (MAPA): origen, Mercasa y, hasta 2018, destino. */
+const mapaAlimentos = (b) => {
+  const m = mapa();
+  for (const [hoja, filas] of Object.entries(xlsx(b))) {
+    if (!/^\d{4}$/.test(hoja)) continue;
+    let bloque = "", semanas = {};
+    for (const fila of filas) {
+      const de = Object.fromEntries(fila.map(([ref, v]) => [letras(ref), v]));
+      const c = typeof de.C === "string" ? de.C.replace(/\s+/g, " ").trim() : "";
+      const u = c.toUpperCase();
+      if (u.includes("PRECIOS") && u.includes("ORIGEN")) { bloque = "origen"; continue; }
+      if (u.includes("PRECIOS") && u.includes("MERCASA")) { bloque = "mercasa"; continue; }
+      if (u.includes("PRECIOS") && u.includes("DESTINO")) { bloque = "destino"; continue; }
+      if (u === "PRODUCTOS") {
+        semanas = {};
+        for (const [ref, v] of fila) {
+          const s = typeof v === "string" ? /^S\s*(\d+)$/i.exec(v.trim()) : null;
+          if (s) semanas[letras(ref)] = dos(Number(s[1]));
+        }
+        continue;
+      }
+      const unidad = typeof de.D === "string" ? de.D.trim() : "";
+      if (!bloque || !c || !unidad || !/^(kg|docena|unidad|l|litro)$/i.test(unidad)) continue;
+      const producto = c.replace(/\s*\(\d+\)\s*|\s*\*+\s*/g, "").trim();
+      for (const [col, sem] of Object.entries(semanas)) {
+        const valor = de[col];
+        if (typeof valor !== "number" || !Number.isFinite(valor)) continue;
+        const p = `${hoja}-S${sem}`, clave = `${bloque} · ${producto} · ${p}`;
+        if (!m.filas.has(clave)) m.pon(clave, [Math.round(valor * 10000) / 10000], p);
+      }
+    }
+  }
+  exige(m.filas.size > 0, "la hoja de precios semanales de alimentos");
+  return { filas: m.filas, columnas: ["€"] };
+};
+
+/** Inscripciones del Registro Civil (Ministerio de Justicia): sumadas por día, comunidad y categorías. */
+const registroCivil = ({ claves, campo, unidad }) => (bytes) => {
+  const [cabecera, ...filas] = csv(utf8(bytes), ";"), m = mapa();
+  const nombres = ["Fecha", "CCAA", ...claves, campo];
+  const idx = new Map(nombres.map((n) => [n, cabecera?.findIndex((c) => c.trim() === n) ?? -1]));
+  exige(filas.length && [...idx.values()].every((i) => i >= 0), "la tabla del Registro Civil");
+  const sumas = new Map();
+  let ultimo = "";
+  for (const fila of filas) {
+    const de = (c) => fila[idx.get(c)]?.trim() ?? "";
+    const fecha = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(de("Fecha"));
+    const ccaa = de("CCAA"), valor = espanol(de(campo));
+    if (!fecha || !ccaa || typeof valor !== "number") continue;
+    const dia = `${fecha[3]}-${dos(fecha[2])}-${dos(fecha[1])}`;
+    if (dia > ultimo) ultimo = dia;
+    const clave = [ccaa, ...claves.map((c) => de(c) || "sin dato"), dia].join(" · ");
+    const anterior = sumas.get(clave);
+    if (anterior) anterior[0] += valor;
+    else sumas.set(clave, [valor, dia]);
+  }
+  exige(sumas.size > 0, "las inscripciones del Registro Civil");
+  for (const [clave, [total, dia]] of sumas) m.pon(clave, [total], dia, null, dia === ultimo);
+  return { filas: m.filas, columnas: [unidad] };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
@@ -482,6 +576,13 @@ export const LECTORES = {
   "sepe-paro": sepe, "sepe-contratos": sepe,
   "ss-afiliados": pcAxis,
   "mivau-valor-tasado": valorTasado,
+  "mivau-compraventas": tablaMivau({ periodo: "TRIMESTRE", claves: ["NIVEL_TERRITORIAL", "TIPO_TRANSACCION", "REGIMEN_VIVIENDA"], campo: "NUM_TRANSACCIONES", unidad: "compraventas" }),
+  "mivau-precio-suelo": tablaMivau({ periodo: "TRIMESTRE", claves: ["NIVEL_TERRITORIAL", "TRAMO_POBLACION"], campo: "PRECIO_MEDIO_SUELO_EUR_M2", unidad: "€/m²" }),
+  "mivau-construccion": tablaMivau({ periodo: "MES", claves: ["REGIMEN_VIVIENDA", "ESTADO_CONSTRUCCION"], campo: "NUM_VIVIENDAS", unidad: "viviendas" }),
+  "mapa-precios-alimentos": mapaAlimentos,
+  "justicia-nacimientos": registroCivil({ claves: ["Sexo"], campo: "Inscripciones", unidad: "nacimientos" }),
+  "justicia-matrimonios": registroCivil({ claves: ["Tipo de matrimonio", "Tipo pareja"], campo: "Matrimonios", unidad: "matrimonios" }),
+  "justicia-nacionalidades": registroCivil({ claves: ["Sexo"], campo: "Adquisición de nacionalidad", unidad: "nacionalidades" }),
   "dgt-24h": trafico, "dgt-24h-provincias": traficoProvincias, "dgt-anuario": anuario,
   "eurostat-paro": eurostat, "eurostat-inflacion": eurostat, "eurostat-pib": eurostat, "eurostat-aeropuertos": eurostat, "eurostat-deficit-deuda": eurostat,
   "miteco-embalses": arcgis("EMBALSE_ID", { agua_actual: "agua (hm³)", agua_total: "capacidad (hm³)" }, "fecha", { nombre: (a) => `${a.embalse_nombre} (${a.ambito_nombre})` }),

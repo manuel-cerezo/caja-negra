@@ -20,6 +20,9 @@ const SEPE = { organismo: "Servicio Público de Empleo Estatal (SEPE)", condicio
 const DGT = { organismo: "Dirección General de Tráfico", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/trafico" };
 const GENCAT = { organismo: "Generalitat de Catalunya", condiciones: "Llicència oberta d'ús d'informació - Catalunya: citar la fuente. https://web.gencat.cat/ca/generalitat/dades-indicadors/dades-obertes/llicencies", usa: null, tipo: "csv" };
 const SANIDAD = { organismo: "Ministerio de Sanidad", condiciones: "Reutilización con cita de la fuente y la fecha. https://www.sanidad.gob.es/avisoLegal/home.htm", usa: null, tipo: "pdf" };
+const MIVAU = { organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "Aviso legal: reutilización con cita de la fuente y la fecha. https://www.mivau.gob.es/ministerio/aviso-legal", tipo: "csv" };
+const MAPA = { organismo: "Ministerio de Agricultura, Pesca y Alimentación", condiciones: "Aviso legal: reutilización sin autorización expresa citando la fuente y la fecha. https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal" };
+const JUSTICIA = { organismo: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.justicia.es/aviso-legal", tipo: "csv" };
 const CATALOGO = { organismo: "datos.gob.es", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/catalogo", tipo: "csv", filasMax: 20_001 };
 
 const conParametros = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
@@ -33,6 +36,9 @@ const DGT_CIFRAS = "https://www.dgt.es/export/sites/web-DGT/.galleries/downloads
 const SANIDAD_ESPERA = "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/docs";
 const SANIDAD_RECETAS = "https://www.sanidad.gob.es/areas/farmacia/consumoMedicamentos/facturacionRecetas/CCAA_INGESA";
 const SANIDAD_HOSPITALES = "https://www.sanidad.gob.es/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs";
+const mivauCsv = (tabla) => `https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP${tabla}_01.csv`;
+const MAPA_PRECIOS = "https://www.mapa.gob.es/dam/mapa/contenido/alimentacion/servicios/observatorio-de-precios-de-los-alimentos/sistema-de-informacion-de-precios-origen---destino/cuadro-de-precios-semanales.xlsx";
+const JUSTICIA_DATOS = "https://datos.justicia.es/catalogo-de-datos/-/datalabnfs";
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
 
 /** Las que se piden siempre igual. */
@@ -57,6 +63,10 @@ const FIJAS = [
     monta: ([destino]) => `${destino.split("?")[0]}?downloadfile=FileTypePX`,
   },
   { id: "mivau-valor-tasado", nombre: "Valor tasado de la vivienda", organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "CC BY 4.0, según su ficha en datos.gob.es", usa: "/vivienda", tipo: "csv", url: "https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP006_01.csv" },
+  { id: "mivau-compraventas", nombre: "Compraventas de viviendas por provincia", ...MIVAU, usa: "/compraventas-vivienda", url: mivauCsv("003"), contiene: "NUM_TRANSACCIONES" },
+  { id: "mivau-precio-suelo", nombre: "Precio medio del suelo urbano", ...MIVAU, usa: "/precio-suelo", url: mivauCsv("004"), contiene: "PRECIO_MEDIO_SUELO_EUR_M2" },
+  { id: "mivau-construccion", nombre: "Viviendas iniciadas y terminadas por provincia", ...MIVAU, usa: "/construccion-vivienda", url: mivauCsv("005"), contiene: "NUM_VIVIENDAS" },
+  { id: "mapa-precios-alimentos", nombre: "Precios semanales de alimentos frescos (origen y Mercasa)", ...MAPA, usa: "/precios-alimentos", tipo: "zip", url: MAPA_PRECIOS },
   { id: "dgt-24h", nombre: "Muertos en carretera, informe diario", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-CC.pdf` },
   { id: "dgt-24h-provincias", nombre: "Muertos en carretera, informe diario por provincias", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-PROV.pdf` },
   { id: "eurostat-paro", nombre: "Paro en España y la UE", ...EUROSTAT, usa: "/europa", url: eurostat("une_rt_m", [...ESPANA_Y_UE, ["sex", "T"], ["unit", "PC_ACT"], ["s_adj", "SA"]]) },
@@ -158,24 +168,44 @@ export const PERIODOS = [
     }),
   },
   { familia: "euskadi-aire", id: "euskadi-aire", cada: 12, primero: "2026", empieza: 0, tarda: 45, sigue: 60, haz: ({ ano }) => ({ nombre: `Calidad del aire por horas, ${ano}`, organismo: "Gobierno Vasco", condiciones: `CC BY, según su ficha. https://opendata.euskadi.eus/catalogo/-/calidad-aire-en-euskadi-${ano}/`, usa: null, tipo: "zip", url: `https://opendata.euskadi.eus/contenidos/ds_informes_estudios/calidad_aire_${ano}/es_def/adjuntos/datos_historicos_csv.zip` }) },
+  { familia: "justicia-nacimientos", id: "justicia-nacimientos", cada: 12, primero: "2026", empieza: 15, tarda: 60, sigue: 60, haz: ({ ano }) => ({ nombre: `Inscripciones de nacimiento en el Registro Civil, ${ano}`, ...JUSTICIA, usa: "/nacimientos", topeMB: 20, contiene: "Inscripciones", url: `${JUSTICIA_DATOS}/2231/${ano}` }) },
+  { familia: "justicia-matrimonios", id: "justicia-matrimonios", cada: 12, primero: "2026", empieza: 15, tarda: 60, sigue: 60, haz: ({ ano }) => ({ nombre: `Inscripciones de matrimonio en el Registro Civil, ${ano}`, ...JUSTICIA, usa: "/matrimonios", topeMB: 25, contiene: "Matrimonios", url: `${JUSTICIA_DATOS}/2230/${ano}` }) },
+  { familia: "justicia-nacionalidades", id: "justicia-nacionalidades", cada: 12, primero: "2026", empieza: 15, tarda: 60, sigue: 60, haz: ({ ano }) => ({ nombre: `Adquisiciones de nacionalidad española en el Registro Civil, ${ano}`, ...JUSTICIA, usa: "/nacionalidades", topeMB: 20, contiene: "Adquisición de nacionalidad", url: `${JUSTICIA_DATOS}/2301/${ano}` }) },
 ];
 
-const mas = (fecha, dias) => new Date(Date.parse(fecha) + dias * 86_400_000).toISOString().slice(0, 10);
+const masCache = new Map();
+const mas = (fecha, dias) => {
+  const k = `${fecha}:${dias}`;
+  let r = masCache.get(k);
+  if (!r) masCache.set(k, (r = new Date(Date.parse(fecha) + dias * 86_400_000).toISOString().slice(0, 10)));
+  return r;
+};
+const periodoInfo = new Map();
 /** El periodo que empieza tantos meses después del año 0: su nombre, su primer día y sus números. */
 const periodo = (meses, cada) => {
-  const ano = Math.floor(meses / 12), mes = (meses % 12) + 1, n = (mes - 1) / cada + 1;
-  return { ano, mes, n, clave: { 12: `${ano}`, 6: `${ano}-s${n}`, 3: `${ano}-t${n}`, 1: `${ano}-${dos(mes)}` }[cada], inicio: `${ano}-${dos(mes)}-01` };
+  const k = `${meses}:${cada}`;
+  let p = periodoInfo.get(k);
+  if (!p) {
+    const ano = Math.floor(meses / 12), mes = (meses % 12) + 1, n = (mes - 1) / cada + 1;
+    p = { ano, mes, n, clave: { 12: `${ano}`, 6: `${ano}-s${n}`, 3: `${ano}-t${n}`, 1: `${ano}-${dos(mes)}` }[cada], inicio: `${ano}-${dos(mes)}-01` };
+    periodoInfo.set(k, p);
+  }
+  return p;
 };
 const mesesDe = (clave, cada) => { const [, ano, n = 1] = /^(\d{4})(?:-[ts]?(\d+))?$/.exec(clave); return ano * 12 + (n - 1) * cada; };
 
 /** Las fuentes de una familia que toca pedir un día: el último periodo y, mientras se corrige, el anterior. */
+const periodoCache = new Map();
 function dePeriodo({ familia, id, cada, primero, empieza, tarda, sigue, haz }, dia) {
   const lista = [];
   for (let m = mesesDe(primero, cada); ; m += cada) {
     const p = periodo(m, cada), nuevo = p.clave !== primero;
     if (nuevo && mas(p.inicio, empieza) > dia) return lista;
     if (dia >= mas(periodo(m + cada, cada).inicio, empieza + sigue)) continue;
-    lista.push({ id: nuevo || !id ? `${familia}-${p.clave}` : id, ...haz(p), ...(nuevo && { esperaHasta: mas(p.inicio, tarda) }) });
+    const k = `${familia}:${p.clave}`;
+    let entrada = periodoCache.get(k);
+    if (!entrada) periodoCache.set(k, (entrada = { id: nuevo || !id ? `${familia}-${p.clave}` : id, ...haz(p), ...(nuevo && { esperaHasta: mas(p.inicio, tarda) }) }));
+    lista.push(entrada);
   }
 }
 

@@ -75,6 +75,45 @@ describe("los lectores", () => {
   it("hay uno por fuente y no sobra ninguno", () => {
     for (const dia of ["2026-12-29", "2027-01-01", "2028-06-15"]) expect(Object.keys(LECTORES).sort()).toEqual([...new Set(fuentesDe(dia).map((f) => familia(f.id)))].sort());
   });
+  it("Vivienda: distingue una corrección trimestral de las filas duplicadas y los precios sin dato", async () => {
+    const campos = "NIVEL_TERRITORIAL;COD_CCAA;NOM_CCAA;COD_PROV;NOM_PROV;ANIO;TRIMESTRE;TRAMO_POBLACION;PRECIO_MEDIO_SUELO_EUR_M2";
+    const suelo = (valor, sinDato) => [campos, `NACIONAL;00;TOTAL NACIONAL;00;TOTAL NACIONAL;2026;3;General;${valor}`, `PROVINCIA;08;Castilla-La Mancha;16;Cuenca;2026;3;General;${sinDato}`];
+    const antes = suelo("205,92", "n.s.");
+    const despues = suelo("206,10", "75,20");
+    const ceutaYMelilla = "CCAA;;Ceuta y Melilla;;;2026;3;General;398,12";
+    const r = await uno("mivau-precio-suelo", [...antes, antes[1], ceutaYMelilla].join("\n"), [...despues, ceutaYMelilla].join("\n"));
+    expect(r.recuentos).toEqual({ corregida: 1, rellenada: 1 });
+    expect(r.cambios[0]).toMatchObject({ periodo: "2026-T3", antes: 205.92, ahora: 206.1 });
+    expect(() => lee("mivau-precio-suelo", [...antes, despues[1]].join("\n"))).toThrow(/clave repetida/);
+  });
+  it("Agricultura (MAPA): distingue precios en origen y en Mercasa y detecta correcciones y semanas nuevas", async () => {
+    const fila = (n, celdas) => `<row r="${n}">${celdas.map(([c, v]) => typeof v === "number" ? `<c r="${c}${n}"><v>${v}</v></c>` : `<c r="${c}${n}" t="str"><v>${v}</v></c>`).join("")}</row>`;
+    const hoja = (patata1, patata2, tomateMerca) => zipSync({
+      "xl/workbook.xml": strToU8('<sheets><sheet name="2026" r:id="r1"/></sheets>'),
+      "xl/_rels/workbook.xml.rels": strToU8('<Relationship Id="r1" Target="worksheets/sheet1.xml"/>'),
+      "xl/sharedStrings.xml": strToU8(""),
+      "xl/worksheets/sheet1.xml": strToU8([
+        fila(12, [["C", "PRECIOS EN ORIGEN"]]),
+        fila(13, [["C", "productos"], ["D", "Unidades"], ["E", "S 1"], ["F", "S 2"]]),
+        fila(14, [["C", "Patata"], ["D", "kg"], ["E", patata1], ...(patata2 == null ? [] : [["F", patata2]])]),
+        fila(20, [["C", "PRECIOS MERCASA"]]),
+        fila(21, [["C", "productos"], ["D", "Unidades"], ["E", "S 1"]]),
+        fila(22, [["C", "Tomate redondo liso"], ["D", "kg"], ["E", tomateMerca]]),
+      ].join("")),
+    });
+    const r = await uno("mapa-precios-alimentos", hoja(0.41, null, 1.6), hoja(0.42, 0.39, 1.6));
+    expect(r.recuentos).toEqual({ corregida: 1, nueva: 1 });
+    expect(r.cambios[0]).toMatchObject({ clave: "origen · Patata · 2026-S01", periodo: "2026-S01", antes: 0.41, ahora: 0.42 });
+    expect(r.cambios[1]).toMatchObject({ clave: "origen · Patata · 2026-S02", periodo: "2026-S02", ahora: 0.39 });
+  });
+  it("Justicia (Registro Civil): agrupa por día y comunidad, completa el último día y marca correcciones en días anteriores", async () => {
+    const cab = "Año;Fecha;CCAA;Provincia;Registro civil;País nacimiento;Sexo;Inscripciones";
+    const antes = [cab, "2026;1/9/2026;Andalucía;Sevilla;Sevilla;España;Mujer;10", "2026;2/9/2026;Andalucía;Sevilla;Sevilla;España;Mujer;5"].join("\n");
+    const despues = [cab, "2026;1/9/2026;Andalucía;Sevilla;Sevilla;España;Mujer;11", "2026;2/9/2026;Andalucía;Sevilla;Sevilla;España;Mujer;4", "2026;2/9/2026;Andalucía;Málaga;Málaga;España;Mujer;3", "2026;3/9/2026;Andalucía;Sevilla;Sevilla;España;Mujer;6"].join("\n");
+    const r = await uno("justicia-nacimientos", antes, despues);
+    expect(r.recuentos).toEqual({ corregida: 1, completada: 1, nueva: 1 });
+    expect(r.cambios[0]).toMatchObject({ clave: "Andalucía · Mujer · 2026-09-01", periodo: "2026-09-01", antes: 10, ahora: 11 });
+  });
   it("INE en JSON: periodo, provisional y ceros que son huecos", async () => {
     const serie = (...d) => JSON.stringify({ Nombre: "x", Data: d.map(([p, v, t = 1]) => ({ Fecha: 0, FK_TipoDato: t, FK_Periodo: p, Anyo: 2026, Valor: v, Secreto: false })) });
     const r = await uno("ine-ipc", serie([10, 4.1, 2], [9, 3]), serie([10, 4.0], [9, 3], [11, 4]));

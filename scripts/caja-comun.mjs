@@ -43,6 +43,8 @@ export const exige = (vale, que) => { if (!vale) throw new Error(que); };
 export const cambio = (ahora, antes) => (ahora == null || !antes ? null : redondea((ahora / antes - 1) * 100));
 
 export const COMUNIDADES = ["Andalucía", "Aragón", "Asturias", "Baleares", "Canarias", "Cantabria", "Castilla y León", "Castilla-La Mancha", "Cataluña", "Comunitat Valenciana", "Extremadura", "Galicia", "Madrid", "Murcia", "Navarra", "País Vasco", "La Rioja", "Ceuta", "Melilla"];
+/** Por su código del INE, de 01 a 52, como en src/constants/provinces.ts. */
+export const PROVINCIAS = ["Álava", "Albacete", "Alicante", "Almería", "Ávila", "Badajoz", "Islas Baleares", "Barcelona", "Burgos", "Cáceres", "Cádiz", "Castellón", "Ciudad Real", "Córdoba", "A Coruña", "Cuenca", "Girona", "Granada", "Guadalajara", "Gipuzkoa", "Huelva", "Huesca", "Jaén", "León", "Lleida", "La Rioja", "Lugo", "Madrid", "Málaga", "Murcia", "Navarra", "Ourense", "Asturias", "Palencia", "Las Palmas", "Pontevedra", "Salamanca", "Santa Cruz de Tenerife", "Cantabria", "Segovia", "Sevilla", "Soria", "Tarragona", "Teruel", "Toledo", "Valencia", "Valladolid", "Bizkaia", "Zamora", "Zaragoza", "Ceuta", "Melilla"];
 export const llano = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** Los nombres de los ministerios («PDO DE ASTURIAS», «Rioja, La») con los nuestros. */
 const PISTAS = ["andalucia", "aragon", "asturias", "bale", "canarias", "cantabria", "leon", "mancha", "catalu", "valencia", "extremadura", "galicia", "madrid", "murcia", "navarra", "vasco", "rioja", "ceuta", "melilla"];
