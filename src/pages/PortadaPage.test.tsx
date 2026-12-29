@@ -53,6 +53,7 @@ describe("la portada", () => {
     expect(screen.getByRole("main")).toHaveTextContent(`Antes ${ultima.principal.antes}`);
     // Los títulos, de una vez: por cada tema se volvía a recorrer la portada entera.
     const temas = screen.getAllByRole("heading", { level: 3 }).map((e) => e.textContent);
+    expect(temas).toEqual(expect.arrayContaining(["Indicadores", "Embalses", "España y la Unión Europea"]));
     for (const { tema } of datos.temas) expect(temas.filter((t) => new RegExp(`^${tema}\\s?\\d+$`).test(t!)), tema).toHaveLength(1);
   });
 

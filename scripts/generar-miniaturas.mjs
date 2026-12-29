@@ -138,13 +138,14 @@ function drawWeather() {
 
 const THUMBNAILS = [
   {
-    // La cifra que se ve es la última que ha cambiado: se rehace con cada boletín de embalses.
+    // Un cambio fijo y fácil de entender: el último de cada noche suele ser un terremoto pequeño (OD-111).
     file: "portada",
-    path: "/",
+    path: "/cambios/2026-12-16/ine-ipc",
     steps: [makeCard],
     title: "Lo que decía y lo que dice",
     text: "Los datos públicos de España y lo que cambia en ellos cada noche.",
-    selector: ".noche .bajo",
+    caption: "Subida de los precios en un año, noviembre de 2026. Fuente: INE",
+    selector: "main .errata",
   },
   {
     file: "embalses",
