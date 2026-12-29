@@ -250,16 +250,18 @@ const euskadi = (b) => {
 // ------------------------------------------------------------------ Hojas de cálculo
 const letras = (r) => r.match(/^[A-Z]+/)[0];
 const sinXml = (t) => t.replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
-/** Las hojas de un XLSX: { nombre: [[["B9", valor], …] por fila] }. */
-export function xlsx(b) {
+/** Las hojas de un XLSX: { nombre: [[["B9", valor], …] por fila] }. Con `solo`, solo las hojas cuyo nombre encaja. */
+export function xlsx(b, solo = null) {
   const zip = unzipSync(b, { filter: (f) => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(f.name) });
   const lee = (n) => (zip[n] ? strFromU8(zip[n]) : "");
   const textos = [...lee("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => [...m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, "").matchAll(/<t(?: [^>]*)?>([\s\S]*?)<\/t>/g)].map((t) => sinXml(t[1])).join("").trim());
-  const rutas = Object.fromEntries([...lee("xl/_rels/workbook.xml.rels").matchAll(/<Relationship [^>]*>/g)].map(([r]) => [r.match(/ Id="([^"]+)"/)[1], r.match(/ Target="([^"]+)"/)[1].replace(/^\/xl\//, "")]));
+  const rutas = Object.fromEntries([...lee("xl/_rels/workbook\.xml\.rels").matchAll(/<Relationship [^>]*>/g)].map(([r]) => [r.match(/ Id="([^"]+)"/)[1], r.match(/ Target="([^"]+)"/)[1].replace(/^\/?xl\//, "")]));
   const hojas = {};
   for (const [h] of lee("xl/workbook.xml").matchAll(/<sheet [^>]*>/g)) {
+    const nombre = sinXml(h.match(/ name="([^"]+)"/)[1]);
+    if (solo && !solo.test(nombre)) continue;
     const xml = lee(`xl/${rutas[h.match(/ r:id="([^"]+)"/)[1]]}`);
-    hojas[sinXml(h.match(/ name="([^"]+)"/)[1])] = [...xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)].map(([, fila]) =>
+    hojas[nombre] = [...xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)].map(([, fila]) =>
       [...fila.matchAll(/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].flatMap(([, ref, atributos, dentro = ""]) => {
         const v = dentro.match(/<v>([\s\S]*?)<\/v>/)?.[1];
         if (v === undefined) return [];
@@ -472,8 +474,129 @@ const gastoSanitario = (b) => {
   return { filas: m.filas, columnas: ["miles de euros"] };
 };
 
+const llano = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const sinNotasRcp = (t) => llano(t).replace(/(?:\s*\(\d+\))+/g, "").replace(/(?:\s*\.)+$/g, "").replace(/\s+/g, " ").trim();
+const enteroOpcional = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
+
+/** Extrae las filas numeradas y las columnas «Enero AAAA» de una hoja del Registro Central de Personal. */
+function tablaRcp(b, que) {
+  for (const filas of Object.values(xlsx(b))) {
+    const porFila = new Map();
+    for (const f of filas) {
+      const n = Number(f[0]?.[0].match(/\d+$/)?.[0]);
+      if (n) porFila.set(n, Object.fromEntries(f.map(([ref, v]) => [letras(ref), v])));
+    }
+    for (const [numFila, d] of [...porFila].sort((a, b) => a[0] - b[0])) {
+      const periodos = Object.entries(d)
+        .map(([col, v]) => [col, /^enero\s+(20\d\d)\b/i.exec(String(v ?? "").trim())?.[1]])
+        .filter(([, ano]) => ano)
+        .map(([col, ano]) => [col, `${ano}-01`]);
+      if (periodos.length >= 5) return { porFila, cabecera: numFila, periodos };
+    }
+  }
+  exige(false, que);
+}
+
+/** Serie histórica de efectivos por administración (BEPSAP/EPSAP, Registro Central de Personal). */
+const rcpEmpleoPublico = (b) => {
+  const { porFila, cabecera, periodos } = tablaRcp(b, "la hoja de evolución de efectivos de las AAPP");
+  const filasOrdenadas = [...porFila].filter(([n]) => n > cabecera).sort((a, b) => a[0] - b[0]);
+  const conceptos = [
+    ["Total", (ctx, l) => l === "total"],
+    ["Estado", (ctx, l) => l === "sector publico del estado"],
+    ["Estado · Administración del Estado", (ctx, l) => ctx === "estado" && l === "administracion del estado"],
+    ["Estado · Ministerios", (ctx, l) => ctx === "estado" && l === "ministerios"],
+    ["Estado · Organismos Autónomos", (ctx, l) => ctx === "estado" && l === "organismos autonomos"],
+    ["Estado · Entidades Públicas Empresariales", (ctx, l) => ctx === "estado" && l === "entidades publicas empresariales"],
+    ["Estado · Agencias Estatales", (ctx, l) => ctx === "estado" && l === "agencias estatales"],
+    ["Estado · Autoridades Administrativas Independientes", (ctx, l) => ctx === "estado" && l === "autoridades administrativas independientes"],
+    ["Estado · Universidades no transferidas", (ctx, l) => ctx === "estado" && /^universidades publicas no transferidas/.test(l)],
+    ["Estado · Otros entes de Derecho Público", (ctx, l) => ctx === "estado" && l === "otros entes de derecho publico"],
+    ["Estado · Fuerzas Armadas", (ctx, l) => ctx === "estado" && l === "fuerzas armadas"],
+    ["Estado · Fuerzas y Cuerpos de Seguridad", (ctx, l) => ctx === "estado" && /^fuerzas y cuerpos de seguridad/.test(l)],
+    ["Estado · Tribunales de instancia", (ctx, l) => ctx === "estado" && /tribunales|justicia/.test(l)],
+    ["Comunidades autónomas", (ctx, l) => l === "sector publico de las comunidades autonomas"],
+    ["CCAA · Administración general", (ctx, l) => ctx === "ccaa" && l === "administracion general"],
+    ["CCAA · Docencia no universitaria", (ctx, l) => ctx === "ccaa" && l === "docencia no universitaria"],
+    ["CCAA · Sanidad (SNS)", (ctx, l) => ctx === "ccaa" && /^instituciones sanitarias/.test(l)],
+    ["CCAA · Policía autonómica", (ctx, l) => ctx === "ccaa" && /^cuerpos de policia autonomicos/.test(l)],
+    ["CCAA · Justicia", (ctx, l) => ctx === "ccaa" && l === "administracion de justicia"],
+    ["CCAA · Universidades", (ctx, l) => ctx === "ccaa" && l === "universidades"],
+    ["Administración local", (ctx, l) => l === "sector publico de la administracion local"],
+    ["Local · Ayuntamientos y entidades locales", (ctx, l) => ctx === "local" && /^ayuntamientos/.test(l)],
+    ["Local · Diputaciones, cabildos y consejos", (ctx, l) => ctx === "local" && /^diputaciones/.test(l)],
+  ];
+  const halladas = new Map();
+  let ctx = "";
+  for (const [, d] of filasOrdenadas) {
+    const etiqueta = sinNotasRcp(d.B ?? d.C ?? "");
+    if (!etiqueta) continue;
+    if (etiqueta === "sector publico del estado") ctx = "estado";
+    else if (etiqueta === "sector publico de las comunidades autonomas") ctx = "ccaa";
+    else if (etiqueta === "sector publico de la administracion local") ctx = "local";
+    else if (etiqueta === "total") ctx = "total";
+    for (const [nombre, encaja] of conceptos) {
+      if (!halladas.has(nombre) && encaja(ctx, etiqueta)) halladas.set(nombre, d);
+    }
+  }
+  for (const esencial of ["Total", "Estado", "Comunidades autónomas", "Administración local"]) {
+    exige(halladas.has(esencial), `falta «${esencial}» en la serie de empleo público`);
+  }
+  const activas = conceptos.filter(([nombre]) => halladas.has(nombre));
+  const m = mapa();
+  for (const [col, periodo] of periodos) {
+    const valores = activas.map(([nombre]) => enteroOpcional(halladas.get(nombre)[col]));
+    if (valores[0] == null) continue;
+    m.pon(periodo, valores, periodo);
+  }
+  exige(m.filas.size >= 5, "la serie de empleo público viene incompleta");
+  return { filas: m.filas, columnas: activas.map(([nombre]) => nombre) };
+};
+
+const AREAS_CCAA = [
+  ["Total", (a) => a === "total"],
+  ["Administración general", (a) => a === "administracion general"],
+  ["Docencia no universitaria", (a) => a === "docencia no universitaria"],
+  ["Sanidad (SNS)", (a) => /^instituciones sanitarias/.test(a)],
+  ["Policía autonómica", (a) => /^cuerpos de policia/.test(a)],
+  ["Justicia", (a) => a === "administracion de justicia"],
+  ["Universidades", (a) => a === "universidades"],
+];
+
+/** Serie histórica de efectivos de las comunidades autónomas por territorio y área de actividad. */
+const rcpEmpleoCcaa = (b) => {
+  const { porFila, cabecera, periodos } = tablaRcp(b, "la hoja de efectivos de las CCAA por área");
+  const filasOrdenadas = [...porFila].filter(([n]) => n > cabecera).sort((a, b) => a[0] - b[0]);
+  const bloques = new Map();
+  let actual = null;
+  for (const [, d] of filasOrdenadas) {
+    const a = typeof d.A === "string" ? d.A.replace(/\s+/g, " ").trim() : "";
+    const areaRaw = typeof d.B === "string" ? sinNotasRcp(d.B) : "";
+    if (!areaRaw) continue;
+    if (a) actual = a;
+    else if (d.B === "TOTAL") actual = "TOTAL";
+    if (!actual) continue;
+    const area = AREAS_CCAA.find(([, f]) => f(areaRaw))?.[0];
+    if (!area) continue;
+    if (!bloques.has(actual)) bloques.set(actual, new Map());
+    bloques.get(actual).set(area, d);
+  }
+  exige(bloques.size >= 17, "faltan comunidades en la serie de efectivos de las CCAA");
+  const m = mapa();
+  for (const [territorio, porArea] of bloques) {
+    for (const [col, periodo] of periodos) {
+      const valores = AREAS_CCAA.map(([nombre]) => enteroOpcional(porArea.get(nombre)?.[col]));
+      if (valores[0] == null) continue;
+      m.pon(`${territorio} · ${periodo}`, valores, periodo);
+    }
+  }
+  exige(m.filas.size >= 17 * 5, "la serie territorial de efectivos de las CCAA viene incompleta");
+  return { filas: m.filas, columnas: AREAS_CCAA.map(([nombre]) => nombre) };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
+  "rcp-empleo-publico": rcpEmpleoPublico, "rcp-empleo-ccaa": rcpEmpleoCcaa,
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
   "ine-defunciones": serieIne(true), // un 0 es una semana sin publicar
   "ine-poblacion-provincias": seriesIne,

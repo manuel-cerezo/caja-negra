@@ -76,6 +76,31 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Eurostat, déficit y deuda de las administraciones públicas (gov_10dd_edpt1). Las cifras son las de Eurostat.",
   },
+  "empleo-publico": {
+    h1: "Cuánta gente trabaja en lo público",
+    titulo: "Empleo público en España por administración y comunidad",
+    descripcion: "Cuántas personas trabajan en el Estado, comunidades autónomas, ayuntamientos y universidades desde 2002, con la cobertura de cada edición del boletín oficial.",
+    lema: "Efectivos al servicio del Estado, las comunidades autónomas, la administración local y las universidades públicas, y cómo cambia su cobertura en cada edición.",
+    notas: [
+      [
+        "La serie se rompe en enero de 2023.",
+        "El Ministerio amplió entonces la cobertura: en el Estado y las comunidades entró el personal en formación y prácticas, en las comunidades se añadió el personal laboral con contratos de menos de seis meses, y las universidades pasaron a tomarse del SIIU. Por eso no comparamos 2023 con 2022.",
+      ],
+      [
+        "Otros saltos anteriores en la cobertura.",
+        "En 2012 entró todo el personal universitario (antes solo el inscrito en el RCP) y salió Aena (−8.579 efectivos en julio de 2011); en 2015 salieron 14.133 efectivos de Renfe-Operadora al pasar a sociedades mercantiles; y en 2020 se adaptó la estructura a la Ley 40/2015.",
+      ],
+      [
+        "Las universidades públicas se cuentan en las comunidades.",
+        "Desde julio de 2019 las universidades transferidas figuran dentro del sector público autonómico, mientras que las no transferidas (UNED y UIMP) están en la Administración del Estado. En la edición de enero de 2026 los datos universitarios son a 31 de diciembre de 2024 y los de Cataluña a 1 de julio de 2025.",
+      ],
+      [
+        "El desglose territorial recoge solo el sector autonómico.",
+        "La serie oficial por comunidad y ciudad autónoma muestra el personal que depende de cada gobierno autonómico (sanidad, docencia, universidades, administración general y, donde están transferidas, justicia y policía), sin incluir los efectivos del Estado ni de los ayuntamientos en ese territorio. «sin dato» indica que esa competencia no existe o no está transferida, nunca cero.",
+      ],
+    ],
+    origen: "Origen de los datos: Ministerio para la Transformación Digital y de la Función Pública, Registro Central de Personal (Estadística del Personal al servicio de las Administraciones Públicas, series históricas AAPP y CCAA 2002–2026). Hemos calculado las variaciones entre ediciones comparables y los porcentajes; las cifras son las del Ministerio.",
+  },
   "delitos-cataluna": {
     h1: "Los delitos en Cataluña, mes a mes",
     titulo: "Delitos en Cataluña, mes a mes",

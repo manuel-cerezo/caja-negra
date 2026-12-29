@@ -20,6 +20,12 @@ const SEPE = { organismo: "Servicio Público de Empleo Estatal (SEPE)", condicio
 const DGT = { organismo: "Dirección General de Tráfico", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/trafico" };
 const GENCAT = { organismo: "Generalitat de Catalunya", condiciones: "Llicència oberta d'ús d'informació - Catalunya: citar la fuente. https://web.gencat.cat/ca/generalitat/dades-indicadors/dades-obertes/llicencies", usa: null, tipo: "csv" };
 const SANIDAD = { organismo: "Ministerio de Sanidad", condiciones: "Reutilización con cita de la fuente y la fecha. https://www.sanidad.gob.es/avisoLegal/home.htm", usa: null, tipo: "pdf" };
+const FUNCION_PUBLICA = {
+  organismo: "Ministerio para la Transformación Digital y de la Función Pública",
+  condiciones: "Condiciones generales del Real Decreto 1495/2011: citar la fuente («Origen de los datos: Ministerio para la Transformación Digital y de la Función Pública») y la fecha. https://digital.gob.es/nota-legal",
+  usa: "/empleo-publico",
+  tipo: "zip",
+};
 const CATALOGO = { organismo: "datos.gob.es", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/catalogo", tipo: "csv", filasMax: 20_001 };
 
 const conParametros = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
@@ -98,6 +104,16 @@ const FIJAS = [
   { id: "ine-vivienda-comunidades", nombre: "Índice de precios de vivienda por comunidades (tabla 80270)", ...INE, usa: null, tipo: "csv", url: "https://www.ine.es/jaxiT3/files/t/csv_bdsc/80270.csv" },
   { id: "ine-tablas-ipc", nombre: "Tablas del IPC y cuándo se cambiaron", ...INE, usa: null, tipo: "json", url: "https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/IPC" },
   { id: "eurostat-deficit-deuda", nombre: "Déficit y deuda pública", ...EUROSTAT, usa: null, url: eurostat("gov_10dd_edpt1", [...ESPANA_Y_UE, ["unit", "PC_GDP"], ["sector", "S13"]]) },
+  {
+    id: "rcp-empleo-publico", nombre: "Efectivos al servicio de las Administraciones Públicas, serie desde 2002", ...FUNCION_PUBLICA,
+    pagina: "https://digital.gob.es/funcion-publica/dgfp/registro-central-personal/evolucion-administraciones-publicas",
+    enlace: /href="([^"]*Evolucion_efectivos_AAPP[^"]*\.xlsx)"/i,
+  },
+  {
+    id: "rcp-empleo-ccaa", nombre: "Efectivos de las comunidades autónomas por área de actividad, serie desde 2002", ...FUNCION_PUBLICA,
+    pagina: "https://digital.gob.es/funcion-publica/dgfp/registro-central-personal/evolucion-ccaa-por-actividad",
+    enlace: /href="([^"]*Evolucion_efectivos_CCAA[^"]*\.xlsx)"/i,
+  },
   { id: "sanidad-abortos", nombre: "Abortos: total, edad, comunidad y motivo", ...SANIDAD, tipo: "html", contiene: "Total I.V.E.", url: "https://www.sanidad.gob.es/areas/promocionPrevencion/embarazo/datosEstadisticos.htm" },
   // Los dos puntos de «Real..xls» están así en la web.
   { id: "sanidad-gasto", nombre: "Gasto sanitario público, 2002-2024", ...SANIDAD, tipo: "xls", url: "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/gastoSanitario2005/tablasEstEGSP/egspGastoReal..xls" },
