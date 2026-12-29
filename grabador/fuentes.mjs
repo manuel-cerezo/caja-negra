@@ -20,6 +20,7 @@ const SEPE = { organismo: "Servicio Público de Empleo Estatal (SEPE)", condicio
 const DGT = { organismo: "Dirección General de Tráfico", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/trafico" };
 const GENCAT = { organismo: "Generalitat de Catalunya", condiciones: "Llicència oberta d'ús d'informació - Catalunya: citar la fuente. https://web.gencat.cat/ca/generalitat/dades-indicadors/dades-obertes/llicencies", usa: null, tipo: "csv" };
 const SANIDAD = { organismo: "Ministerio de Sanidad", condiciones: "Reutilización con cita de la fuente y la fecha. https://www.sanidad.gob.es/avisoLegal/home.htm", usa: null, tipo: "pdf" };
+const MIVAU = { organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://www.boe.es/eli/es/rd/2011/10/24/1495/con", usa: "/vivienda", tipo: "csv" };
 const CATALOGO = { organismo: "datos.gob.es", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/catalogo", tipo: "csv", filasMax: 20_001 };
 
 const conParametros = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
@@ -33,6 +34,7 @@ const DGT_CIFRAS = "https://www.dgt.es/export/sites/web-DGT/.galleries/downloads
 const SANIDAD_ESPERA = "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/docs";
 const SANIDAD_RECETAS = "https://www.sanidad.gob.es/areas/farmacia/consumoMedicamentos/facturacionRecetas/CCAA_INGESA";
 const SANIDAD_HOSPITALES = "https://www.sanidad.gob.es/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs";
+const mivauCsv = (tabla) => `https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP${tabla}_01.csv`;
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
 
 /** Las que se piden siempre igual. */
@@ -57,6 +59,9 @@ const FIJAS = [
     monta: ([destino]) => `${destino.split("?")[0]}?downloadfile=FileTypePX`,
   },
   { id: "mivau-valor-tasado", nombre: "Valor tasado de la vivienda", organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "CC BY 4.0, según su ficha en datos.gob.es", usa: "/vivienda", tipo: "csv", url: "https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP006_01.csv" },
+  { id: "mivau-compraventas", nombre: "Compraventas de viviendas por provincia", ...MIVAU, url: mivauCsv("003"), contiene: "NUM_TRANSACCIONES" },
+  { id: "mivau-precio-suelo", nombre: "Precio medio del suelo urbano", ...MIVAU, url: mivauCsv("004"), contiene: "PRECIO_MEDIO_SUELO_EUR_M2" },
+  { id: "mivau-construccion", nombre: "Viviendas iniciadas y terminadas por provincia", ...MIVAU, url: mivauCsv("005"), contiene: "NUM_VIVIENDAS" },
   { id: "dgt-24h", nombre: "Muertos en carretera, informe diario", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-CC.pdf` },
   { id: "dgt-24h-provincias", nombre: "Muertos en carretera, informe diario por provincias", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-PROV.pdf` },
   { id: "eurostat-paro", nombre: "Paro en España y la UE", ...EUROSTAT, usa: "/europa", url: eurostat("une_rt_m", [...ESPANA_Y_UE, ["sex", "T"], ["unit", "PC_ACT"], ["s_adj", "SA"]]) },
