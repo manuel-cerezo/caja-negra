@@ -31,6 +31,7 @@ const FUNCION_PUBLICA = {
   usa: "/empleo-publico",
   tipo: "zip",
 };
+const SIIU = { organismo: "Ministerio de Ciencia, Innovación y Universidades", condiciones: "Reutilización con cita de la fuente y la fecha. https://www.ciencia.gob.es/InfoGeneralPortal/AvisoLegal.html", usa: "/universidades", tipo: "texto", contiene: "DATA=" };
 const CATALOGO = { organismo: "datos.gob.es", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/catalogo", tipo: "csv", filasMax: 20_001 };
 
 const conParametros = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
@@ -47,6 +48,7 @@ const SANIDAD_HOSPITALES = "https://www.sanidad.gob.es/estadEstudios/sistInfSani
 const mivauCsv = (tabla) => `https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP${tabla}_01.csv`;
 const MAPA_PRECIOS = "https://www.mapa.gob.es/dam/mapa/contenido/alimentacion/servicios/observatorio-de-precios-de-los-alimentos/sistema-de-informacion-de-precios-origen---destino/cuadro-de-precios-semanales.xlsx";
 const JUSTICIA_DATOS = "https://datos.justicia.es/catalogo-de-datos/-/datalabnfs";
+const SIIU_HIST = "https://estadisticas.ciencia.gob.es/jaxiPx/files/_px/es/px/Universitaria/ESTU/HIST_SUE/l0";
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
 const SS_PENSIONES = "https://www.seg-social.es/wps/portal/wss/internet/EstadisticasPresupuestosEstudios/Estadisticas/EST23";
 const SS_IMV_DOSIER = "https://www.seg-social.es/wps/portal/wss/internet/EstadisticasPresupuestosEstudios/Estadisticas/cbe2fda1-3ac7-4bc8-a5ec-06c178839e11/0e716715-d290-4745-a74a-28cc1c3bc9ea";
@@ -154,6 +156,8 @@ const FIJAS = [
     pagina: "https://imserso.es/el-imserso/documentacion/estadisticas/sistema-autonomia-atencion-dependencia-saad/estadisticas-mensual",
     enlace: /href="([^"]*\/documents\/[^"]*estsisaad_\d{8}\.xlsx[^"]*)"/i,
   },
+  { id: "siiu-matriculados", nombre: "Estudiantes matriculados en la universidad, desde 1985-1986", ...SIIU, url: `${SIIU_HIST}/px_estu_hist_sue_matric_sexo_rama_univ.px?nocab=1` },
+  { id: "siiu-egresados", nombre: "Estudiantes egresados de la universidad, desde 1985-1986", ...SIIU, url: `${SIIU_HIST}/px_estu_hist_sue_egre_sexo_rama_univ.px?nocab=1` },
   { id: "cat-alquiler", nombre: "Alquiler medio por municipio, desde 2024", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qww9-bvhh.csv", { $where: "`any` >= 2024", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   { id: "cat-delitos", nombre: "Delitos conocidos por los Mossos, desde 2025", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qnyt-emjc.csv", { $where: "`any` >= 2025", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.

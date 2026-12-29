@@ -124,6 +124,7 @@ export interface PaginaCaja {
   hasta: string;
   /** Fecha de actualización del fichero original, si la fuente la da («2026-12-23»). */
   /** Fecha de actualización del fichero original, si la fuente la da («2026-09-11»). */
+  /** Fecha de actualización en el fichero oficial (YYYY-MM-DD), si la trae. */
   actualizado?: string;
   cifras: CifraPagina[];
   graficos: GraficoPagina[];

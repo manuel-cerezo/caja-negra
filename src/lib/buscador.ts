@@ -48,6 +48,7 @@ const TAMBIEN: Record<string, string> = {
   "aire-euskadi": "contaminación bilbao país vasco",
   incendios: "fuego hectáreas quemadas",
   "ingreso-minimo-vital": "imv renta mínima ayuda prestación inss seguridad social capi infancia hogares beneficiarios",
+  universidades: "estudiantes alumnos matriculados egresados graduados grado máster doctorado siiu carreras ramas educación",
 };
 
 const conUnidad = (d: Dato) => (d.unidad ? `${d.cifra} ${d.unidad}` : d.cifra);

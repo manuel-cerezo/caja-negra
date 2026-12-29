@@ -406,6 +406,19 @@ describe("los lectores", () => {
       expect.objectContaining({ clave: "acumulado · España · 2026-11", columna: "beneficiarios acumulados", periodo: "2026-11", antes: 4005269, ahora: 4006000 }),
     ]));
   });
+  it("SIIU: cursos académicos en PC-Axis, huecos como «..» y aviso de avance provisional", async () => {
+    const d = (v25, v24, h25, nota = `NOTE="1) ~'Periodo,2025-2026'~Datos provisionales";\n`) => Buffer.from(
+      `CHARSET="ANSI";\n${nota}STUB="Universidad";\nHEADING="Periodo";\nVALUES("Universidad")="Complutense de Madrid","Hespérides";\nVALUES("Periodo")="2025-2026","2024-2025";\nDATA=\n${v25} ${v24}\n${h25} "..";\n`,
+      "latin1",
+    );
+    const r = await uno("siiu-matriculados", d("64099.0", "63553.0", '".."'), d("64200.0", "63500.0", "120.0", 'NOTE="Definitivo";\n'));
+    expect(r.recuentos).toEqual({ corregida: 2, rellenada: 1 });
+    expect(r.cambios).toEqual([
+      { tipo: "corregida", clave: "Complutense de Madrid · 2025-2026", periodo: "2025-2026", antes: 64099, ahora: 64200, avisada: true },
+      { tipo: "corregida", clave: "Complutense de Madrid · 2024-2025", periodo: "2024-2025", antes: 63553, ahora: 63500, avisada: null },
+      { tipo: "rellenada", clave: "Hespérides · 2025-2026", periodo: "2025-2026", antes: null, ahora: 120 },
+    ]);
+  });
   it("una clave repetida es un fallo, no se pisa en silencio", async () => {
     const f = "\uFEFFa;Provincias;Periodo;Total\r\n;x;2026T1;1\r\n;x;2026T1;2\r\n";
     await expect(async () => lee("ine-paro-provincias", f)).rejects.toThrow(/clave repetida/);

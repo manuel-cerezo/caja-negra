@@ -33,10 +33,11 @@ export function cuando(p) {
   if ((m = /^(\d{4})-S(\d\d)$/.exec(p))) return `semana ${+m[2]} de ${m[1]}`;
   if ((m = /^(\d{4})(?:-|M)?(0[1-9]|1[0-2])$/.exec(p))) return `${MESES[m[2] - 1]} de ${m[1]}`;
   if ((m = /^(\d{4})-(\d\d)-(\d\d)(?:[ T](\d\d:\d\d).*)?$/.exec(p))) return `${+m[3]} de ${MESES[m[2] - 1]} de ${m[1]}${m[4] ? `, ${m[4]}` : ""}`;
+  if (/^\d{4}-\d{4}$/.test(p)) return `curso ${p}`;
   return /^\d{4}$/.test(p) ? p : null;
 }
 
-const LUGARES = { ES: "España", Nacional: "España", "Total Nacional": "España", EU27_2020: "Unión Europea", "Ambos sexos": null, TOTAL: null, General: null, PROVINCIA: null, CCAA: null, GD: "deuda", B9: "saldo", "Y25-74": "de 25 a 74 años", Y_LT25: "menores de 25", "provincia total": "España" };
+const LUGARES = { ES: "España", Nacional: "España", "Total Nacional": "España", EU27_2020: "Unión Europea", "Ambos sexos": null, TOTAL: null, Total: null, General: null, PROVINCIA: null, CCAA: null, GD: "deuda", B9: "saldo", "Y25-74": "de 25 a 74 años", Y_LT25: "menores de 25", "provincia total": "España" };
 const COLUMNAS = { valor: null, texto: null, intensidad: "lo que se notó, en una escala del I al XII", magnitud: "fuerza", "€/m²": null, índice: "índice de escasez, de 0 a 1", Volumen: "agua", "%": "cómo de lleno", lugar: "lugar", "total Paro Registrado": "parados en total", "Total Contratos": "contratos en total" };
 const PROVINCIA = { A: "Alicante", AB: "Albacete", AL: "Almería", AV: "Ávila", B: "Barcelona", BA: "Badajoz", BI: "Bizkaia", BU: "Burgos", C: "A Coruña", CA: "Cádiz", CC: "Cáceres", CE: "Ceuta", CO: "Córdoba", CR: "Ciudad Real", CS: "Castellón", CU: "Cuenca", GC: "Gran Canaria", GI: "Girona", GR: "Granada", GU: "Guadalajara", H: "Huelva", HU: "Huesca", J: "Jaén", L: "Lleida", LE: "León", LO: "La Rioja", LU: "Lugo", M: "Madrid", MA: "Málaga", ML: "Melilla", MU: "Murcia", NA: "Navarra", O: "Asturias", OR: "Ourense", P: "Palencia", PM: "Baleares", PO: "Pontevedra", S: "Cantabria", SA: "Salamanca", SE: "Sevilla", SG: "Segovia", SO: "Soria", SS: "Gipuzkoa", T: "Tarragona", TE: "Teruel", TF: "Tenerife", TO: "Toledo", V: "Valencia", VA: "Valladolid", VI: "Álava", Z: "Zaragoza", ZA: "Zamora" };
 const PEQUENAS = new Set(["de", "del", "la", "las", "el", "los", "y", "i", "en", "da", "do"]);

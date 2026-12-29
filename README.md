@@ -154,6 +154,10 @@ grabado, y se usan los ficheros ya publicados.
   Navarra y, desde octubre de 2026, Cataluña. El histórico de `scripts/datos/pasado.json` cubre desde enero de 2023
   (los doce meses de 2023 solo para prestaciones en vigor, tomados de las columnas interanuales del dosier de 2024;
   acumulados queda en blanco).
+- **Universidades** (`scripts/caja-universidades.mjs`, OD-124): las tablas históricas PC-Axis del SIIU
+  (`HIST_SUE`, desde 1985-1986) de matriculados y egresados por universidad, nivel, sexo y rama de enseñanza. Los
+  cursos marcados como «Datos provisionales» en las notas del fichero se conservan aparte como avance frente al último
+  curso definitivo; los huecos («..») se muestran siempre como «sin dato».
 - **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.

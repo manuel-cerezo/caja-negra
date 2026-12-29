@@ -410,7 +410,7 @@ const ceutaMelilla = (b) => {
   exige(m.filas.size === 3, "los tres embalses");
   return { filas: m.filas, columnas, foto: true };
 };
-/** Una tabla PC-Axis de la Seguridad Social. */
+/** Una tabla PC-Axis (Seguridad Social y SIIU). Reconoce meses (YYYYMM), cursos (YYYY-YYYY) y notas de avance/provisional. */
 const pcAxis = (b) => {
   const texto = latin1(b), corte = texto.search(/^DATA=/m), claves = {}, m = mapa();
   exige(corte > 0, "la tabla PC-Axis");
@@ -418,6 +418,7 @@ const pcAxis = (b) => {
     const valores = [...lista.matchAll(/"([^"]*)"/g)].map((x) => x[1]);
     if (v === undefined) claves[k] = valores; else (claves[k] ??= {})[v] = valores;
   }
+  const provisionales = new Set([...(claves.NOTE ?? []).join("").matchAll(/~'Periodo,([^~']+)'~Datos provisionales/gi)].map((x) => x[1]));
   const ejes = [...(claves.STUB ?? []), ...(claves.HEADING ?? [])].map((v) => claves.VALUES[v]);
   const datos = texto.slice(corte + 5).split(";")[0].split(/\s+/).filter(Boolean);
   if (datos.length !== ejes.reduce((n, e) => n * e.length, 1)) throw new Error("la tabla PC-Axis no trae tantos datos como dice");
@@ -425,7 +426,8 @@ const pcAxis = (b) => {
     let resto = i;
     const partes = [];
     for (let j = ejes.length - 1; j >= 0; j--) { partes[j] = ejes[j][resto % ejes[j].length]; resto = Math.floor(resto / ejes[j].length); }
-    m.pon(partes.join(" · "), [punto(v.replace(/"/g, ""))], partes.find((p) => /^\d{6}$/.test(p.trim()))?.trim() ?? "");
+    const p = partes.find((x) => /^(?:\d{6}|\d{4}-\d{4})$/.test(x.trim()))?.trim() ?? "";
+    m.pon(partes.join(" · "), [punto(v.replace(/"/g, ""))], p, provisionales.has(p) ? "provisional" : null);
   });
   return { filas: m.filas, columnas: ["valor"] };
 };
@@ -827,7 +829,6 @@ const imv = (b) => {
   return { filas: m.filas, columnas: (clave) => COLS[clave.split(" · ")[0]] };
 };
 
-const llano = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 const sinNotasRcp = (t) => llano(t).replace(/(?:\s*\(\d+\))+/g, "").replace(/(?:\s*\.)+$/g, "").replace(/\s+/g, " ").trim();
 const enteroOpcional = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : null);
 
@@ -981,6 +982,7 @@ export const LECTORES = {
   "sanidad-espera": renglones, "sanidad-espera-comunidades": renglones,
   "sanidad-recetas": recetas, "sanidad-abortos": abortos, "sanidad-hospitales": hospitales, "sanidad-gasto": gastoSanitario,
   "imserso-dependencia": dependencia,
+  "siiu-matriculados": pcAxis, "siiu-egresados": pcAxis,
   "cat-alquiler": gencat(["nom_territori", "codi_territorial"], { habitatges: "contratos", renda: "alquiler (€)" }, (c) => `${c("any")}-${TRIMESTRES[c("periode")] ?? c("periode")}`),
   "cat-delitos": gencat(["regi_policial_rp", "rea_b_sica_policial_abp", "t_tol_codi_penal", "tipus_de_fet"], { coneguts: "conocidos", resolts: "resueltos", detencions: "detenciones" }, (c) => `${c("any")}-${dos(c("mes"))}`),
   "cat-aire": ultimoAbierto(aireCat), "euskadi-aire": euskadi,

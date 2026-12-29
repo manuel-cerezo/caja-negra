@@ -123,6 +123,7 @@ const DESTACADAS: Record<string, [string, string][]> = {
   "Población y muertes": [["Población", "poblacion"], ["defunciones en una semana", "defunciones"]],
   "Carretera y delitos": [["Muertos en carretera este año", "trafico"]],
   Sanidad: [["En lista de espera para operarse", "espera"]],
+  Educación: [["Estudiantes universitarios", "universidades"]],
   Agua: [["Embalses", "embalses"], ["lluvia desde octubre", "lluvia"]],
   "Energía, tiempo y tierra": [["Electricidad renovable", "electricidad"], ["temperatura sobre lo normal", "temperatura"]],
   "Catálogo y elecciones": [["Conjuntos de datos públicos", "organismos"]],

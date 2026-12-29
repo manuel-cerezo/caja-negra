@@ -8,10 +8,11 @@ export const MAX_DESCRIPTION = 160;
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const QUARTERS = ["primer", "segundo", "tercer", "cuarto"];
 
-/** "2026-11" → "noviembre de 2026"; "2026-Q3" → "el tercer trimestre de 2026"; "2026-W45" → "la semana 45 de 2026". */
+/** "2026-11" → "noviembre de 2026"; "2026-Q3" → "el tercer trimestre de 2026"; "2026-W45" → "la semana 45 de 2026"; "2025-2026" → "el curso 2025-2026". */
 export function periodText(period: string): string {
   const week = period.match(/^(\d{4})-W(\d{2})$/);
   if (week) return `la semana ${Number(week[2])} de ${week[1]}`;
+  if (/^\d{4}-\d{4}$/.test(period)) return `el curso ${period}`;
   const quarter = period.match(/^(\d{4})-Q([1-4])$/);
   if (quarter) return `el ${QUARTERS[Number(quarter[2]) - 1]} trimestre de ${quarter[1]}`;
   const month = period.match(/^(\d{4})-(\d{2})$/);
