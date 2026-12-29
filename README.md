@@ -207,6 +207,12 @@ grabado, y se usan los ficheros ya publicados.
 - El grabador localiza los dos XLSX en esa ficha conforme se publican nuevas ediciones. Guarda las respuestas originales por huella y compara renta y contratos con fianza por trimestre y lugar. Los cambios de formato y de fecha de registro por sí solos no son cambios de cifras. La primera edición da una base de comparación. Contiene el histórico trimestral, sin las versiones anteriores de esos mismos datos.
 - La página toma los contratos iniciados de vivienda libre habitual colectiva, por territorio, comarca, área funcional y municipio de más de 20.000 habitantes. Preserva «<5» y los huecos. Galdakao con y sin Usansolo tiene claves distintas en el comparador. Las tablas de contratos vigentes, las anuales y las de locales quedan fuera de la serie.
 
+### Inventario nacional de gases de efecto invernadero (OD-122)
+
+La [ficha del MITECO](https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/sistema-espanol-de-inventario-sei-/inventario-gases-efecto-invernadero.html) ofrece la edición 2026 (1990–2024) y publica por separado el avance de 2025. El 29 de diciembre de 2026, el [robots.txt](https://www.miteco.gob.es/robots.txt) permitía consultar las rutas sin parámetros, con una espera de 10 segundos entre peticiones. El [aviso legal](https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html) permite reutilizar el contenido citando la fuente, salvo derechos de terceros.
+
+La incorporación queda bloqueada porque el XLSX oficial de resumen (`webtabla-inv-Ed2026.xlsx`) contiene posibles identificadores personales en los campos de autor y última modificación de sus metadatos. Para archivar el fichero íntegro hace falta una edición oficial sin esos datos. Quedan pendientes la comprobación de ediciones anteriores, los cambios de metodología y la comparabilidad del avance.
+
 ## Datos
 
 El catálogo se consulta en directo en la API pública
