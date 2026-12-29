@@ -48,7 +48,9 @@ describe("la portada", () => {
     await h1(titular(cambios.noches[0]));
     const [ultima] = cambios.correcciones;
     expect(screen.getByRole("main")).toHaveTextContent(`Antes ${ultima.principal.antes}`);
-    for (const { tema } of datos.temas) expect(screen.getByRole("heading", { level: 3, name: new RegExp(`^${tema}\\s?\\d+$`) })).toBeInTheDocument();
+    // Los títulos, de una vez: por cada tema se volvía a recorrer la portada entera.
+    const temas = screen.getAllByRole("heading", { level: 3 }).map((e) => e.textContent);
+    for (const { tema } of datos.temas) expect(temas.filter((t) => new RegExp(`^${tema}\\s?\\d+$`).test(t!)), tema).toHaveLength(1);
   });
 
   it.each(Object.entries(CAPAS))("la dirección antigua del mapa ?capa=%s lleva a %s", async (capa, ruta) => {

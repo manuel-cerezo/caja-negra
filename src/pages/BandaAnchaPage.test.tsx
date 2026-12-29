@@ -60,13 +60,15 @@ describe("the page of fixed broadband", () => {
     render(page());
     expect(await screen.findByText("Gráfico")).toBeInTheDocument();
     const table = screen.getAllByRole("table")[1];
-    const first = () => within(within(table).getAllByRole("row")[1]).getByRole("rowheader").textContent;
+    // By selector: by role, each look goes through the 53 rows, and on a busy machine the test runs out of time.
+    const first = () => table.querySelector("tbody > tr:first-child > th[scope=row]")!.textContent;
+    const head = within(table.querySelector("thead")!);
     expect(first()).toBe("A Coruña");
     const provinces = broadbandProvinces(data);
     const most = (value: (p: (typeof provinces)[number]) => number) => provinces.reduce((a, b) => (value(b) > value(a) ? b : a)).name;
-    await userEvent.click(within(table).getByRole("button", { name: "Parte de fibra" }));
+    await userEvent.click(head.getByRole("button", { name: "Parte de fibra" }));
     expect(first()).toBe(most((p) => p.fibre!));
-    await userEvent.click(within(table).getByRole("button", { name: "Líneas por 100 hab." }));
+    await userEvent.click(head.getByRole("button", { name: "Líneas por 100 hab." }));
     expect(first()).toBe(most((p) => p.rate));
   });
 
