@@ -145,6 +145,16 @@ const FIJAS = [
     enlace: /href="([^"]*Cuadros_estadisticos_series[^"]*\.xlsx)"/i,
   },
   {
+    id: "istac-alojamiento", nombre: "Alojamiento turístico de Canarias: ocupación, tarifa media, plazas y empleo, por isla y zona", organismo: "Instituto Canario de Estadística (ISTAC)",
+    condiciones: "CC BY 4.0. https://datos.canarias.es/portal/aviso-legal-y-condiciones-de-uso/",
+    usa: "/canarias-alojamiento", tipo: "csv", topeMB: 25, pausa: 5, contiene: "OBS_VALUE",
+    // La API no tiene dirección fija para «la última versión» del cuadro, pero la lista de versiones
+    // del conjunto sí lo es (limit=100) y la última va al final: el enlace sale de ella.
+    pagina: "https://datos.canarias.es/api/estadisticas/statistical-resources/v1.0/datasets/ISTAC/C00065A_000038.json?limit=100",
+    enlace: /[\s\S]*"href":\s*"(https:\/\/datos\.canarias\.es\/api\/estadisticas\/statistical-resources\/v1\.0\/datasets\/ISTAC\/C00065A_000038\/1\.\d+)"/,
+    monta: ([, ruta]) => `${ruta}.csv`,
+  },
+  {
     id: "rcp-empleo-publico", nombre: "Efectivos al servicio de las Administraciones Públicas, serie desde 2002", ...FUNCION_PUBLICA,
     pagina: "https://digital.gob.es/funcion-publica/dgfp/registro-central-personal/evolucion-administraciones-publicas",
     enlace: /href="([^"]*Evolucion_efectivos_AAPP[^"]*\.xlsx)"/i,

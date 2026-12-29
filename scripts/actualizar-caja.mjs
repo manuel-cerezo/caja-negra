@@ -14,7 +14,7 @@ const SALIDA = new URL("../public/data/caja/", import.meta.url);
 if (!existsSync(DATOS)) throw new Error(`No está lo grabado por la caja negra en ${DATOS}.`);
 const ultimos = ultimoDeCada();
 /** Los periodos grabados de una fuente, en orden: { ano, bytes() }. Los que no llevan año en el nombre son los de 2026. */
-const cada = (id) => { const l = periodosDe(id, ultimos); if (!l.length) throw new Error(`«${id}» no está grabada`); return l.map((x) => ({ periodo: x.fuente.match(/\d{4}-\d{2}$/)?.[0], ano: Number(/-(20\d\d)\b/.exec(x.fuente)?.[1] ?? 2026), modificado: x.modificado ?? null, bytes: () => leerGrabado(x) })); };
+const cada = (id) => { const l = periodosDe(id, ultimos); if (!l.length) throw new Error(`«${id}» no está grabada`); return l.map((x) => ({ periodo: x.fuente.match(/\d{4}-\d{2}$/)?.[0], ano: Number(/-(20\d\d)\b/.exec(x.fuente)?.[1] ?? 2026), modificado: x.modificado ?? null, direccion: x.direccion ?? null, bytes: () => leerGrabado(x) })); };
 /** Lo último de una fuente: el periodo más nuevo que ya ha salido. */
 const lee = (id) => cada(id).at(-1).bytes();
 const modificado = (id) => cada(id).at(-1).modificado;

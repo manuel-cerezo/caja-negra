@@ -796,6 +796,46 @@ const aeatRecaudacion = (b) => {
   return { filas: m.filas, columnas: cols.map(([n]) => n) };
 };
 
+// ------------------------------------------------------------------ ISTAC: alojamiento turístico de Canarias
+const MEDIDAS_ISTAC = new Map([
+  ["TASA_OCUPACION_PLAZA", "Tasa de ocupación por plaza disponible"],
+  ["TASA_OCUPACION_HABITACION", "Tasa de ocupación por habitación o apartamento"],
+  ["REVPAR", "Ingresos por habitación disponible"],
+  ["ADR", "Tarifa media diaria"],
+  ["INGRESOS_TOTALES", "Ingresos totales"],
+  ["PLAZAS", "Plazas ofertadas"],
+  ["HABITACIONES", "Habitaciones o apartamentos"],
+  ["ESTABLECIMIENTOS", "Establecimientos abiertos"],
+  ["EMPLEOS", "Empleos"],
+  ["EMPLEOS_PLAZA", "Empleos por cada 100 plazas alojativas"],
+  ["EMPLEOS_PERNOCTACIONES", "Empleos por cada 1.000 pernoctaciones"],
+  ["EMPLEOS_INGRESOS", "Empleos por cada 10.000 euros de ingresos"],
+  ["EMPLEOS_ENTRADOS", "Empleos por cada 100 viajeros entrados"],
+]);
+/** El cuadro del ISTAC llega con el mes delante («11/2026»): lo ponemos como en el resto de la web («2026-11»). */
+const periodoIstac = (p) => {
+  const m = /^(\d\d)\/(\d{4})$/.exec(p);
+  return m ? `${m[2]}-${m[1]}` : /^\d{4}$/.test(p) ? p : null;
+};
+/** Cada cifra del cuadro de alojamientos de Canarias (C00065A_000038), por territorio, indicador y periodo. */
+const istacAlojamiento = (b) => {
+  const m = mapa(), rotulos = new Map(), [cabecera, ...filas] = csv(utf8(b), ",");
+  const nombres = ["MEDIDAS_CODE", "TIME_PERIOD#es", "TERRITORIO#es", "TERRITORIO_CODE", "OBS_VALUE"].map((n) => cabecera?.indexOf(n));
+  exige(nombres.every((i) => i >= 0), "la cabecera del cuadro del ISTAC");
+  const [medida, periodo, nombre, codigo, valor] = nombres;
+  const islas = new Set();
+  for (const f of filas) {
+    const p = periodoIstac(f[periodo]);
+    if (!p || !MEDIDAS_ISTAC.has(f[medida])) throw new Error(`periodo o indicador inesperado: ${f[periodo]}, ${f[medida]}`);
+    const clave = `${f[codigo]} · ${f[medida]} · ${p}`;
+    m.pon(clave, [hueco(f[valor]) ? null : punto(f[valor])], p);
+    rotulos.set(clave, `${f[nombre]} · ${MEDIDAS_ISTAC.get(f[medida])}`);
+    if (f[codigo].length > 4) islas.add(f[codigo].slice(0, 5));
+  }
+  exige(m.filas.size > 10_000 && islas.size === 7, "el cuadro de alojamientos de Canarias");
+  return { filas: m.filas, columnas: ["valor"], rotulos };
+};
+
 /** Dosier mensual del Ingreso Mínimo Vital (INSS): prestaciones en vigor, por tipo y altas acumuladas. */
 const red2 = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : null);
 const imv = (b) => {
@@ -968,7 +1008,7 @@ const rcpEmpleoCcaa = (b) => {
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   ...Object.fromEntries(FUENTES_COMERCIO.map((id, i) => [id, (b, { fuente } = {}) => leerComercio(b, TRAMOS_COMERCIO[i], fuente?.match(/\d{4}-\d{2}$/)?.[0])])),
-  "aeat-recaudacion": aeatRecaudacion,
+  "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento,
   "rcp-empleo-publico": rcpEmpleoPublico, "rcp-empleo-ccaa": rcpEmpleoCcaa,
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
   "ine-defunciones": serieIne(true), // un 0 es una semana sin publicar

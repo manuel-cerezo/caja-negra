@@ -44,6 +44,7 @@ const TAMBIEN: Record<string, string> = {
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",
   "alquiler-euskadi": "pisos casas vivienda país vasco fianzas contratos emal",
+  "canarias-alojamiento": "hoteles apartamentos cámpings islas tarifa ocupación turismo alojamientos plazas temporadas revpar adr",
   recetas: "medicinas farmacia",
   "aire-cataluna": "contaminación barcelona",
   "aire-euskadi": "contaminación bilbao país vasco",

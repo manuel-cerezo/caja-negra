@@ -128,6 +128,32 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Agencia Tributaria (AEAT), Informe Mensual de Recaudación Tributaria (Cuadros estadísticos y series). Hemos sumado los meses de cada año y calculado las variaciones y porcentajes; las cifras son las de la Agencia Tributaria.",
   },
+  "canarias-alojamiento": {
+    h1: "El turismo que duerme en Canarias",
+    titulo: "Ocupación y tarifas del alojamiento en Canarias",
+    descripcion: "Ocupación, tarifa media y plazas del alojamiento turístico de Canarias, por isla y zona turística, mes a mes y año a año, con la encuesta del ISTAC.",
+    lema: "Cuánto se llena el alojamiento turístico de Canarias, cuánto se cobra por él y cómo cambia con la temporada, por isla y zona.",
+    notas: [
+      [
+        "Qué establecimientos entran.",
+        "La encuesta cubre los establecimientos con actividad de alojamiento del grupo 55 de la CNAE 2009: hoteles, apartamentos turísticos, residencias y cámpings. En este cuadro no se separan por tipo ni por categoría: sus columnas van vacías y las cifras son el total de todos ellos.",
+      ],
+      [
+        "Por plaza y por habitación no salen igual.",
+        "La ocupación por plaza reparte las personas entre todas las camas; la por habitación, entre habitaciones y apartamentos. En la misma semana una zona puede estar más llena por camas que por viviendas, porque se usan más plazas de cada apartamento.",
+      ],
+      [
+        "El último mes puede cambiar.",
+        "Las cifras del mes más reciente son provisionales y el ISTAC las corrige al cerrar el siguiente. Los cambios quedan en la página de Cambios.",
+      ],
+      [
+        "Tarifa e ingresos son euros de cada año.",
+        "La tarifa media diaria y los ingresos por habitación disponible no descuentan la subida de los precios, y saltan con la temporada: invierno alto, verano y otoño más flojos.",
+      ],
+    ],
+    ficha: "https://datos.canarias.es/catalogos/general/dataset/establecimientos-abiertos-plazas-y-habitaciones-ofertadas-tasas-de-ocupacion-tarifa-media-ingre1",
+    origen: "Instituto Canario de Estadística (ISTAC), Encuesta de Alojamiento Turístico: establecimientos abiertos, plazas y habitaciones ofertadas, tasas de ocupación, tarifa media, ingresos y empleos, por isla y zona (cuadro C00065A_000038), CC BY 4.0. Hemos elegido las series y ordenado las tablas; las cifras son las del ISTAC.",
+  },
   "empleo-publico": {
     h1: "Cuánta gente trabaja en lo público",
     titulo: "Empleo público en España por administración y comunidad",
