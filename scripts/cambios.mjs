@@ -170,8 +170,9 @@ export function noche(datos, fuentes, ultimos = new Map()) {
   });
   lista.sort((a, b) => PESO.indexOf(a.estado) - PESO.indexOf(b.estado) || ficha.get(b.id).peso - ficha.get(a.id).peso);
   const primera = Object.values(grabadas).every((f) => ["primera", "sin respuesta", "aún no"].includes(f.estado));
-  // Una fuente recién añadida no tiene con qué compararse: esa noche no cuenta.
-  return { indice: { noche: datos.noche, total: primera ? Object.keys(grabadas).length : Object.values(grabadas).filter((f) => f.estado !== "primera").length, ...(primera ? { primera } : {}), movidas: lista }, detalle: { noche: datos.noche, fuentes: detalle } };
+  // Una fuente recién añadida no tiene con qué compararse: esa noche va aparte.
+  const nuevas = primera ? 0 : Object.values(grabadas).filter((f) => f.estado === "primera").length;
+  return { indice: { noche: datos.noche, total: Object.keys(grabadas).length - nuevas, ...(nuevas ? { nuevas } : {}), ...(primera ? { primera } : {}), movidas: lista }, detalle: { noche: datos.noche, fuentes: detalle } };
 }
 
 /** El índice de todas las noches, de la más nueva a la más vieja. */

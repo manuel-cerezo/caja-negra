@@ -46,7 +46,10 @@ export interface Movida {
 }
 export interface Noche {
   noche: string;
+  /** Las que se comparan con la noche anterior. */
   total: number;
+  /** Las que se graban por primera vez: aún no hay con qué compararlas. No van en `total`. */
+  nuevas?: number;
   /** La primera noche no hay con qué comparar. */
   primera?: boolean;
   movidas: Movida[];
