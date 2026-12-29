@@ -522,11 +522,17 @@ describe("la lista de fuentes", () => {
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);
     for (const p of PERIODOS) expect(p.sigue, p.familia).toBeGreaterThanOrEqual(p.tarda - p.empieza);
+    // Los fallos se juntan y se miran una vez: miles de `expect` sueltos tardan mucho con el servidor cargado.
+    const mal = [];
     for (const dia of dias) {
       const hoy = ids(dia), de = hoy.map(familia);
-      expect(new Set(hoy).size, dia).toBe(hoy.length);
-      for (const f of todas) expect([1, 2, 3], `${f}, ${dia}`).toContain(de.filter((x) => x === f).length);
+      if (new Set(hoy).size !== hoy.length) mal.push(`${dia}: hay repetidas`);
+      for (const f of todas) {
+        const n = de.filter((x) => x === f).length;
+        if (n < 1 || n > 3) mal.push(`${f}, ${dia}: ${n}`);
+      }
     }
+    expect(mal).toEqual([]);
   });
   it("está completa y sin claves en las direcciones, hoy y dentro de un año", () => {
     for (const f of [...fuentesDe("2026-12-29"), ...fuentesDe("2027-12-29")]) {
