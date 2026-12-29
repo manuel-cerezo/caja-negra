@@ -11,11 +11,13 @@ import { Header } from "./Header";
 const datos = lista((name) => JSON.parse(readFileSync(`public/data/${name}.json`, "utf8")));
 
 // jsdom no abre diálogos.
-beforeAll(() => {
+beforeAll(async () => {
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   HTMLDialogElement.prototype.close = function () { this.open = false; };
   Element.prototype.scrollIntoView = () => {};
-});
+  // Se descarga aparte: aquí, antes de contar el tiempo de cada prueba.
+  await import("./Paleta");
+}, 60_000);
 
 const Donde = () => {
   const { pathname, hash } = useLocation();

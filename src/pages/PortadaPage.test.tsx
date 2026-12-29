@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { lista } from "../../scripts/lista.mjs";
 import type { Cambios } from "@/lib/api/caja";
 import { CAPAS, titular } from "@/lib/caja";
@@ -40,7 +40,10 @@ function abre(path: string) {
   );
   return () => router.state.location.pathname;
 }
-const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name }, { timeout: 10_000 });
+// Por etiqueta: por papel, con cada cambio de la página se vuelve a recorrer entera.
+const h1 = (name: string | RegExp) => screen.findByText(name, { selector: "h1" }, { timeout: 10_000 });
+// Las páginas se descargan aparte. Antes de empezar, para que la primera prueba no pague lo que tardan.
+beforeAll(() => Promise.all([import("./PortadaPage"), import("./DatosPage"), import("./CambioPage"), import("./PaginaCajaPage")]), 60_000);
 
 describe("la portada", () => {
   it("dice qué cambió anoche, lo último que cambió y todos los datos", async () => {
@@ -75,7 +78,7 @@ describe("la lista de todos los datos", () => {
     await h1(/datos/i);
     const main = screen.getByRole("main");
     const todos = datos.temas.flatMap((t) => t.datos);
-    const textos = new Set([...main.querySelectorAll("*")].map((e) => e.textContent));
+    const textos = new Set([...main.querySelectorAll(".dato b")].map((e) => e.textContent));
     for (const d of todos) expect(textos, d.id).toContain(d.nombre);
     // De una vez: letra a letra se vuelve a pintar la lista entera en cada una.
     await userEvent.click(within(main).getByRole("searchbox"));
