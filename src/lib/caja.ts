@@ -100,10 +100,13 @@ export function titular(noche: Noche, cuando = cuandoFue(noche.noche)): string {
   return `${mayuscula(cuando)} ${que}`;
 }
 /** La noche de un vistazo: «De 50 fuentes, 44 dicen lo mismo que la noche anterior…». */
-export function vistazo({ total, movidas }: Noche): string {
+export function vistazo({ total, nuevas = 0, movidas }: Noche): string {
   const fallan = movidas.filter((m) => MARCAS[m.estado] === "sin-respuesta").length;
   const distintas = movidas.length - fallan;
-  return `De ${total} fuentes, ${total - movidas.length} dicen lo mismo que la noche anterior, ${distintas} ${distintas === 1 ? "trae" : "traen"} algo distinto${fallan ? ` y ${fallan} no ${fallan === 1 ? "respondió" : "respondieron"}` : ""}.`;
+  const partes = [`${total - movidas.length} dicen lo mismo que la noche anterior`, `${distintas} ${distintas === 1 ? "trae" : "traen"} algo distinto`];
+  if (fallan) partes.push(`${fallan} no ${fallan === 1 ? "respondió" : "respondieron"}`);
+  if (nuevas) partes.push(nuevas === 1 ? "1 es nueva y aún no se puede comparar" : `${nuevas} son nuevas y aún no se pueden comparar`);
+  return `De ${total + nuevas} fuentes, ${new Intl.ListFormat("es-ES").format(partes)}.`;
 }
 
 /** De qué es un cambio: «Órbigo (León), índice de escasez, mayo de 2026». Sin nada propio, el nombre de la fuente. */
