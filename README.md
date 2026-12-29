@@ -5,7 +5,7 @@ Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
-(«Antes 8.069, ahora 8.297») en las 54 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+(«Antes 8.069, ahora 8.297») en las 55 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
 [`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
@@ -112,7 +112,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 
 ## La caja negra
 
-Un programa aparte graba cada noche en el servidor, tal como están, 54 fuentes públicas, y otro compara cada
+Un programa aparte graba cada noche en el servidor, tal como están, 55 fuentes públicas, y otro compara cada
 grabación con la anterior. Esos dos programas viven en otro repositorio; aquí solo se lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
@@ -122,9 +122,9 @@ grabado, y se usan los ficheros ya publicados.
   de la primera noche salen del historial de git de esta web y están a mano en `src/data/cambiosAnteriores.json`.
   No publica menos noches de las que ya había.
 - **Las páginas nuevas** (`npm run caja`, `scripts/actualizar-caja.mjs`, con la lógica en `scripts/caja.mjs`):
-  `public/data/caja/*.json`, con las catorce páginas que no tenían datos en esta web (comida, vivienda y listas de
+  `public/data/caja/*.json`, con las quince páginas que no tenían datos en esta web (comida, vivienda y listas de
   espera por comunidades, listas de espera, alquiler y delitos en Cataluña, contratos, deuda pública, aire de
-  Cataluña y de Euskadi, recetas, abortos, hospitales y gasto sanitario), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
+  Cataluña y de Euskadi, recetas, abortos, hospitales, gasto sanitario y dependencia), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
   sale con mucho menos que la anterior, no se toca y se avisa. Sus textos están en `src/lib/cajaPaginas.ts`.
 - **El cambio de mes y de año** (OD-109): las fuentes con el mes o el año en la dirección se graban por periodos, cada uno
   como una fuente aparte (`cat-aire-2027-01`, `sepe-paro-2027`). Aquí son una sola, sin el periodo en el nombre: `familia()`
@@ -139,13 +139,20 @@ grabado, y se usan los ficheros ya publicados.
   recetas solo traen el último mes, así que la página junta todas las versiones grabadas. Lo que toca por habitante
   se hace con la población del INE. La dirección del catálogo de hospitales y la de las recetas llevan el año: hay que
   cambiarlas cada enero en el otro repositorio y, la de los hospitales, también en `PAGINAS` (`scripts/caja.mjs`).
+- **Dependencia (SAAD)** (`scripts/caja-dependencia.mjs`, OD-112): el informe mensual del Imserso (`.xlsx`), enlazado
+  desde su página de estadística mensual, bajo las condiciones generales del Real Decreto 1495/2011 (`imserso.es/aviso-legal`,
+  citando «Origen de los datos: Imserso» y la fecha). Distingue las tres fases de la espera (pendientes de valoración de grado,
+  con derecho pendientes de PIA y con PIA aún sin prestación efectiva), los tiempos medios por tramo, las personas atendidas
+  con prestación efectiva y el reparto por tipo de prestación. El histórico comparable de expedientes en vigor arranca en 2009
+  (2008 y hasta mayo de 2009 solo publicaban acumulados desde 2007 sin descontar bajas ni fallecimientos); el desglose de la
+  tercera fase (con PIA sin prestación efectiva) se publica desde 2023 y antes queda en blanco (`null`).
 - **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.
 - **Aire**: medias propias de cada estación y día con 18 horas o más de medidas.
 - **La lista** (`/data/lista.json`): no está en el repositorio. La calcula `scripts/lista.mjs` al compilar, y en
   local al pedirla (`vite.config.ts`), con el último valor de cada dato.
-- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 54. Solo
+- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 55. Solo
   se publican cifras de las que permiten reutilizarlas.
 - **Feed**: `cambios.xml`, un RSS con las cifras que cambiaron, sale del build.
 - **Cuándo**: la tarea `caja-negra` del servidor, a las 9:20 y a las 11:20. No tiene acción en GitHub (`soloServidor`).

@@ -9,6 +9,7 @@ import { gunzipSync } from "node:zlib";
 import { GASES, alquilerCataluna, contratos, delitosCataluna, leerEvolucionEspera } from "./caja.mjs";
 import { exige, latin1, redondea, utf8 } from "./caja-comun.mjs";
 import { gastoAntiguo, leerAbortosPdf, leerHospitales, leerRecetas } from "./caja-sanidad.mjs";
+import { leerDependencia, leerDependenciaPdf, leerDependenciaXls } from "./caja-dependencia.mjs";
 import { alquilerAnos, anoAireCataluna, anoAireEuskadi, graficoAire, leerCatalogo, lugarClaro, mediaCarburante, paroMeses, soloSerie } from "./pasado.mjs";
 import { readPdf } from "./pdf.mjs";
 
@@ -66,6 +67,22 @@ const HACER = {
   },
   hospitales: () => Object.fromEntries(partes("hospitales").map(([a, b]) => { const l = leerHospitales(b()), camas = (x) => x.reduce((s, h) => s + h.camas, 0); return [a, [l.length, camas(l), camas(l.filter((h) => h.publico))]]; })),
   "gasto-sanitario": () => gastoAntiguo(una("gasto-sanitario", "1988-2005")),
+  dependencia: async () => {
+    const cierres = {};
+    for (const [parte, bytes] of partes("imserso-dependencia")) {
+      const b = bytes();
+      let leido = null;
+      if (b[0] === 0x25 && b[1] === 0x50) leido = leerDependenciaPdf(await readPdf(b, { soloTexto: true }));
+      else if (b[0] === 0xd0 && b[1] === 0xcf) leido = leerDependenciaXls(b);
+      else if (b[0] === 0x50 && b[1] === 0x4b) {
+        const { hasta, total: t } = leerDependencia(b);
+        leido = { periodo: hasta, serie: [t.solicitudes, t.conPia, t.prestaciones, t.pendValoracion, t.pendPia, t.sinEfectiva] };
+      }
+      if (!leido) { console.log(`  dependencia ${parte}: no comparable`); continue; }
+      cierres[leido.periodo] = leido.serie;
+    }
+    return cierres;
+  },
   "lista-de-espera": async () => {
     const fotos = new Map();
     for (const [parte, b] of partes("sanidad-espera").filter(([p]) => !p.startsWith("Datos_ccaa"))) {

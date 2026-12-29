@@ -184,6 +184,19 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Ministerio de Sanidad, Estadística de Gasto Sanitario Público, y población del INE. Hemos calculado lo que toca por habitante y los cambios de un año a otro.",
   },
+  dependencia: {
+    h1: "La dependencia en España",
+    titulo: "Dependencia: solicitudes, espera y prestaciones",
+    descripcion: "Solicitudes de dependencia, personas esperando en cada fase y personas atendidas por comunidad autónoma desde 2009, con los informes mensuales del Imserso.",
+    lema: "Solicitudes, espera en cada fase y prestaciones del sistema de dependencia, comunidad a comunidad.",
+    notas: [
+      ["La espera tiene tres fases.", "Primero quien espera valoración de grado; después, quien ya tiene derecho reconocido pero aún no tiene programa individual de atención (PIA); y por último, quien tiene PIA pero todavía no recibe prestación efectiva."],
+      ["La serie arranca en 2009.", "En 2008 y hasta mayo de 2009 el Imserso solo publicaba cifras acumuladas desde 2007 sin restar bajas ni fallecimientos, así que no se pueden comparar con los expedientes en vigor de después. El desglose de personas con PIA sin prestación efectiva se publica desde 2023."],
+      ["Más prestaciones que personas.", "Una persona atendida puede recibir más de una prestación compatible a la vez, como teleasistencia y ayuda a domicilio."],
+      ["El plazo legal es de seis meses.", "La Ley de Dependencia fija seis meses desde la solicitud hasta la resolución de PIA. Las cifras de espera de seis meses o más excluyen los retrasos no imputables a la Administración."],
+    ],
+    origen: "Origen de los datos: Imserso (estadística mensual del SAAD, condiciones generales del Real Decreto 1495/2011). Hemos reunido los cierres anuales comparables desde 2009 y separado las tres fases de la espera.",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);
