@@ -94,6 +94,14 @@ cambiarla a mano; mientras, que salga «igual» no quiere decir que no se haya p
 `miteco-escasez` baja siempre el último informe. Un cambio ahí puede ser un informe nuevo y no una
 revisión; se distingue por la dirección apuntada en el registro. `dgt-24h` y `dgt-24h-provincias` empiezan de cero con el año.
 
+## Aire de Castilla-La Mancha (OD-135)
+
+- [Medidas provisionales de la red](https://rvcalidadaire.castillalamancha.es/estaciones/ultimos/datos_cal_aire.htm). El índice enlaza páginas por estación y por contaminante. La ficha de Guadalajara devuelve la última media horaria y la fecha y hora en UTC. El `robots.txt` del servidor devolvió 404.
+- [Medidas validadas](https://medioambiente.castillalamancha.es/actuaciones/red-calidad-del-aire-datos-validados-mensuales). La página lista Excel mensuales y anuales y anuncia histórico desde 2013. El `robots.txt` del servidor devolvió 404. El Excel de octubre de 2026 se abrió correctamente. Contiene 14 hojas de estaciones, una de inicio y una leyenda. El nombre de la hoja identifica la estación, `FECHA_HI` da el día y `PERIODO_HI` da la hora de cierre en UTC (1 corresponde a 00:01–01:00). Cada medida tiene su código de validación. `V` identifica las medidas válidas. Hay que leer también la leyenda de unidades, pues CO y partículas usan unidades distintas.
+- El [aviso legal que enlaza el portal de Medio Ambiente](https://www.castillalamancha.es/avisolegal) permite reutilizar la información con cita de origen y fecha de publicación, manteniendo su sentido. El [enlace al aviso específico de la red](https://rvcalidadaire.castillalamancha.es/avisolegal.htm) devuelve 404. La reutilización de las fichas provisionales queda por aclarar.
+
+El [conjunto del catálogo de datos abiertos](https://datos.gob.es/es/catalogo/a08002880-calidad-del-aire-en-castilla-la-mancha) contiene un resumen de 2018. La comparación pendiente necesita la ficha provisional guardada antes de que salga su validación, con la misma estación, sustancia, unidad e intervalo horario. Las muestras comprobadas corresponden a fechas diferentes. Hay que comprobar si la red ofrece un fichero provisional con más horas para evitar que una sola captura nocturna deje fuera el resto del día.
+
 ## Qué quedó fuera
 
 | Fuente | Por qué |
