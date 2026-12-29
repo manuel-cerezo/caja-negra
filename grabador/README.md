@@ -91,13 +91,13 @@ cambio sea siempre una revisión, y el siguiente se empieza a pedir solo cuando 
 `sanidad-gasto` no pasa sola: su dirección es la del fichero que ahora llega a 2024. Cuando salga el siguiente hay que
 cambiarla a mano; mientras, que salga «igual» no quiere decir que no se haya publicado nada.
 
-`miteco-escasez` baja siempre el último informe. Un cambio ahí puede ser un informe nuevo y no una
-revisión; se distingue por la dirección apuntada en el registro. `dgt-24h` y `dgt-24h-provincias` empiezan de cero con el año.
+`miteco-escasez`, `ss-pensiones-provincias`, `ss-pensiones-mensual` y `ss-pensionistas` bajan siempre el último informe enlazado en su página oficial. Un cambio ahí puede ser un mes nuevo y no una revisión; sus lectores distinguen la fecha de referencia (y el registro apunta la dirección descargada). `dgt-24h` y `dgt-24h-provincias` empiezan de cero con el año.
 
 ## Qué quedó fuera
 
 | Fuente | Por qué |
 | --- | --- |
+| eSTADISS (aplicación interactiva de pensiones) | Lleva reCAPTCHA y sesión XSLT; se graban en su lugar las descargas oficiales `.xlsx` de `EST23` (avances mensual y provincial, y pensionistas) |
 | Red Eléctrica y Banco de España | Sus condiciones no dejan claro que se pueda guardar una copia |
 | AEMET | Necesita clave |
 | Anuncios del CIPAJ | Pueden llevar datos de contacto de personas |

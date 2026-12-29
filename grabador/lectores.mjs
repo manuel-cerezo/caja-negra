@@ -472,6 +472,76 @@ const gastoSanitario = (b) => {
   return { filas: m.filas, columnas: ["miles de euros"] };
 };
 
+// ------------------------------------------------------------------ Seguridad Social: pensiones (OD-113)
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const CLASES_PENSION = ["Incapacidad permanente", "Jubilación", "Viudedad", "Orfandad", "Favor de familiares", "Total"];
+const red = (v, d = 2) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 10 ** d) / 10 ** d : null);
+const aFila = (fila) => Object.fromEntries(fila.map(([ref, v]) => [letras(ref), v]));
+/** «1 DE DICIEMBRE DE 2026» → «2026-12». */
+const mesEnTexto = (filas) => {
+  for (const f of filas.slice(0, 6)) for (const [, v] of f) {
+    const m = /1\s+de\s+([a-záéíóúñ]+)\s+de\s+(\d{4})/i.exec(String(v ?? ""));
+    const n = m ? MESES.indexOf(m[1].toLowerCase()) + 1 : 0;
+    if (n) return `${m[2]}-${dos(n)}`;
+  }
+  return null;
+};
+const pensionesProvincias = (b) => {
+  const m = mapa(), hojas = xlsx(b), p1 = hojas["Página 1"], p2 = hojas["Página 2"];
+  exige(p1 && p2, "el avance provincial de pensiones");
+  const periodo = mesEnTexto(p1);
+  exige(periodo, "el mes del avance provincial de pensiones");
+  const bloques = [
+    [p1, [[CLASES_PENSION[0], "B", "C", "D"], [CLASES_PENSION[1], "E", "F", "G"], [CLASES_PENSION[2], "H", "I", "J"]]],
+    [p2, [[CLASES_PENSION[3], "B", "C", "D"], [CLASES_PENSION[4], "E", "F", "G"], [CLASES_PENSION[5], "H", "I", "J"]]],
+  ];
+  for (const [hoja, grupos] of bloques) for (const f of hoja.slice(5)) {
+    const c = aFila(f), nombre = typeof c.A === "string" ? c.A.trim() : "";
+    if (!nombre || nombre.startsWith("(") || typeof c.B !== "number") continue;
+    const lugar = nombre === "TOTAL" ? "España" : nombre;
+    for (const [clase, cn, cm, ci] of grupos) m.pon(`${lugar} · ${clase}`, [red(c[cn], 0), red(c[cm], 2), red(c[ci], 2)], periodo);
+  }
+  exige(m.filas.size >= 300, "las provincias del avance de pensiones");
+  return { filas: m.filas, columnas: ["pensiones", "pensión media (€/mes)", "nómina (€)"], foto: true };
+};
+const pensionesMensual = (b) => {
+  const m = mapa(), hojas = xlsx(b), [hN, hM, hI] = ["Nº Pens. Clases", "P. Media €", "Importe €"].map((n) => hojas[n]);
+  exige(hN && hM && hI, "el avance mensual de pensiones");
+  const leeBloque = (hoja) => {
+    const porMes = new Map();
+    let ano = null;
+    for (const f of hoja.slice(4)) {
+      if (f.some(([, v]) => typeof v === "string" && /variaci[oó]n/i.test(v))) break;
+      const c = aFila(f);
+      if (typeof c.A === "number" && c.A >= 2000 && c.A <= 2100) ano = c.A;
+      const mes = typeof c.B === "string" ? MESES_CORTOS.indexOf(c.B.trim().toLowerCase().slice(0, 3)) + 1 : 0;
+      if (!ano || !mes || typeof c.H !== "number") continue;
+      porMes.set(`${ano}-${dos(mes)}`, ["C", "D", "E", "F", "G", "H"].map((k) => c[k]));
+    }
+    return porMes;
+  };
+  const [nums, medias, importes] = [hN, hM, hI].map(leeBloque);
+  for (const [periodo, ns] of nums) {
+    const ms = medias.get(periodo) ?? [], is = importes.get(periodo) ?? [];
+    CLASES_PENSION.forEach((clase, i) => m.pon(`${clase} · ${periodo}`, [red(ns[i], 0), red(ms[i], 2), red(is[i], 2)], periodo));
+  }
+  exige(m.filas.size >= 60, "los meses del avance de pensiones");
+  return { filas: m.filas, columnas: ["pensiones", "pensión media (€/mes)", "nómina (miles €)"], ventana: true };
+};
+const pensionistas = (b) => {
+  const m = mapa(), hoja = xlsx(b)["Principales datos"];
+  exige(hoja, "la tabla de pensionistas");
+  const periodo = mesEnTexto(hoja);
+  exige(periodo, "el mes de la tabla de pensionistas");
+  for (const f of hoja.slice(3)) {
+    const c = aFila(f), nombre = typeof c.A === "string" ? c.A.trim() : "";
+    if (!nombre || nombre.startsWith("(") || typeof c.B !== "number") continue;
+    m.pon(nombre === "TOTAL" ? "España" : nombre, [red(c.B, 0), red(c.C, 2), red(c.D, 2), red(c.E, 2)], periodo);
+  }
+  exige(m.filas.size >= 50, "las provincias de pensionistas");
+  return { filas: m.filas, columnas: ["pensionistas", "importe medio (€/mes)", "pensiones por pensionista", "edad media (años)"], foto: true };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
@@ -481,6 +551,7 @@ export const LECTORES = {
   "ine-tablas-padron": tablasIne, "ine-tablas-ipc": tablasIne,
   "sepe-paro": sepe, "sepe-contratos": sepe,
   "ss-afiliados": pcAxis,
+  "ss-pensiones-provincias": pensionesProvincias, "ss-pensiones-mensual": pensionesMensual, "ss-pensionistas": pensionistas,
   "mivau-valor-tasado": valorTasado,
   "dgt-24h": trafico, "dgt-24h-provincias": traficoProvincias, "dgt-anuario": anuario,
   "eurostat-paro": eurostat, "eurostat-inflacion": eurostat, "eurostat-pib": eurostat, "eurostat-aeropuertos": eurostat, "eurostat-deficit-deuda": eurostat,

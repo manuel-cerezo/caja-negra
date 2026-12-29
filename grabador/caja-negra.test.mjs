@@ -455,9 +455,9 @@ describe("un periodo nuevo", () => {
 describe("la lista de fuentes", () => {
   const ids = (dia) => fuentesDe(dia).map((f) => f.id);
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
-  it("el 29 de diciembre son las 54 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
+  it("el 29 de diciembre son las 57 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(54);
+    expect(antes).toHaveLength(57);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     const de = (id, dia) => decodeURIComponent(fuentesDe(dia).find((f) => f.id === id).url).replaceAll("+", " ");
@@ -478,6 +478,12 @@ describe("la lista de fuentes", () => {
     const recetas = fuentesDe("2026-12-29").find((f) => f.id === "sanidad-recetas");
     expect(problema(Buffer.from("<table><tr><td>GASTO FARMAC&Eacute;UTICO A TRAV&Eacute;S DE RECETA OFICIAL</td></tr></table>"), recetas)).toBeNull();
     expect(problema(Buffer.from("<p>Mantenimiento</p>"), recetas)).toMatch(/no trae/);
+  });
+  it("reconoce los enlaces de pensiones y pensionistas de la Seguridad Social", () => {
+    const de = (id) => fuentesDe("2026-12-29").find((f) => f.id === id);
+    expect(de("ss-pensiones-provincias").enlace.exec('<a href="/wps/wcm/connect/wss/id/202612_Avance+provincial.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("202612_Avance+provincial.xlsx");
+    expect(de("ss-pensiones-mensual").enlace.exec('<a href="/wps/wcm/connect/wss/id/202612_Avance%20mensual.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("202612_Avance%20mensual.xlsx");
+    expect(de("ss-pensionistas").enlace.exec('<a href="/wps/wcm/connect/wss/id/PTAS202611.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("PTAS202611.xlsx");
   });
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);

@@ -35,6 +35,7 @@ const DATO_DE: Record<string, string> = { ipc: "ipc", pib: "pib", poblacion: "po
 const TAMBIEN: Record<string, string> = {
   apuntados: "paro registrado desempleo sepe inem",
   afiliados: "empleo ocupados trabajadores cotizantes",
+  pensiones: "jubilacion viudedad incapacidad pensionistas seguridad social inss",
   gasolina: "gasóleo diésel carburantes combustible gasolineras",
   electricidad: "luz energía eólica solar nuclear",
   embalses: "pantanos agua",

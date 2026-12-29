@@ -184,6 +184,31 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Ministerio de Sanidad, Estadística de Gasto Sanitario Público, y población del INE. Hemos calculado lo que toca por habitante y los cambios de un año a otro.",
   },
+  pensiones: {
+    h1: "Las pensiones, provincia a provincia",
+    titulo: "Pensiones y pensionistas por provincia en España",
+    descripcion: "Número y pensión media contributiva por provincia y clase de pensión, evolución desde 2006 y diferencia entre pensiones y pensionistas, con datos de la Seguridad Social.",
+    lema: "Cuántas pensiones contributivas paga la Seguridad Social, cuánto se cobra de media en cada provincia y en qué se diferencian de los pensionistas.",
+    notas: [
+      [
+        "Una pensión no es una persona.",
+        "Quien cobra dos pensiones a la vez —por ejemplo, jubilación y viudedad— cuenta dos veces en el total de pensiones y una sola vez como pensionista. Por eso el importe medio por pensionista es más alto que la pensión media.",
+      ],
+      [
+        "Son las pensiones contributivas de la Seguridad Social.",
+        "Incluye las gestionadas por el INSS y el Instituto Social de la Marina, que se pagan en 14 pagas al año. Quedan fuera las no contributivas (IMSERSO) y las de Clases Pasivas del Estado.",
+      ],
+      [
+        "El mes de referencia es el día 1.",
+        "El avance mensual y provincial recoge las pensiones en vigor a día 1 de cada mes; la estadística detallada de pensionistas se publica un mes después.",
+      ],
+      [
+        "Por provincia de gestión.",
+        "Cada pensión figura en la dirección provincial del INSS o del ISM que la gestiona; en quienes cobran varias, en la de su pensión principal.",
+      ],
+    ],
+    origen: "Ministerio de Inclusión, Seguridad Social y Migraciones (INSS), avances mensual y provincial de pensiones contributivas y estadística mensual de pensionistas. Las cifras son las de la Seguridad Social.",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);
