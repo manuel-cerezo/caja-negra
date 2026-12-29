@@ -455,9 +455,9 @@ describe("un periodo nuevo", () => {
 describe("la lista de fuentes", () => {
   const ids = (dia) => fuentesDe(dia).map((f) => f.id);
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
-  it("el 29 de diciembre son las 54 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
+  it("el 29 de diciembre son las 55 de siempre, y el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(54);
+    expect(antes).toHaveLength(55);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     const de = (id, dia) => decodeURIComponent(fuentesDe(dia).find((f) => f.id === id).url).replaceAll("+", " ");
@@ -478,6 +478,11 @@ describe("la lista de fuentes", () => {
     const recetas = fuentesDe("2026-12-29").find((f) => f.id === "sanidad-recetas");
     expect(problema(Buffer.from("<table><tr><td>GASTO FARMAC&Eacute;UTICO A TRAV&Eacute;S DE RECETA OFICIAL</td></tr></table>"), recetas)).toBeNull();
     expect(problema(Buffer.from("<p>Mantenimiento</p>"), recetas)).toMatch(/no trae/);
+  });
+  it("reconoce el enlace al Excel de recaudación tributaria de la AEAT", () => {
+    const aeat = fuentesDe("2026-12-29").find((f) => f.id === "aeat-recaudacion");
+    const html = '<a href="/static_files/Sede/Tema/Estadisticas/Recaudacion_Tributaria/Informes_mensuales/Cuadros_estadisticos_series_es_es.xlsx">Cuadros</a>';
+    expect(aeat.enlace.exec(html)?.[1]).toMatch(/Cuadros_estadisticos_series_es_es\.xlsx$/);
   });
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);

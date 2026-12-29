@@ -49,7 +49,7 @@ Herramientas:
 - [Aviones](https://cajanegra.manuelcerezo.com/aviones): los pasajeros de cada aeropuerto
 - [Terremotos](https://cajanegra.manuelcerezo.com/terremotos): los de los últimos 3, 10 y 30 días
 - [Comida](https://cajanegra.manuelcerezo.com/comida), [vivienda por comunidades](https://cajanegra.manuelcerezo.com/vivienda-comunidades) y [alquiler en Cataluña](https://cajanegra.manuelcerezo.com/alquiler-cataluna): cuánto cuestan y cuánto han subido
-- [Contratos](https://cajanegra.manuelcerezo.com/contratos) y [deuda pública](https://cajanegra.manuelcerezo.com/deuda-publica)
+- [Contratos](https://cajanegra.manuelcerezo.com/contratos), [deuda pública](https://cajanegra.manuelcerezo.com/deuda-publica) e [impuestos](https://cajanegra.manuelcerezo.com/impuestos): recaudación mensual y acumulada de IVA, IRPF y Sociedades (AEAT, régimen común)
 - [Listas de espera](https://cajanegra.manuelcerezo.com/lista-de-espera) y [por comunidades](https://cajanegra.manuelcerezo.com/lista-de-espera-comunidades)
 - [Recetas](https://cajanegra.manuelcerezo.com/recetas), [gasto en sanidad pública](https://cajanegra.manuelcerezo.com/gasto-sanitario), [hospitales y camas](https://cajanegra.manuelcerezo.com/hospitales) y [abortos voluntarios](https://cajanegra.manuelcerezo.com/abortos): por año y por comunidad, con datos del Ministerio de Sanidad
 - [Delitos en Cataluña](https://cajanegra.manuelcerezo.com/delitos-cataluna), mes a mes

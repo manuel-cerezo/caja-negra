@@ -47,7 +47,7 @@ const hastaDato = (periodos, valores) => {
  */
 export const PLAZO = {
   ipc: 60, comida: 80, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, hipotecas: 130, euribor: 60, alquiler: 330,
-  epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, turistas: 100, pasajeros: 270, internet: 130,
+  epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, impuestos: 140, turistas: 100, pasajeros: 270, internet: 130,
   poblacion: 270, defunciones: 90, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
   electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
@@ -73,7 +73,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "impuestos", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -119,6 +119,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["paro-ue", "Paro, comparado con la UE", "España, con la cuenta de Eurostat", "Eurostat", de(paroUE, 1, 72), "%", ["eurostat-paro"], "/europa"],
       ["inflacion-ue", "Inflación, comparada con la UE", "España, con la cuenta de Eurostat", "Eurostat", de(inflacion, 1, 72), "%", ["eurostat-inflacion"], "/europa"],
       ["deuda", "Deuda pública", "Lo que deben todas las administraciones, frente a lo que produce el país", "Eurostat", deCaja("deuda-publica"), "% del PIB", ["eurostat-deficit-deuda"], "/deuda-publica"],
+      ["impuestos", "Recaudación de impuestos", "Lo que recauda la Agencia Tributaria en un mes (IVA, IRPF, Sociedades…)", "Agencia Tributaria", deCaja("impuestos"), "mill. €", ["aeat-recaudacion"], "/impuestos"],
       ["turistas", "Turistas extranjeros", "Los que entran en un mes", "INE", de(ind.FREG337, 0, 72), "", ["ine-turistas"], "/indicadores"],
       ["pasajeros", "Pasajeros de avión", "Los que embarcan en un mes", "Eurostat", { cifra: n(aer.total.passengers), hasta: aer.month }, "", ["eurostat-aeropuertos"], "/aviones"],
       ["internet", "Internet en casa", "Líneas de fibra", "CNMC", deListas(fib.months, fib.spain.fibre, 0, 120), "", ["cnmc-banda-ancha"], "/banda-ancha"],

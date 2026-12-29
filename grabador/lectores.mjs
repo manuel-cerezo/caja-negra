@@ -250,16 +250,18 @@ const euskadi = (b) => {
 // ------------------------------------------------------------------ Hojas de cálculo
 const letras = (r) => r.match(/^[A-Z]+/)[0];
 const sinXml = (t) => t.replace(/<[^>]+>/g, "").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
-/** Las hojas de un XLSX: { nombre: [[["B9", valor], …] por fila] }. */
-export function xlsx(b) {
+/** Las hojas de un XLSX: { nombre: [[["B9", valor], …] por fila] }. Con `solo`, solo las hojas cuyo nombre encaja. */
+export function xlsx(b, solo = null) {
   const zip = unzipSync(b, { filter: (f) => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(f.name) });
   const lee = (n) => (zip[n] ? strFromU8(zip[n]) : "");
   const textos = [...lee("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => [...m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, "").matchAll(/<t(?: [^>]*)?>([\s\S]*?)<\/t>/g)].map((t) => sinXml(t[1])).join("").trim());
   const rutas = Object.fromEntries([...lee("xl/_rels/workbook.xml.rels").matchAll(/<Relationship [^>]*>/g)].map(([r]) => [r.match(/ Id="([^"]+)"/)[1], r.match(/ Target="([^"]+)"/)[1].replace(/^\/xl\//, "")]));
   const hojas = {};
   for (const [h] of lee("xl/workbook.xml").matchAll(/<sheet [^>]*>/g)) {
+    const nombre = sinXml(h.match(/ name="([^"]+)"/)[1]);
+    if (solo && !solo.test(nombre)) continue;
     const xml = lee(`xl/${rutas[h.match(/ r:id="([^"]+)"/)[1]]}`);
-    hojas[sinXml(h.match(/ name="([^"]+)"/)[1])] = [...xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)].map(([, fila]) =>
+    hojas[nombre] = [...xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)].map(([, fila]) =>
       [...fila.matchAll(/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].flatMap(([, ref, atributos, dentro = ""]) => {
         const v = dentro.match(/<v>([\s\S]*?)<\/v>/)?.[1];
         if (v === undefined) return [];
@@ -472,8 +474,66 @@ const gastoSanitario = (b) => {
   return { filas: m.filas, columnas: ["miles de euros"] };
 };
 
+const colIndice = (l) => [...l].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
+const llano = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+/** Serie mensual de ingresos tributarios de la AEAT (hoja «Ingresos tributarios», en miles de euros). */
+const aeatRecaudacion = (b) => {
+  const m = mapa(), filas = xlsx(b, /^Ingresos tributarios$/i)["Ingresos tributarios"];
+  exige(filas?.length > 10, "la hoja de ingresos tributarios");
+  const porFila = new Map();
+  for (const f of filas) {
+    const n = Number(f[0]?.[0].match(/\d+$/)?.[0]);
+    if (n) porFila.set(n, f.map(([ref, v]) => [letras(ref), v]));
+  }
+  // Cabecera en filas 2..6: bloques en la fila 2 (Total, IRPF, Sociedades, IRNR, IVA, IIEE, Resto) y conceptos debajo.
+  const bloques = (porFila.get(2) ?? []).filter(([, v]) => typeof v === "string" && llano(v) !== "periodo")
+    .map(([col, v]) => ({ col, idx: colIndice(col), nombre: llano(v) }))
+    .sort((a, b) => a.idx - b.idx);
+  const rango = (pista) => {
+    const i = bloques.findIndex((x) => pista.test(x.nombre));
+    exige(i >= 0, `el bloque ${pista} de la AEAT`);
+    return [bloques[i].idx, bloques[i + 1]?.idx ?? Infinity];
+  };
+  const buscaEn = (filaNum, [desde, hasta], pista) =>
+    (porFila.get(filaNum) ?? []).find(([c, v]) => colIndice(c) >= desde && colIndice(c) < hasta && typeof v === "string" && pista.test(llano(v)))?.[0];
+  const rTotal = rango(/^ingresos tributarios$/);
+  const rIrpf = rango(/renta de las personas fisicas/);
+  const rIs = rango(/sociedades/);
+  const rIrnr = rango(/no residentes/);
+  const rIva = rango(/valor anadido/);
+  const rIiee = rango(/impuestos especiales/);
+  const rResto = rango(/^resto de ingresos tributarios$/);
+  const cols = [
+    ["Ingresos tributarios netos (miles de €)", buscaEn(3, rTotal, /^ingresos netos$/)],
+    ["Ingresos brutos (miles de €)", buscaEn(3, rTotal, /^ingresos brutos$/)],
+    ["Devoluciones (miles de €)", buscaEn(3, rTotal, /^devoluciones$/)],
+    ["Estado (miles de €)", buscaEn(5, rTotal, /^estado$/)],
+    ["Administraciones territoriales (miles de €)", buscaEn(5, rTotal, /^aa\.?tt\.?$/)],
+    ["IRPF (miles de €)", buscaEn(3, rIrpf, /^ingresos netos$/)],
+    ["Impuesto sobre Sociedades (miles de €)", buscaEn(3, rIs, /^ingresos netos$/)],
+    ["IVA (miles de €)", buscaEn(3, rIva, /^ingresos netos$/)],
+    ["Impuestos Especiales (miles de €)", buscaEn(3, rIiee, /^ingresos netos$/)],
+    ["IRNR (miles de €)", buscaEn(3, rIrnr, /^ingresos netos$/)],
+    ["Resto de ingresos tributarios (miles de €)", buscaEn(3, rResto, /^ingresos netos$/)],
+  ];
+  exige(cols.every(([, c]) => c), "las columnas de recaudación tributaria");
+  const totalCol = cols[0][1];
+  for (const [, celdas] of [...porFila].sort((a, b) => a[0] - b[0])) {
+    const d = Object.fromEntries(celdas);
+    const ano = Number(String(d.A ?? "").trim()), mes = Number(String(d.B ?? "").trim());
+    if (!Number.isInteger(ano) || ano < 1990 || ano > 2100) continue;
+    if (!Number.isInteger(mes) || mes < 1 || mes > 12) continue;
+    if (typeof d[totalCol] !== "number" || !Number.isFinite(d[totalCol])) continue;
+    const periodo = `${ano}-${dos(mes)}`;
+    m.pon(periodo, cols.map(([, c]) => (typeof d[c] === "number" && Number.isFinite(d[c]) ? Math.round(d[c] * 100) / 100 : null)), periodo);
+  }
+  exige(m.filas.size >= 12, "la serie de recaudación tributaria");
+  return { filas: m.filas, columnas: cols.map(([n]) => n) };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
+  "aeat-recaudacion": aeatRecaudacion,
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
   "ine-defunciones": serieIne(true), // un 0 es una semana sin publicar
   "ine-poblacion-provincias": seriesIne,

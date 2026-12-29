@@ -11,6 +11,7 @@ import { unzipSync } from "fflate";
 import { utf8, latin1, leerCsv, conCabecera, numero, suma, media, redondea, agrupa, exige, cambio, COMUNIDADES, llano, comunidad, periodoIne, haceUnAno, lineasDe } from "./caja-comun.mjs";
 
 import { abortos, cuentaHospitales, gastoSanitario, hospitales, leerHospitales, poblacion, recetas } from "./caja-sanidad.mjs";
+import { impuestos } from "./caja-impuestos.mjs";
 
 export { comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -446,6 +447,7 @@ export const PAGINAS = [
   { slug: "abortos", fuentes: ["sanidad-abortos"], haz: ({ lee, antes }) => abortos(utf8(lee("sanidad-abortos")), antes) },
   { slug: "hospitales", fuentes: ["sanidad-hospitales"], haz: ({ lee, cada, antes }) => { const l = cada("sanidad-hospitales"), { ano, bytes } = l.at(-1); return hospitales(bytes(), ano, { ...antes, ...Object.fromEntries(l.slice(0, -1).map((p) => [p.ano, cuentaHospitales(leerHospitales(p.bytes()))])) }, gente(lee)); } },
   { slug: "gasto-sanitario", fuentes: ["sanidad-gasto"], haz: ({ lee }) => gastoSanitario(lee("sanidad-gasto"), gente(lee)) },
+  { slug: "impuestos", fuentes: ["aeat-recaudacion"], haz: ({ lee, modificado }) => impuestos(lee("aeat-recaudacion"), { modificado: modificado?.("aeat-recaudacion") }) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */
