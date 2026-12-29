@@ -73,7 +73,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -105,6 +105,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["metro", "Valor del metro cuadrado", "A cuánto se tasa, de media", "Ministerio de Vivienda", deListas(viv.quarters, viv.spain, 0, 80), "€/m²", ["mivau-valor-tasado"], "/vivienda"],
       ["hipotecas", "Hipotecas firmadas", "Hipotecas de vivienda en un mes", "INE", de(ind.HPT34618, 0, 72), "", ["ine-hipotecas"], "/indicadores"],
       ["euribor", "Euríbor", "El interés que mueve las hipotecas", "Banco de España", de(hip.D_1NBAF472, 3, 120), "%", [], "/euribor"],
+      ["alquiler-euskadi", "Alquiler en Euskadi", "Renta mensual media de los contratos iniciados en Euskadi", "Gobierno Vasco", deCaja("alquiler-euskadi"), "€/mes", ["euskadi-alquiler-territorios", "euskadi-alquiler-municipios"], "/alquiler-euskadi"],
       ["alquiler", "Alquiler en Cataluña", "Lo que se paga al mes en Barcelona", "Generalitat", deCaja("alquiler-cataluna"), "€", ["cat-alquiler"], "/alquiler-cataluna"],
     ]],
     ["Trabajo", [

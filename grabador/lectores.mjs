@@ -15,6 +15,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { parseAnnex } from "./opendata/escasez.mjs";
 import { readPdf } from "./opendata/pdf.mjs";
+import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
 import { leerXls } from "./xls.mjs";
 import { pdfLines, readDaily, readProvinces } from "./opendata/trafico.mjs";
 
@@ -268,6 +269,20 @@ export function xlsx(b) {
   }
   return hojas;
 }
+const emal = (municipal) => (bytes) => {
+  const m = mapa(), rotulos = new Map();
+  for (const { id, periodos, lugares } of tablasEmal(xlsx(bytes), municipal)) {
+    for (const { codigo, nombre, contratos, renta } of lugares) {
+      periodos.forEach((periodo, i) => {
+        const clave = `${id} · ${codigo} · ${periodo}`;
+        m.pon(clave, [contratos[i], renta[i]], periodo, "provisional");
+        rotulos.set(clave, nombre);
+      });
+    }
+  }
+  return { filas: m.filas, rotulos, columnas: ["contratos", "alquiler (€/mes)"] };
+};
+
 /** Cada número de cada hoja, con el rótulo de su fila y de su columna. */
 const anuario = (b) => {
   const m = mapa(), rotulos = new Map();
@@ -495,6 +510,8 @@ export const LECTORES = {
   "cnmc-banda-ancha": cnmc, carburantes,
   "sanidad-espera": renglones, "sanidad-espera-comunidades": renglones,
   "sanidad-recetas": recetas, "sanidad-abortos": abortos, "sanidad-hospitales": hospitales, "sanidad-gasto": gastoSanitario,
+  [FUENTES_EMAL[0]]: emal(false),
+  [FUENTES_EMAL[1]]: emal(true),
   "cat-alquiler": gencat(["nom_territori", "codi_territorial"], { habitatges: "contratos", renda: "alquiler (€)" }, (c) => `${c("any")}-${TRIMESTRES[c("periode")] ?? c("periode")}`),
   "cat-delitos": gencat(["regi_policial_rp", "rea_b_sica_policial_abp", "t_tol_codi_penal", "tipus_de_fet"], { coneguts: "conocidos", resolts: "resueltos", detencions: "detenciones" }, (c) => `${c("any")}-${dos(c("mes"))}`),
   "cat-aire": ultimoAbierto(aireCat), "euskadi-aire": euskadi,

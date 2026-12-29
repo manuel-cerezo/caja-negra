@@ -120,6 +120,7 @@ export interface PaginaCaja {
   slug: string;
   fuentes: string[];
   hasta: string;
+  registro?: string;
   cifras: CifraPagina[];
   graficos: GraficoPagina[];
   tablas: TablaPagina[];

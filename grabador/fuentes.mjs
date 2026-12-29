@@ -11,6 +11,7 @@
 // Las fechas de las direcciones son fijas a propósito: así, si cambia la respuesta, es que ha cambiado la fuente.
 // Las que van por meses, trimestres o años están en PERIODOS: cada periodo es una fuente aparte (OD-109).
 
+import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
@@ -34,6 +35,8 @@ const SANIDAD_ESPERA = "https://www.sanidad.gob.es/estadEstudios/estadisticas/in
 const SANIDAD_RECETAS = "https://www.sanidad.gob.es/areas/farmacia/consumoMedicamentos/facturacionRecetas/CCAA_INGESA";
 const SANIDAD_HOSPITALES = "https://www.sanidad.gob.es/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs";
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
+
+const EMAL = { organismo: "Gobierno Vasco", condiciones: `CC BY 4.0, según la ficha oficial. ${FICHA_EMAL}`, pagina: FICHA_EMAL, usa: "/alquiler-euskadi", tipo: "zip" };
 
 /** Las que se piden siempre igual. */
 const FIJAS = [
@@ -102,6 +105,8 @@ const FIJAS = [
   // Los dos puntos de «Real..xls» están así en la web.
   { id: "sanidad-gasto", nombre: "Gasto sanitario público, 2002-2024", ...SANIDAD, tipo: "xls", url: "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/gastoSanitario2005/tablasEstEGSP/egspGastoReal..xls" },
   { id: "cat-alquiler", nombre: "Alquiler medio por municipio, desde 2024", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qww9-bvhh.csv", { $where: "`any` >= 2024", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
+  { ...EMAL, id: FUENTES_EMAL[0], nombre: "EMAL, alquiler por territorio", enlace: /href="(\/contenidos\/estadistica\/122417_emal_tablas_estad\/opendata\/EMAL-2016-\d{4}_es\.xlsx)"/ },
+  { ...EMAL, id: FUENTES_EMAL[1], nombre: "EMAL, alquiler por municipio", enlace: /href="(\/contenidos\/estadistica\/122417_emal_tablas_estad\/opendata\/EMAL\.-Barrios-Municipios\.-2016-\d{4}_es\.xlsx)"/ },
   { id: "cat-delitos", nombre: "Delitos conocidos por los Mossos, desde 2025", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qnyt-emjc.csv", { $where: "`any` >= 2025", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
   { id: "catalogo-organismos", nombre: "Catálogo: cuántos conjuntos tiene cada organismo", ...CATALOGO, url: sparql("select ?p (count(distinct ?d) as ?n) where {?d a <http://www.w3.org/ns/dcat#Dataset> . ?d <http://purl.org/dc/terms/publisher> ?p} group by ?p order by ?p") },

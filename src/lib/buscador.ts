@@ -42,6 +42,7 @@ const TAMBIEN: Record<string, string> = {
   defunciones: "muertes fallecidos",
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",
+  "alquiler-euskadi": "pisos casas vivienda país vasco fianzas contratos emal",
   recetas: "medicinas farmacia",
   "aire-cataluna": "contaminación barcelona",
   "aire-euskadi": "contaminación bilbao país vasco",

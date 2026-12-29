@@ -11,7 +11,7 @@ mkdir -p "$destino/datos" "$unidades/caja-negra.service.d"
 # Se prepara aparte y se cambia de golpe. El que había queda en programa.anterior, por si hay que volver.
 rm -rf "$destino/programa.nuevo"
 mkdir "$destino/programa.nuevo"
-cp "$origen"/nucleo.mjs "$origen"/r2.mjs "$origen"/estado.mjs "$origen"/caja-negra.mjs "$origen"/fuentes.mjs "$origen"/seg-social.mjs "$destino/programa.nuevo/"
+cp "$origen"/nucleo.mjs "$origen"/r2.mjs "$origen"/estado.mjs "$origen"/caja-negra.mjs "$origen"/fuentes.mjs "$origen"/emal.mjs "$origen"/seg-social.mjs "$destino/programa.nuevo/"
 cat > "$destino/caja-negra.nuevo" <<FIN
 #!/bin/sh
 # Generado por instalar.sh. Uso: caja-negra grabar | estado | comprobar

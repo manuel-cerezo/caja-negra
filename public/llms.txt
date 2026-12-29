@@ -48,6 +48,7 @@ Herramientas:
 - [Lluvia](https://cajanegra.manuelcerezo.com/lluvia), [temperatura](https://cajanegra.manuelcerezo.com/temperatura) y [ríos](https://cajanegra.manuelcerezo.com/rios): la última semana, frente a lo normal
 - [Aviones](https://cajanegra.manuelcerezo.com/aviones): los pasajeros de cada aeropuerto
 - [Terremotos](https://cajanegra.manuelcerezo.com/terremotos): los de los últimos 3, 10 y 30 días
+- [Alquiler en Euskadi](https://cajanegra.manuelcerezo.com/alquiler-euskadi): renta mensual y contratos de vivienda habitual colectiva, por trimestre, territorio y municipio, a partir de las fianzas que recoge la EMAL.
 - [Comida](https://cajanegra.manuelcerezo.com/comida), [vivienda por comunidades](https://cajanegra.manuelcerezo.com/vivienda-comunidades) y [alquiler en Cataluña](https://cajanegra.manuelcerezo.com/alquiler-cataluna): cuánto cuestan y cuánto han subido
 - [Contratos](https://cajanegra.manuelcerezo.com/contratos) y [deuda pública](https://cajanegra.manuelcerezo.com/deuda-publica)
 - [Listas de espera](https://cajanegra.manuelcerezo.com/lista-de-espera) y [por comunidades](https://cajanegra.manuelcerezo.com/lista-de-espera-comunidades)
