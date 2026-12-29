@@ -1658,7 +1658,7 @@ copia de `index.html` por página con su título y su imagen (`src/lib/linkPrevi
 Las imágenes están en `public/og` y son capturas de la propia web: `npm run build`
 y luego `npm run miniaturas`, que necesita Chrome (o el Chromium de Playwright, con
 `MINIATURAS_CANAL=chromium`, como en el servidor). El flujo de los embalses las
-rehace con cada boletín. La de la portada (`portada.png`) lleva el último cambio y vale para las páginas sin
+rehace con cada boletín. La de la portada (`portada.png`) lleva siempre el mismo cambio, el IPC de noviembre de 2026, y vale para las páginas sin
 imagen propia; la de `/embalses` (`embalses.png`), el agua desde 1988. La de los carburantes (`carburantes.png`) lleva la gráfica de
 la evolución en España y un texto sin precios, porque no se rehace cada día. La de la
 electricidad (`electricidad.png`), igual: la gráfica semana a semana y un texto sin cifras.

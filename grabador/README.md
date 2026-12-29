@@ -82,23 +82,16 @@ veces seguidas o pide calma, se para con ella.
 
 De los carburantes se pide solo el día 1 de cada mes: el servicio da un día por petición.
 
-## Lo de 2027 que no se graba
+## De qué periodo es cada fuente
 
-Estas fuentes llevan un periodo fijo en la dirección, para que un cambio sea siempre una revisión. Lo que publiquen
-de otro periodo no se graba: que salgan «iguales» no quiere decir que el organismo no haya publicado nada.
+Las de `PERIODOS` llevan el mes, el trimestre, el semestre o el año en la dirección. Cada periodo se graba aparte, para que un
+cambio sea siempre una revisión, y el siguiente se empieza a pedir solo cuando toca. El primero que se grabó conserva su nombre
+(`cat-aire` es diciembre de 2026) y los demás lo llevan detrás (`cat-aire-2027-01`).
 
-| Fuente | Qué periodo se graba |
-| --- | --- |
-| `sepe-paro-2025`, `sepe-paro-2026`, `sepe-contratos-2026` | El fichero de ese año. Lo de enero de 2027 irá en otro |
-| `effis-semanas`, `gran-canaria-presas`, `euskadi-aire` | 2026 |
-| `cat-aire` | Diciembre de 2026 |
-| `interior-delitos` | El balance del tercer trimestre de 2026 |
-| `sanidad-espera`, `sanidad-espera-comunidades` | Junio de 2026 |
-| `sanidad-recetas`, `sanidad-hospitales` | 2026. De las recetas, el último mes que haya |
-| `sanidad-gasto` | El fichero que ahora llega a 2024 |
-| `dgt-anuario` | El anuario de 2025 |
+`sanidad-gasto` no pasa sola: su dirección es la del fichero que ahora llega a 2024. Cuando salga el siguiente hay que
+cambiarla a mano; mientras, que salga «igual» no quiere decir que no se haya publicado nada.
 
-`miteco-escasez` es lo contrario: baja siempre el último informe. Un cambio ahí puede ser un informe nuevo y no una
+`miteco-escasez` baja siempre el último informe. Un cambio ahí puede ser un informe nuevo y no una
 revisión; se distingue por la dirección apuntada en el registro. `dgt-24h` y `dgt-24h-provincias` empiezan de cero con el año.
 
 ## Qué quedó fuera
