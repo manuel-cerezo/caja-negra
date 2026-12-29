@@ -207,6 +207,12 @@ grabado, y se usan los ficheros ya publicados.
 - El grabador localiza los dos XLSX en esa ficha conforme se publican nuevas ediciones. Guarda las respuestas originales por huella y compara renta y contratos con fianza por trimestre y lugar. Los cambios de formato y de fecha de registro por sí solos no son cambios de cifras. La primera edición da una base de comparación. Contiene el histórico trimestral, sin las versiones anteriores de esos mismos datos.
 - La página toma los contratos iniciados de vivienda libre habitual colectiva, por territorio, comarca, área funcional y municipio de más de 20.000 habitantes. Preserva «<5» y los huecos. Galdakao con y sin Usansolo tiene claves distintas en el comparador. Las tablas de contratos vigentes, las anuales y las de locales quedan fuera de la serie.
 
+### Tráfico portuario mensual (OD-121)
+
+El [índice de Puertos del Estado](https://www.puertos.es/datos/estadisticas/mensuales) enlaza cuadros mensuales en XLSX y PDF. El 29 de diciembre de 2026, el [robots.txt](https://www.puertos.es/robots.txt) permitía consultar el índice. La ficha carecía de una licencia específica y el [aviso legal](https://www.puertos.es/aviso-legal) exigía autorización previa por escrito para usar o reproducir los contenidos.
+
+La incorporación queda bloqueada hasta confirmar el permiso para archivar los ficheros y publicar las cifras. La comprobación se detuvo en el índice y el aviso legal. Queda pendiente comprobar los metadatos de los originales y qué periodos y ámbitos portuarios son comparables.
+
 ## Datos
 
 El catálogo se consulta en directo en la API pública
