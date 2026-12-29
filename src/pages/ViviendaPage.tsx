@@ -232,7 +232,19 @@ function WhatItMeasures() {
         </li>
       </ul>
       <p className="mt-4 text-[15px] text-muted">
-        Y para la hipoteca, mira{" "}
+        También del Ministerio de Vivienda:{" "}
+        <Link to="/compraventas-vivienda" className="sv-link">
+          compraventas de viviendas
+        </Link>
+        ,{" "}
+        <Link to="/precio-suelo" className="sv-link">
+          precio del suelo urbano
+        </Link>{" "}
+        y{" "}
+        <Link to="/construccion-vivienda" className="sv-link">
+          viviendas iniciadas y terminadas
+        </Link>
+        . Y para la hipoteca, mira{" "}
         <Link to={EURIBOR_PATH} className="sv-link">
           el Euríbor y el tipo medio de las hipotecas
         </Link>

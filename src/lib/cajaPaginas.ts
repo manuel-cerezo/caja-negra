@@ -184,6 +184,90 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Ministerio de Sanidad, Estadística de Gasto Sanitario Público, y población del INE. Hemos calculado lo que toca por habitante y los cambios de un año a otro.",
   },
+  "compraventas-vivienda": {
+    h1: "Cuántas viviendas se venden en España",
+    titulo: "Compraventas de vivienda por provincia",
+    descripcion: "Cuántas viviendas nuevas y de segunda mano se compran cada trimestre en cada provincia y a qué precio medio, con datos del Ministerio de Vivienda.",
+    lema: "Operaciones ante notario y precio medio de la vivienda libre, trimestre a trimestre desde 2004.",
+    notas: [
+      ["Son escrituras ante notario.", "El Ministerio cuenta las compraventas firmadas ante notario, tanto de viviendas libres como protegidas."],
+      ["El precio medio es solo de vivienda libre.", "Las viviendas protegidas no llevan importe medio en el fichero oficial. Son euros de cada año, sin descontar la inflación."],
+      ["No es igual que el valor tasado ni que el IPV.", "El valor tasado mide euros por metro cuadrado en tasaciones; el índice del INE compara casas parecidas para medir cuánto suben."],
+    ],
+    origen: "Ministerio de Vivienda y Agenda Urbana, estadística de transacciones inmobiliarias de viviendas. Hemos sumado las 52 provincias para el total nacional y calculado los porcentajes.",
+  },
+  "precio-suelo": {
+    h1: "Cuánto cuesta el suelo urbano",
+    titulo: "Precio del suelo urbano por provincia",
+    descripcion: "Precio medio del metro cuadrado de suelo urbano en España, por tamaño de municipio y por provincia desde 2004, con datos del Ministerio de Vivienda.",
+    lema: "El metro cuadrado de suelo urbano según el tamaño de la ciudad o el pueblo y provincia a provincia.",
+    notas: [
+      ["Es suelo urbano, no viviendas construidas.", "Mide solares y parcelas urbanas transmitidas ante notario, no pisos terminados."],
+      ["Donde se vende poco no hay dato.", "Si en una provincia hay muy pocas operaciones en un trimestre, el Ministerio marca la cifra como no significativa y aquí queda en blanco."],
+      ["Son euros de cada año.", "No se ha descontado la subida general de los precios desde 2004."],
+    ],
+    origen: "Ministerio de Vivienda y Agenda Urbana, estadística de precios del suelo urbano. Las cifras son las del Ministerio y hemos calculado las variaciones interanuales.",
+  },
+  "construccion-vivienda": {
+    h1: "Cuántas viviendas se construyen",
+    titulo: "Viviendas iniciadas y terminadas por provincia",
+    descripcion: "Cuántas viviendas libres y protegidas se inician y terminan cada mes en España y en cada provincia desde 2008, con datos del Ministerio de Vivienda.",
+    lema: "Obra nueva que empieza y obra que acaba, mes a mes y provincia a provincia.",
+    notas: [
+      ["Iniciadas y terminadas van desfasadas.", "Una promoción tarda entre año y medio y dos años en acabarse: las terminadas de hoy reflejan lo que empezó hace tiempo."],
+      ["La tabla suma doce meses.", "Un mes suelto en una provincia pequeña puede salir a cero y al siguiente dispararse; sumar doce meses evita esos saltos."],
+      ["Incluye vivienda libre y protegida.", "El porcentaje de protegidas mide qué parte de las viviendas iniciadas cuenta con algún régimen de protección."],
+    ],
+    origen: "Ministerio de Vivienda y Agenda Urbana, estadística de construcción de edificios (visados y certificaciones). Hemos sumado los totales nacionales y los últimos doce meses por provincia.",
+  },
+  "precios-alimentos": {
+    h1: "Cuánto cuestan los alimentos frescos",
+    titulo: "Precios semanales de alimentos frescos (MAPA)",
+    descripcion: "Precios semanales en origen y en Mercasa de carnes, pescados, frutas y verduras desde 2004, con los datos del Ministerio de Agricultura.",
+    lema: "Lo que se paga en el campo o la lonja y lo que cuesta en Mercasa, semana a semana.",
+    notas: [
+      ["Origen y Mercasa no son el supermercado.", "El precio en origen es el que cobra el productor; el de Mercasa, el mayorista en los grandes mercados centrales. La diferencia incluye transporte, envasado, mermas y distribución."],
+      ["Las carnes y los huevos no salen en Mercasa.", "El Ministerio solo publica su precio en origen porque no se comercializan a través de la red de Mercas."],
+      ["Los productos de temporada tienen huecos.", "Cuando un alimento no está en campaña, como el bonito, su casilla queda en blanco."],
+    ],
+    origen: "Ministerio de Agricultura, Pesca y Alimentación, Observatorio de Precios de los Alimentos (cuadro semanal origen–Mercas). Hemos calculado las variaciones interanuales y las medianas.",
+  },
+  nacimientos: {
+    h1: "Cuántos nacimientos se inscriben",
+    titulo: "Nacimientos inscritos en el Registro Civil",
+    descripcion: "Inscripciones de nacimiento en los Registros Civiles de España y consulados, mes a mes y por comunidad, con datos del Ministerio de Justicia.",
+    lema: "Los nacimientos que anotan los Registros Civiles en España y en el extranjero.",
+    notas: [
+      ["Son inscripciones, no la estadística definitiva del INE.", "Incluyen los registros consulares en el extranjero y pueden llegar unos días después del parto; el INE depura y publica después el Movimiento Natural de la Población."],
+      ["El mes en curso no entra en el gráfico.", "El fichero se actualiza casi a diario, así que el gráfico solo dibuja meses cerrados para evitar una caída falsa al final."],
+      ["Cambio de sistema en 2024 y 2025.", "Hasta septiembre de 2025 convivieron los libros físicos y el nuevo registro individual (DICIREG); el histórico suma ambos para que la serie sea continua."],
+    ],
+    origen: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes, Portal de Datos de Justicia (Registro Civil). Hemos agrupado las inscripciones por mes, comunidad y país.",
+  },
+  matrimonios: {
+    h1: "Cuántos matrimonios se inscriben",
+    titulo: "Matrimonios inscritos en el Registro Civil",
+    descripcion: "Matrimonios civiles y religiosos inscritos en los Registros Civiles de España y consulados, mes a mes y por comunidad, con datos de Justicia.",
+    lema: "Las bodas inscritas en el Registro Civil: civiles y religiosas, por comunidad y en consulados.",
+    notas: [
+      ["Cuenta la fecha de inscripción.", "Una boda celebrada en verano puede inscribirse semanas después, y los consulados anotan también matrimonios de españoles en el extranjero."],
+      ["El mes en curso queda fuera del gráfico.", "El gráfico muestra solo meses cerrados; las cifras acumuladas del año sí llegan hasta el último día publicado."],
+      ["Cambio de sistema en 2024 y 2025.", "Para 2024 y 2025 el histórico suma los libros físicos y los registros individuales (DICIREG), que completaron su despliegue en septiembre de 2025."],
+    ],
+    origen: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes, Portal de Datos de Justicia (Registro Civil). Hemos agrupado las inscripciones por mes, tipo y comunidad.",
+  },
+  nacionalidades: {
+    h1: "Cuántas nacionalidades españolas se inscriben",
+    titulo: "Adquisiciones de nacionalidad española",
+    descripcion: "Inscripciones de adquisición de nacionalidad española en los Registros Civiles de España y en consulados, con datos del Ministerio de Justicia.",
+    lema: "Quién adquiere la nacionalidad española y dónde se inscribe, en España y en los consulados.",
+    notas: [
+      ["Incluye los registros consulares.", "Una parte muy importante de las inscripciones se tramita desde consulados fuera de España (entre ellas, las de la Ley de Memoria Democrática)."],
+      ["Sin país de origen previo.", "En el fichero oficial de registros individuales la columna de nacionalidad anterior viene vacía, así que aquí no se desglosa por país."],
+      ["Cambio de sistema en 2024 y 2025.", "Para 2024 y 2025 el histórico suma libros físicos y registros individuales (DICIREG). El gráfico solo incluye meses completos."],
+    ],
+    origen: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes, Portal de Datos de Justicia (Registro Civil). Hemos agrupado las inscripciones por mes, sexo y territorio.",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

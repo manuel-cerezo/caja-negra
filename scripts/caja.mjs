@@ -8,11 +8,14 @@
 //   tablas    [{ titulo, nota, columnas: [{ id, nombre, unidad, decimales }], filas: [[…]], orden, pie }]
 // Los periodos van como en el resto de la web: 2026-11, 2026-Q3, 2026, 2026-12-22.
 import { unzipSync } from "fflate";
-import { utf8, latin1, leerCsv, conCabecera, numero, suma, media, redondea, agrupa, exige, cambio, COMUNIDADES, llano, comunidad, periodoIne, haceUnAno, lineasDe } from "./caja-comun.mjs";
+import { utf8, latin1, leerCsv, conCabecera, numero, suma, media, redondea, agrupa, exige, cambio, COMUNIDADES, PROVINCIAS, llano, comunidad, periodoIne, haceUnAno, lineasDe } from "./caja-comun.mjs";
 
 import { abortos, cuentaHospitales, gastoSanitario, hospitales, leerHospitales, poblacion, recetas } from "./caja-sanidad.mjs";
+import { compraventasVivienda, construccionVivienda, precioSuelo } from "./caja-vivienda.mjs";
+import { preciosAlimentos } from "./caja-agricultura.mjs";
+import { matrimonios, nacimientos, nacionalidades } from "./caja-justicia.mjs";
 
-export { comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
+export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
 /* ---------- INE: precio de la comida ---------- */
 
@@ -151,9 +154,6 @@ export function delitosCataluna(texto) {
 }
 
 /* ---------- SEPE: contratos ---------- */
-
-/** Por su código del INE, de 01 a 52, como en src/constants/provinces.ts. */
-export const PROVINCIAS = ["Álava", "Albacete", "Alicante", "Almería", "Ávila", "Badajoz", "Islas Baleares", "Barcelona", "Burgos", "Cáceres", "Cádiz", "Castellón", "Ciudad Real", "Córdoba", "A Coruña", "Cuenca", "Girona", "Granada", "Guadalajara", "Gipuzkoa", "Huelva", "Huesca", "Jaén", "León", "Lleida", "La Rioja", "Lugo", "Madrid", "Málaga", "Murcia", "Navarra", "Ourense", "Asturias", "Palencia", "Las Palmas", "Pontevedra", "Salamanca", "Santa Cruz de Tenerife", "Cantabria", "Segovia", "Sevilla", "Soria", "Tarragona", "Teruel", "Toledo", "Valencia", "Valladolid", "Bizkaia", "Zamora", "Zaragoza", "Ceuta", "Melilla"];
 
 /** Un fichero por año, del más viejo al más nuevo: en enero, el mes anterior está en el del año pasado. */
 export function contratos(...textos) {
@@ -446,6 +446,13 @@ export const PAGINAS = [
   { slug: "abortos", fuentes: ["sanidad-abortos"], haz: ({ lee, antes }) => abortos(utf8(lee("sanidad-abortos")), antes) },
   { slug: "hospitales", fuentes: ["sanidad-hospitales"], haz: ({ lee, cada, antes }) => { const l = cada("sanidad-hospitales"), { ano, bytes } = l.at(-1); return hospitales(bytes(), ano, { ...antes, ...Object.fromEntries(l.slice(0, -1).map((p) => [p.ano, cuentaHospitales(leerHospitales(p.bytes()))])) }, gente(lee)); } },
   { slug: "gasto-sanitario", fuentes: ["sanidad-gasto"], haz: ({ lee }) => gastoSanitario(lee("sanidad-gasto"), gente(lee)) },
+  { slug: "compraventas-vivienda", fuentes: ["mivau-compraventas"], haz: ({ lee }) => compraventasVivienda(utf8(lee("mivau-compraventas"))) },
+  { slug: "precio-suelo", fuentes: ["mivau-precio-suelo"], haz: ({ lee }) => precioSuelo(utf8(lee("mivau-precio-suelo"))) },
+  { slug: "construccion-vivienda", fuentes: ["mivau-construccion"], haz: ({ lee }) => construccionVivienda(utf8(lee("mivau-construccion"))) },
+  { slug: "precios-alimentos", fuentes: ["mapa-precios-alimentos"], haz: ({ lee }) => preciosAlimentos(lee("mapa-precios-alimentos")) },
+  { slug: "nacimientos", fuentes: ["justicia-nacimientos"], haz: ({ cada }) => nacimientos(...cada("justicia-nacimientos").map((p) => utf8(p.bytes()))) },
+  { slug: "matrimonios", fuentes: ["justicia-matrimonios"], haz: ({ cada }) => matrimonios(...cada("justicia-matrimonios").map((p) => utf8(p.bytes()))) },
+  { slug: "nacionalidades", fuentes: ["justicia-nacionalidades"], haz: ({ cada }) => nacionalidades(...cada("justicia-nacionalidades").map((p) => utf8(p.bytes()))) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */

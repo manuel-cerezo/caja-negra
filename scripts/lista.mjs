@@ -46,9 +46,9 @@ const hastaDato = (periodos, valores) => {
  * tardar en salir más un margen. Lo que no está aquí no se vigila (sale una vez al año o sin fecha).
  */
 export const PLAZO = {
-  ipc: 60, comida: 80, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, hipotecas: 130, euribor: 60, alquiler: 330,
+  ipc: 60, comida: 80, "precios-alimentos": 75, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, "compraventas-vivienda": 260, "precio-suelo": 260, "construccion-vivienda": 260, hipotecas: 130, euribor: 60, alquiler: 330,
   epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, turistas: 100, pasajeros: 270, internet: 130,
-  poblacion: 270, defunciones: 90, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130,
+  poblacion: 270, defunciones: 90, nacimientos: 14, matrimonios: 14, nacionalidades: 14, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
   electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
 };
@@ -73,7 +73,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -98,11 +98,15 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
     ["Precios y vivienda", [
       ["ipc", "Subida de los precios (IPC)", "Cuánto han subido en un año", "INE", de(ind.IPC290750, 1), "%", ["ine-ipc", "ine-tablas-ipc"], "/indicadores"],
       ["comida", "Precio de la comida", "Cuánto han subido la comida y la bebida en un año", "INE", deCaja("comida"), "%", ["ine-ipc-grupos"], "/comida"],
+      ["precios-alimentos", "Precios de alimentos frescos", "Variación mediana en origen frente a hace un año", "Ministerio de Agricultura", deCaja("precios-alimentos", 0, 0, 104), "%", ["mapa-precios-alimentos"], "/precios-alimentos"],
       ["gasolina", "Gasolina y diésel", "El litro de gasolina 95, de media", "Transición Ecológica", { ...deListas(carbH.dates, carbH.spain.g95, 3, 120), cifra: n(carb.spain.g95, 3), hasta: carb.date }, "€/l", ["carburantes"], "/carburantes"],
       ["aceite", "Aceite de oliva", "El kilo de virgen extra al salir de la almazara", "Comisión Europea", deListas(ace.weeks, ace.spain.extra, 2, 104, 100), "€/kg", [], "/aceite"],
       ["vivienda", "Precio de la vivienda", "Cuánto han subido las casas en un año", "INE", de(ind.IPV1376, 1), "%", ["ine-precio-vivienda"], "/indicadores"],
       ["vivienda-comunidades", "Precio de la vivienda por comunidades", `Donde más sube, ${donde.texto.split(",")[0]}`, "INE", deCaja("vivienda-comunidades", 1, 1), "%", ["ine-vivienda-comunidades"], "/vivienda-comunidades"],
       ["metro", "Valor del metro cuadrado", "A cuánto se tasa, de media", "Ministerio de Vivienda", deListas(viv.quarters, viv.spain, 0, 80), "€/m²", ["mivau-valor-tasado"], "/vivienda"],
+      ["compraventas-vivienda", "Compraventas de viviendas", "Viviendas vendidas en un trimestre", "Ministerio de Vivienda", deCaja("compraventas-vivienda", 0, 0, 80), "", ["mivau-compraventas"], "/compraventas-vivienda"],
+      ["precio-suelo", "Precio del suelo urbano", "El metro cuadrado, de media", "Ministerio de Vivienda", deCaja("precio-suelo", 0, 0, 80), "€/m²", ["mivau-precio-suelo"], "/precio-suelo"],
+      ["construccion-vivienda", "Viviendas en construcción", "Iniciadas en los últimos doce meses", "Ministerio de Vivienda", deCaja("construccion-vivienda", 0, 0, 72), "", ["mivau-construccion"], "/construccion-vivienda"],
       ["hipotecas", "Hipotecas firmadas", "Hipotecas de vivienda en un mes", "INE", de(ind.HPT34618, 0, 72), "", ["ine-hipotecas"], "/indicadores"],
       ["euribor", "Euríbor", "El interés que mueve las hipotecas", "Banco de España", de(hip.D_1NBAF472, 3, 120), "%", [], "/euribor"],
       ["alquiler", "Alquiler en Cataluña", "Lo que se paga al mes en Barcelona", "Generalitat", deCaja("alquiler-cataluna"), "€", ["cat-alquiler"], "/alquiler-cataluna"],
@@ -128,6 +132,11 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["padron", "Población de cada municipio", `Los ${n(pad.spain.municipalities)} municipios, en el padrón`, "INE", { ...deListas(pad.years.map((a) => `${a}-01-01`), pad.spain.population, 0) }, "", ["ine-tablas-padron"], "/padron"],
       // Las dos últimas semanas del INE se quedan muy cortas y luego suben: la página tampoco las cuenta.
       ["defunciones", "Defunciones de cada semana", "Cuántas personas mueren en una semana", "INE", (() => { const [, , s] = hastaDato(def.weeks, def.spain), fin = s.length - 2; return deListas(def.weeks.slice(0, fin), s.slice(0, fin), 0, 104); })(), "", ["ine-defunciones"], "/defunciones"],
+    ]],
+    ["Registro Civil", [
+      ["nacimientos", "Nacimientos inscritos", "Inscripciones en el último mes completo", "Ministerio de Justicia", deCaja("nacimientos"), "", ["justicia-nacimientos"], "/nacimientos"],
+      ["matrimonios", "Matrimonios inscritos", "Inscripciones en el último mes completo", "Ministerio de Justicia", deCaja("matrimonios"), "", ["justicia-matrimonios"], "/matrimonios"],
+      ["nacionalidades", "Nacionalidades españolas", "Adquisiciones inscritas en el último mes completo", "Ministerio de Justicia", deCaja("nacionalidades"), "", ["justicia-nacionalidades"], "/nacionalidades"],
     ]],
     ["Carretera y delitos", [
       ["trafico", "Muertos en carretera", "En lo que va de año", "DGT", { cifra: n(tra.spain.deaths.current), hasta: tra.until, serie: redondo(carretera, 60) }, "", ["dgt-24h", "dgt-24h-provincias", "dgt-anuario"], "/trafico"],
