@@ -3,6 +3,7 @@ import { Ficha } from "@/components/caja/Ficha";
 import { CAMBIOS_PATH, COMO_PATH, DATOS_PATH, datosDe, fuentesDe, sinAncla } from "@/lib/caja";
 import { CAMBIOS_FEED_PATH } from "@/lib/cambiosFeed";
 import { useCambios, useLista } from "@/lib/queries";
+import { useAncla } from "@/lib/useAncla";
 import { Header } from "./Header";
 
 /** Las páginas propias de la caja negra ocupan todo el ancho y ponen ellas sus piezas. */
@@ -10,6 +11,7 @@ const esPropia = (ruta: string) => ruta === "/" || ruta === DATOS_PATH || ruta =
 
 export function Layout() {
   const { pathname } = useLocation();
+  useAncla();
   return (
     <div className="flex min-h-dvh w-full flex-col">
       <Header />

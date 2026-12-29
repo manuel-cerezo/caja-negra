@@ -11,6 +11,14 @@
   .marca { display: inline-flex; gap: var(--sv-space-3); align-items: center; font-weight: 500; font-size: 1.0625rem; letter-spacing: var(--sv-tracking-tight); text-decoration: none; }
   .marca svg { inline-size: 2.75rem; block-size: 1.25rem; }
 
+  /* Buscar: un icono, y con sitio, también el atajo */
+  .buscador { --sv-btn-icon-size: 17px; padding-inline: 0; inline-size: calc(var(--sv-space) * 9); }
+  .buscador__texto { display: none; gap: var(--sv-space-1); align-items: center; }
+  @media (min-width: 64rem) {
+    .buscador { padding-inline: var(--sv-space-3); inline-size: auto; }
+    .buscador__texto { display: inline-flex; }
+  }
+
   /* Cifras grandes: si no caben en su columna, la letra encoge hasta que quepan. --letras la pone Cifra.tsx */
   .cifra { container-type: inline-size; min-inline-size: 0; }
   .cifra .sv-stat__value { font-size: clamp(1.25rem, calc(170cqi / var(--letras)), var(--sv-text-5xl)); }

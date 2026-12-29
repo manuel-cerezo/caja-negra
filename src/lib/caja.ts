@@ -23,6 +23,7 @@ export interface Fuente {
 export const DATOS_PATH = "/datos";
 export const CAMBIOS_PATH = "/cambios";
 export const COMO_PATH = "/como-se-hace";
+export const INDICADORES_PATH = "/indicadores";
 
 /** Los temas de la traza de la portada, con sus fuentes en orden. */
 export const TEMAS = FUENTES.temas as [string, string[]][];

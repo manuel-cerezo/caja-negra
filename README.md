@@ -1641,6 +1641,10 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 | `/datos-gob-es` | Análisis del catálogo: sectores, formatos y organismos |
 | `/europa` | España frente a la UE en paro, paro juvenil, inflación y PIB, con el último dato de cada serie. Con datos de Eurostat |
 
+**Buscar (OD-110).** Ctrl K, Cmd K o la lupa de la cabecera abren la paleta de Savia (`src/components/layout/Paleta.tsx`), que se descarga la primera vez. Lo que ofrece
+sale de `src/lib/buscador.ts`: las páginas, cada gráfico de `/indicadores` con su ancla y todos los datos de la lista. Un dato nuevo aparece solo; en `TAMBIEN` van las palabras de la
+calle que su nombre no dice («luz», «pantanos»).
+
 **Páginas de provincia aparcadas** (OD-102): `/embalses/provincia/:slug`, `/carburantes/:slug`, `/paro/:slug` y
 `/padron/:slug`. Su código sigue aquí, pero no se enlazan, no se prerenderizan ni salen en el sitemap, y sus direcciones
 llevan con una 302 a la página de toda España. Para recuperarlas, `PROVINCE_PAGES = true` en

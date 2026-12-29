@@ -31,6 +31,8 @@
 @import "@manuel-cerezo/savia/components/progress.css" layer(components);
 @import "@manuel-cerezo/savia/components/scrollbar.css" layer(components);
 @import "@manuel-cerezo/savia/components/theme-icon.css" layer(components);
+@import "@manuel-cerezo/savia/components/palette.css" layer(components);
+@import "@manuel-cerezo/savia/components/kbd.css" layer(components);
 @import "@manuel-cerezo/savia/components/datatip.css" layer(components);
 @import "@manuel-cerezo/savia/components/map.css" layer(components);
 @import "@manuel-cerezo/savia/components/code.css" layer(components);

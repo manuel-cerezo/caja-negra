@@ -1,0 +1,79 @@
+import { INE_THEMES, indicatorsByTheme } from "@/constants/ineIndicators";
+import type { Dato, Lista } from "./api/caja";
+import { CAMBIOS_PATH, COMO_PATH, DATOS_PATH, INDICADORES_PATH, sinAncla } from "./caja";
+
+export interface Opcion {
+  id: string;
+  texto: string;
+  ruta: string;
+  /** La última cifra, a la derecha. */
+  cifra?: string;
+  /** Otras palabras por las que se encuentra. */
+  claves: string;
+}
+export interface Grupo {
+  titulo: string;
+  opciones: Opcion[];
+}
+
+const PAGINAS: [string, string, string][] = [
+  ["Portada", "/", "inicio anoche caja negra"],
+  ["Todos los datos", DATOS_PATH, "lista buscar"],
+  ["Indicadores", INDICADORES_PATH, "gráficos gráficas economía empleo ine banco de españa"],
+  ["Cambios", CAMBIOS_PATH, "correcciones cifras antes ahora revisiones"],
+  ["Cómo se hace", COMO_PATH, "fuentes condiciones licencias método"],
+  ["España y la Unión Europea", "/europa", "europa eurostat comparar"],
+  ["Teletexto de los embalses", "/embalses/teletexto", "retro televisión"],
+  ["Catálogo de datos.gob.es", "/catalogo", "conjuntos datasets"],
+  ["Para asistentes de IA", "/mcp", "mcp claude chatgpt"],
+];
+
+/** El dato de la lista que enseña cada gráfico de Indicadores: comparten cifra y nombres. */
+const DATO_DE: Record<string, string> = { ipc: "ipc", pib: "pib", poblacion: "poblacion", ipv: "vivienda", "hipotecas-viviendas": "hipotecas", turistas: "turistas", paro: "epa", defunciones: "defunciones", euribor: "euribor" };
+
+/** Cómo lo llama la gente, cuando su nombre no lo dice. */
+const TAMBIEN: Record<string, string> = {
+  apuntados: "paro registrado desempleo sepe inem",
+  afiliados: "empleo ocupados trabajadores cotizantes",
+  gasolina: "gasóleo diésel carburantes combustible gasolineras",
+  electricidad: "luz energía eólica solar nuclear",
+  embalses: "pantanos agua",
+  trafico: "accidentes dgt",
+  defunciones: "muertes fallecidos",
+  metro: "pisos casas vivienda",
+  alquiler: "pisos casas vivienda",
+  recetas: "medicinas farmacia",
+  "aire-cataluna": "contaminación barcelona",
+  "aire-euskadi": "contaminación bilbao país vasco",
+  incendios: "fuego hectáreas quemadas",
+};
+
+const conUnidad = (d: Dato) => (d.unidad ? `${d.cifra} ${d.unidad}` : d.cifra);
+
+/** Todo lo que se puede buscar con Ctrl K. Sin la lista (aún no ha llegado), las páginas y los gráficos. */
+export function grupos(lista?: Lista): Grupo[] {
+  const datos = new Map(lista?.temas.flatMap((t) => t.datos).map((d) => [d.id, d]));
+  const graficos = INE_THEMES.flatMap(({ key, label }) =>
+    indicatorsByTheme(key).map((g): Opcion => {
+      const d = datos.get(DATO_DE[g.id]);
+      return {
+        id: `grafico-${g.id}`,
+        texto: g.title,
+        ruta: `${INDICADORES_PATH}#${g.id}`,
+        cifra: d && conUnidad(d),
+        claves: [d?.nombre, d?.que, TAMBIEN[g.id], g.description, label, g.source, ...g.series.map((s) => s.label)].filter(Boolean).join(" "),
+      };
+    }),
+  );
+  return [
+    { titulo: "Páginas", opciones: PAGINAS.map(([texto, ruta, claves]) => ({ id: `pagina-${ruta.replace(/\W+/g, "-")}`, texto, ruta, claves })) },
+    { titulo: "Gráficos de Indicadores", opciones: graficos },
+    ...(lista?.temas ?? []).map(({ tema, datos }) => ({
+      titulo: tema,
+      // Los que se ven en Indicadores ya están arriba, con su gráfico.
+      opciones: datos
+        .filter((d) => sinAncla(d.ruta) !== INDICADORES_PATH)
+        .map((d) => ({ id: `dato-${d.id}`, texto: d.nombre, ruta: d.ruta, cifra: conUnidad(d), claves: [d.que, d.quien, tema, TAMBIEN[d.id]].filter(Boolean).join(" ") })),
+    })),
+  ].filter((g) => g.opciones.length);
+}
