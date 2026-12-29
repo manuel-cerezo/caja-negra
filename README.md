@@ -1106,6 +1106,22 @@ con Ceuta muy por encima).
   Desde España el servidor tarda a veces más de 10 s en aceptar la
   conexión: por eso el script descarga con `node:https` y no con `fetch`, que corta a los 10 s.
 
+### Afiliación en actividades turísticas (OD-125)
+
+La [página de empleo turístico de Turespaña](https://conocimiento.tourspain.es/es/empleo-sector-turistico/)
+publica notas mensuales de afiliación por comunidad autónoma. La descarga
+del [PDF de noviembre de 2026](https://conocimiento.tourspain.es/export/sites/conocimiento/.content/Informes/afiliacion/2026/afiliacionALaSS1126.pdf)
+respondió con HTTP 200. El [robots.txt](https://conocimiento.tourspain.es/robots.txt)
+permite la ruta del PDF y excluye `/admin/` y `/system/` para el agente genérico.
+
+El [aviso legal que enlaza el portal](https://www.tourspain.es/es/aviso-legal/)
+permite el uso personal y exige autorización escrita para reproducir o
+publicar los datos para terceros. La consulta en datos.gob.es no identificó
+una descarga equivalente de Turespaña con permiso de reutilización. La
+integración queda pendiente de esa autorización o de una distribución
+oficial de la misma serie con condiciones explícitas. Caja Negra conserva
+cero ediciones de esta serie.
+
 ### Euríbor e hipotecas
 
 El tema «Hipotecas» de `/indicadores` y la página `/euribor` (OD-51) muestran, mes a mes
