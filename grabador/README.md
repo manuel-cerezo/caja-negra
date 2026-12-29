@@ -108,3 +108,34 @@ revisión; se distingue por la dirección apuntada en el registro. `dgt-24h` y `
 | Previsión de lluvia de Open-Meteo | Es una previsión: cambia siempre |
 | Informe del agua de Canarias y galerías de Tenerife | Se publican una vez al año o menos |
 | Catálogo entero de datos.gob.es | No se puede bajar de una vez: da 20.000 fichas como mucho y hay unas 118.000. Se guarda cuántas tiene cada organismo y la lista de las del Estado, sin las del INE |
+
+### Lista de espera quirúrgica de Madrid por hospital (OD-132)
+
+Comprobado el 29 de diciembre de 2026.
+
+- El [conjunto por hospitales](https://datos.comunidad.madrid/dataset/lista_de_espera_quirurgica_por_hospitales)
+  tiene distribuciones CSV y JSON enlazadas desde su [ficha en datos.gob.es](https://datos.gob.es/catalogo/a13002908-lista-de-espera-quirurgica-por-hospitales1).
+  La ficha describe cortes a 31 de diciembre y una frecuencia «según necesidad». El
+  [robots.txt del portal de datos](https://datos.comunidad.madrid/robots.txt) aplica
+  `Disallow: /` a `User-agent: *`, incluidas ambas descargas. Quedan sin
+  verificar las columnas, el desglose por procedimiento y los años del fichero.
+- Las [condiciones de Datos Abiertos de la Comunidad de Madrid](https://www.comunidad.madrid/gobierno/datos-abiertos/reutiliza-datos-abiertos-comunidad-madrid)
+  indican CC BY 4.0 con carácter general y remiten a la licencia de cada conjunto.
+  Piden atribución, fuente y fecha de actualización, conservar el sentido de los
+  datos e identificar las transformaciones. La ficha de datos.gob.es carece de
+  un campo de licencia, por lo que la licencia concreta sigue sin confirmarse.
+- La [página de Sanidad](https://www.comunidad.madrid/salud/lista-espera-quirurgica)
+  anuncia pacientes activos y demora media por hospital y proceso o especialidad,
+  con consultas semanales y mensuales desde la primera semana de enero de 2020.
+  Sus enlaces llevan a las consultas de [procesos](https://servicioselectronicos.sanidadmadrid.org/LEQ/ConsultaProcesos.aspx)
+  y [especialidades](https://servicioselectronicos.sanidadmadrid.org/LEQ/Consulta.aspx).
+  El [robots.txt de ese servidor](https://servicioselectronicos.sanidadmadrid.org/robots.txt)
+  agotó el tiempo de conexión. Queda sin confirmar si ofrece una descarga permitida.
+- El [robots.txt de la web de la Comunidad](https://www.comunidad.madrid/robots.txt)
+  pide diez segundos entre peticiones y permite consultar la página de Sanidad y
+  el [CSV de noviembre de 2026](https://www.comunidad.madrid/docs/2026-12/le_q_noviembre_2026.csv?VersionId=bY04UuqwsjkQLYx1F1cEu9HHe9ip0lK8).
+  El archivo de resúmenes mensuales enlaza cortes desde diciembre de 2015. La
+  muestra de noviembre, en CSV y PDF, contiene totales autonómicos.
+
+La serie por hospital queda bloqueada. No se ha incorporado histórico, guardado
+versiones ni activado el grabador para esta fuente.
