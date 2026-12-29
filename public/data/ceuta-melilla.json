@@ -2,16 +2,16 @@
   "source": "SAIH Guadalquivir (Confederación Hidrográfica del Guadalquivir)",
   "url": "https://www.chguadalquivir.es/saih/CeutaMelilla.aspx",
   "legalUrl": "https://www.chguadalquivir.es/saih/AvisoLegal.aspx",
-  "updated": "2026-12-28T11:19:32+01:00",
+  "updated": "2026-12-29T11:24:33+01:00",
   "reservoirs": [
     {
       "code": "E99",
       "name": "Renegado",
       "city": "Ceuta",
       "capacity": 1.645,
-      "volume": 0.804,
-      "percent": 48.87,
-      "level": 72.8,
+      "volume": 0.806,
+      "percent": 49,
+      "level": 72.84,
       "maxLevel": 82.1
     },
     {
