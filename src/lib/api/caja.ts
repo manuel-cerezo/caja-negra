@@ -120,6 +120,8 @@ export interface PaginaCaja {
   slug: string;
   fuentes: string[];
   hasta: string;
+  /** Fecha de actualización del fichero original, si la fuente la da («2026-12-23»). */
+  actualizado?: string;
   cifras: CifraPagina[];
   graficos: GraficoPagina[];
   tablas: TablaPagina[];

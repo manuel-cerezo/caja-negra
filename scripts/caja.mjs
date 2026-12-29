@@ -16,6 +16,7 @@ import { preciosAlimentos } from "./caja-agricultura.mjs";
 import { matrimonios, nacimientos, nacionalidades } from "./caja-justicia.mjs";
 import { dependencia } from "./caja-dependencia.mjs";
 import { pensiones } from "./caja-pensiones.mjs";
+import { impuestos } from "./caja-impuestos.mjs";
 
 export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -457,6 +458,7 @@ export const PAGINAS = [
   { slug: "nacionalidades", fuentes: ["justicia-nacionalidades"], haz: ({ cada }) => nacionalidades(...cada("justicia-nacionalidades").map((p) => utf8(p.bytes()))) },
   { slug: "dependencia", fuentes: ["imserso-dependencia"], haz: ({ todos, antes }) => dependencia(todos("imserso-dependencia"), antes) },
   { slug: "pensiones", fuentes: ["ss-pensiones-provincias", "ss-pensiones-mensual", "ss-pensionistas"], haz: ({ lee }) => pensiones(lee("ss-pensiones-provincias"), lee("ss-pensiones-mensual"), lee("ss-pensionistas")) },
+  { slug: "impuestos", fuentes: ["aeat-recaudacion"], haz: ({ lee, modificado }) => impuestos(lee("aeat-recaudacion"), { modificado: modificado?.("aeat-recaudacion") }) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */

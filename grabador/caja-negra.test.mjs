@@ -495,6 +495,11 @@ describe("la lista de fuentes", () => {
     expect(de("ss-pensiones-mensual").enlace.exec('<a href="/wps/wcm/connect/wss/id/202612_Avance%20mensual.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("202612_Avance%20mensual.xlsx");
     expect(de("ss-pensionistas").enlace.exec('<a href="/wps/wcm/connect/wss/id/PTAS202611.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("PTAS202611.xlsx");
   });
+  it("reconoce el enlace al Excel de recaudación tributaria de la AEAT", () => {
+    const aeat = fuentesDe("2026-12-29").find((f) => f.id === "aeat-recaudacion");
+    const html = '<a href="/static_files/Sede/Tema/Estadisticas/Recaudacion_Tributaria/Informes_mensuales/Cuadros_estadisticos_series_es_es.xlsx">Cuadros</a>';
+    expect(aeat.enlace.exec(html)?.[1]).toMatch(/Cuadros_estadisticos_series_es_es\.xlsx$/);
+  });
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);
     for (const p of PERIODOS) expect(p.sigue, p.familia).toBeGreaterThanOrEqual(p.tarda - p.empieza);

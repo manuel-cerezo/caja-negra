@@ -76,6 +76,28 @@ export const TEXTOS: Record<string, TextoPagina> = {
     ],
     origen: "Eurostat, déficit y deuda de las administraciones públicas (gov_10dd_edpt1). Las cifras son las de Eurostat.",
   },
+  impuestos: {
+    h1: "Cuánto se recauda en impuestos",
+    titulo: "Recaudación de impuestos: IVA, IRPF y Sociedades",
+    descripcion: "Recaudación mensual y acumulada de IVA, IRPF y Sociedades desde 1995 en territorio de régimen común (criterio de caja), con datos de la Agencia Tributaria.",
+    lema: "Lo que recauda cada mes y en lo que va de año la Agencia Tributaria por IRPF, IVA, Sociedades y el resto de tributos, en territorio de régimen común.",
+    notas: [
+      [
+        "Solo territorio de régimen fiscal común.",
+        "Recoge lo que gestiona la Agencia Tributaria para el Estado, las comunidades autónomas y los ayuntamientos de régimen común. No incluye lo recaudado por las haciendas forales del País Vasco y Navarra (salvo ajustes).",
+      ],
+      [
+        "En términos de caja y líquidos.",
+        "Cuenta el dinero que entra cada mes menos las devoluciones pagadas ese mes, aunque correspondan a otro ejercicio. Por eso un mes suelto (como Sociedades en enero o noviembre) puede salir negativo.",
+      ],
+      [
+        "El mes suelto salta por el calendario fiscal.",
+        "Los pagos trimestrales, la campaña de la renta y los pagos fraccionados concentran la recaudación en unos meses concretos. Para ver la tendencia conviene mirar el acumulado del año o los años completos.",
+      ],
+      ["Son euros de cada año.", "Las series desde 1995 no descuentan la subida de los precios ni los cambios de tipos o normativa fiscal."],
+    ],
+    origen: "Agencia Tributaria (AEAT), Informe Mensual de Recaudación Tributaria (Cuadros estadísticos y series). Hemos sumado los meses de cada año y calculado las variaciones y porcentajes; las cifras son las de la Agencia Tributaria.",
+  },
   "delitos-cataluna": {
     h1: "Los delitos en Cataluña, mes a mes",
     titulo: "Delitos en Cataluña, mes a mes",

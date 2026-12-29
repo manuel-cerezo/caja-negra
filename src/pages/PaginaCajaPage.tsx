@@ -33,7 +33,10 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
   return (
     <div>
       <PageHeader title={textos.h1} description={textos.lema} />
-      <p className="mb-4 text-muted">Último dato: {hastaCuando(datos.hasta)}.</p>
+      <p className="mb-4 text-muted">
+        Último dato: {hastaCuando(datos.hasta)}
+        {datos.actualizado ? ` · Actualizado el ${formatDate(datos.actualizado)}` : ""}.
+      </p>
       <Cifras>
         {datos.cifras.map((c) => (
           <Cifra key={c.texto} valor={escribe(c.valor, { decimales: c.decimales, signo: c.signo })} unidad={c.unidad} texto={c.texto} />

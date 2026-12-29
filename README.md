@@ -151,6 +151,11 @@ grabado, y se usan los ficheros ya publicados.
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.
 - **Aire**: medias propias de cada estación y día con 18 horas o más de medidas.
+- **Impuestos** (`scripts/caja-impuestos.mjs`): lee la hoja «Ingresos tributarios» del Excel mensual de la Agencia
+  Tributaria (`Cuadros_estadisticos_series_es_es.xlsx`), con la serie desde 1995 en territorio de régimen fiscal
+  común y criterio de caja (ingresos líquidos). Distingue el último mes del acumulado del año y el reparto entre
+  Estado y administraciones territoriales. La AEAT publica diciembre, enero y febrero juntos a finales de marzo, así
+  que su `PLAZO` en `scripts/lista.mjs` es de 140 días.
 - **La lista** (`/data/lista.json`): no está en el repositorio. La calcula `scripts/lista.mjs` al compilar, y en
   local al pedirla (`vite.config.ts`), con el último valor de cada dato.
 - **Vivienda, Agricultura y Justicia** (OD-108): `scripts/caja-vivienda.mjs` lee los tres CSV del MIVAU

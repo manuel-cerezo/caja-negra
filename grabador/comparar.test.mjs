@@ -247,6 +247,30 @@ describe("los lectores", () => {
     });
     expect((await uno("dgt-anuario", d(1700), d(1712))).cambios).toEqual([{ tipo: "corregida", clave: "Víctimas!B2", rotulo: "Víctimas · 2025 · Muertos", periodo: "", antes: 1700, ahora: 1712, avisada: null }]);
   });
+  it("AEAT recaudación: lee meses, deja huecos sin convertirlos en cero y detecta correcciones y meses nuevos", async () => {
+    const cel = (ref, v) => (v == null ? `<c r="${ref}"/>` : typeof v === "string" ? `<c r="${ref}" t="str"><v>${v}</v></c>` : `<c r="${ref}"><v>${v}</v></c>`);
+    const fila = (n, celdas) => `<row r="${n}">${celdas.map(([c, v]) => cel(`${c}${n}`, v)).join("")}</row>`;
+    const cab = [
+      fila(2, [["A", "PERIODO"], ["D", "Ingresos tributarios"], ["J", "Impuesto sobre la Renta de las Personas Físicas"], ["K", "Impuesto sobre Sociedades"], ["L", "Impuesto sobre la Renta de No Residentes"], ["M", "Impuesto sobre el Valor Añadido"], ["N", "Impuestos Especiales"], ["O", "Resto de ingresos tributarios"]]),
+      fila(3, [["D", "Ingresos brutos"], ["E", "Devoluciones"], ["F", "Ingresos netos"], ["J", "Ingresos netos"], ["K", "Ingresos netos"], ["L", "Ingresos netos"], ["M", "Ingresos netos"], ["N", "Ingresos netos"], ["O", "Ingresos netos"]]),
+      fila(5, [["G", "Estado"], ["H", "AA.TT."]]),
+    ].join("");
+    const mes = (r, ano, m, iva, irnr = 100) => fila(r, [["A", ano], ["B", m], ["D", 1200 + iva], ["E", -200], ["F", 1000 + iva], ["G", 600 + iva], ["H", 400], ["J", 500], ["K", 100], ["L", irnr], ["M", iva], ["N", 200], ["O", 100]]);
+    const libro = (ivaNov, conDic = false) => zipSync({
+      "xl/workbook.xml": strToU8('<workbook><sheets><sheet name="Ingresos tributarios" sheetId="1" r:id="r1"/></sheets></workbook>'),
+      "xl/_rels/workbook.xml.rels": strToU8('<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>'),
+      "xl/sharedStrings.xml": strToU8(""),
+      "xl/worksheets/sheet1.xml": strToU8(`<worksheet><sheetData>${cab}${Array.from({ length: 11 }, (_, i) => mes(8 + i, 2026, i + 1, i === 10 ? ivaNov : 300, i === 0 ? null : 100)).join("")}${conDic ? mes(19, 2026, 12, 350) : fila(19, [["A", 2026], ["B", 12]])}${mes(20, "2025", 12, 290)}</sheetData></worksheet>`),
+    });
+    const lectura1 = await lee("aeat-recaudacion", libro(300, false));
+    expect(lectura1.filas.has("2026-12")).toBe(false);
+    expect(lectura1.filas.has("2025-12")).toBe(true);
+    expect(lectura1.filas.get("2026-01")[0][9]).toBeNull();
+    const r = await uno("aeat-recaudacion", libro(300, false), libro(315, true));
+    expect(r.recuentos).toEqual({ corregida: 4, nueva: 1 });
+    expect(r.cambios.find((c) => c.columna === "IVA (miles de €)")).toEqual({ tipo: "corregida", clave: "2026-11", columna: "IVA (miles de €)", periodo: "2026-11", antes: 300, ahora: 315, avisada: null });
+    expect(r.cambios.find((c) => c.tipo === "nueva")?.clave).toBe("2026-12");
+  });
   it("afiliados: tabla PC-Axis", async () => {
     const d = (n) => Buffer.from(`CHARSET="ANSI";\nSTUB="Provincia";\nHEADING="Mes";\nVALUES("Provincia")="Álava","Albacete";\nVALUES("Mes")="202610","202611";\nDATA=\n10 11\n20 ${n};\n`, "latin1");
     expect((await uno("ss-afiliados", d(21), d(22.5))).cambios).toEqual([{ tipo: "corregida", clave: "Albacete · 202611", periodo: "202611", antes: 21, ahora: 22.5, avisada: null }]);
