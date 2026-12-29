@@ -27,6 +27,7 @@ const SANIDAD = "https://www.sanidad.gob.es";
 const ESPERA = `${SANIDAD}/estadEstudios/estadisticas/inforRecopilaciones/docs`;
 const HOSPITALES = `${SANIDAD}/estadEstudios/estadisticas/sisInfSanSNS/ofertaRecursos/hospitales/docs`;
 const ARCGIS = "https://services-eu1.arcgis.com/RvnYk1PBUJ9rrAuT/arcgis/rest/services";
+const IMSERSO = "https://imserso.es/documents/20123";
 /** Una tabla de MITECO, por años: cada año cabe en unas pocas páginas de 2.000 filas. */
 const miteco = (servicio, campos, id) => (ano, pagina) =>
   `${ARCGIS}/${servicio}/FeatureServer/0/query?${new URLSearchParams({ where: `boletin_anyo = ${ano}`, outFields: campos, returnGeometry: "false", orderByFields: id, resultOffset: String(pagina * 2000), resultRecordCount: "2000", f: "json" })}`;
@@ -58,6 +59,30 @@ export const PARTES = [
   ...de("abortos", { tipo: "pdf" }, [["resumen", `${SANIDAD}/areas/promocionPrevencion/embarazo/datosEstadisticos.htm`, { tipo: "html", contiene: "<table" }], [2025, `${SANIDAD}/areas/promocionPrevencion/embarazo/docs/IVE_2025.pdf`], ...anos(1986, 2024).reverse().map((a) => [a, `${SANIDAD}/areas/promocionPrevencion/embarazo/docs/IVEs_anteriores/IVE_${a}.pdf`])]),
   ...de("hospitales", { tipo: "zip" }, [[2026, `${SANIDAD}/estadEstudios/sistInfSanit/centrosServicios/centrosAPUrgExtraH_cnh/Hospitales/docs/CNH_2026_P.xlsx`], ...anos(2020, 2025).map((a) => [a, `${HOSPITALES}/CNH_${a}.xlsx`])]),
   ...de("gasto-sanitario", { tipo: "xls" }, [["2002-2024", `${SANIDAD}/estadEstudios/estadisticas/inforRecopilaciones/gastoSanitario2005/tablasEstEGSP/egspGastoReal..xls`], ["1988-2005", `${SANIDAD}/estadEstudios/estadisticas/sisInfSanSNS/pdf/Serie_1988_2005_Nuevo.xls`]]),
+  // Dependencia (SAAD): cierres de diciembre comparables (expedientes en vigor, desde 2009; 2008 solo trae acumulados desde 2007).
+  ...de("imserso-dependencia", { tipo: "pdf" }, [
+    ["2009-12", `${IMSERSO}/173969/estsisaad20091201.pdf/87760270-a8f5-4e98-eb47-dcab0d4889fe`],
+    ["2010-12", `${IMSERSO}/173969/estsisaad20101201.pdf/6854a769-4950-8c9c-06be-e00f6600df53`],
+    ["2011-12", `${IMSERSO}/173969/estsisaad20111201.pdf/2932a57f-393f-e521-49bf-25e5b7f441c0`],
+  ]),
+  ...de("imserso-dependencia", { tipo: "xls" }, [
+    ["2012-12", `${IMSERSO}/173969/estsisaad20121231.xls/7f072406-ca2c-13ed-4b62-b0d19847ac7f`],
+    ["2013-12", `${IMSERSO}/173969/estsisaad20131231.xls/e7b6f699-f879-a462-0fd3-9d60747e5528`],
+    ["2014-12", `${IMSERSO}/173969/estsisaad20141231.xls/d6390183-34e9-f2ff-47c7-ce7d5eeb34a1`],
+    ["2015-12", `${IMSERSO}/173969/estsisaad20151231.xls/a0709509-ccf6-beb0-e160-688189c3d79b`],
+    ["2016-12", `${IMSERSO}/173969/estsisaad20161231.xls/9bb7b65f-eea7-27ef-e928-50ddc9dbc640`],
+    ["2017-12", `${IMSERSO}/173969/estsisaad20171231.xls/017628ce-f415-98e4-d524-36ebad55d3e3`],
+    ["2018-12", `${IMSERSO}/173969/estsisaad20181231.xls/603cb29b-99c1-9962-a637-8830c0df4749`],
+    ["2019-12", `${IMSERSO}/173969/estsisaad20191231.xls/5416bade-4858-ae58-a34c-fd1b10797ad6`],
+    ["2020-12", `${IMSERSO}/173969/estsisaad20201231.xls/4cf2115a-a3fb-4459-3519-b5507faa8f0b`],
+    ["2021-12", `${IMSERSO}/173969/estsisaad20211231.xls/58100aec-f556-0b37-404b-4fe4e8429cc2`],
+    ["2022-12", `${IMSERSO}/173969/estsisaad20221231.xls/a82dba63-6e4b-a501-041b-42285b382c1f`],
+  ]),
+  ...de("imserso-dependencia", { tipo: "zip" }, [
+    ["2023-12", `${IMSERSO}/3515174/estsisaad_20231231.xlsx/f78096cf-9b71-cec6-99c9-6a165dd988ad`],
+    ["2024-12", `${IMSERSO}/6591139/estsisaad_20241231.xlsx/1a734e2f-178f-e544-babd-556f675f4a3b`],
+    ["2025-12", `${IMSERSO}/8989409/estsisaad_20251231.xlsx/43e00a53-8c01-d26c-64cc-8d042a920d97`],
+  ]),
   ...de("sanidad-espera", { tipo: "pdf" }, ["LISTAS_PUBLICACION_jun2026", "LISTAS_PUBLICACION_Dic_2025_rectificado", "LISTAS_PUBLICACION_jun25", "LISTAS_PUBLICACION_dic2024", "LISTAS_PUBLICACION_jun2024", "LISTAS_PUBLICACION_dic2023", "LISTAS_PUBLICACION_jun2023", "LISTAS_PUBLICACION_dic_2022", "LISTAS_PUBLICACION_jun2022", "LISTAS_PUBLICACION_dic21", "LISTAS_PUBLICACION_jun2020", "LISTAS_PUBLICACION_DIC14", "ListaEsperaDic10_CISNS", "Datos_ccaa_jun2024"].map((n) => [n, `${ESPERA}/${n}.pdf`])),
   ...de("ine-series", { tipo: "json", contiene: '"Data"' }, ["IPC290750", "CNTR6723", "EPA452434", "ECP320", "EDES52", "IPV1376", "HPT34618", "FREG337"].map((s) => [s, `https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/${s}?date=19000101:`])),
   ...de("ine-poblacion-provincias", { tipo: "json" }, [["1970-1989", "19700101:19891231"], ["1990-2015", "19900101:20151231"], ["desde-2016", "20160101:"]].map(([n, f]) => [n, `https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/56945?tv=356:15668&tv=18:451&date=${f}&tip=AM`])),

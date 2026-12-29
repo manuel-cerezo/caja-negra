@@ -140,6 +140,13 @@ grabado, y se usan los ficheros ya publicados.
   recetas solo traen el último mes, así que la página junta todas las versiones grabadas. Lo que toca por habitante
   se hace con la población del INE. La dirección del catálogo de hospitales y la de las recetas llevan el año: hay que
   cambiarlas cada enero en el otro repositorio y, la de los hospitales, también en `PAGINAS` (`scripts/caja.mjs`).
+- **Dependencia (SAAD)** (`scripts/caja-dependencia.mjs`, OD-112): el informe mensual del Imserso (`.xlsx`), enlazado
+  desde su página de estadística mensual, bajo las condiciones generales del Real Decreto 1495/2011 (`imserso.es/aviso-legal`,
+  citando «Origen de los datos: Imserso» y la fecha). Distingue las tres fases de la espera (pendientes de valoración de grado,
+  con derecho pendientes de PIA y con PIA aún sin prestación efectiva), los tiempos medios por tramo, las personas atendidas
+  con prestación efectiva y el reparto por tipo de prestación. El histórico comparable de expedientes en vigor arranca en 2009
+  (2008 y hasta mayo de 2009 solo publicaban acumulados desde 2007 sin descontar bajas ni fallecimientos); el desglose de la
+  tercera fase (con PIA sin prestación efectiva) se publica desde 2023 y antes queda en blanco (`null`).
 - **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.

@@ -151,6 +151,42 @@ describe("los lectores", () => {
     const h = await uno("sanidad-hospitales", libro(10), libro(12));
     expect(h.recuentos).toEqual({ corregida: 510 });
   });
+  it("Imserso (dependencia): distingue un mes nuevo de una corrección y deja los huecos en blanco", async () => {
+    const celda = (ref, v) => (typeof v === "number" ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="str"><v>${v}</v></c>`);
+    const fila = (n, celdas) => `<row r="${n}">${Object.entries(celdas).map(([col, v]) => celda(`${col}${n}`, v)).join("")}</row>`;
+    const lugares = [
+      "Andalucía", "Aragón", "Asturias", "Baleares", "Canarias", "Cantabria", "Castilla y León", "Castilla-La Mancha",
+      "Cataluña", "Comunitat Valenciana", "Extremadura", "Galicia", "Madrid", "Murcia", "Navarra", "País Vasco",
+      "La Rioja", "Ceuta", "Melilla", "Total Nacional",
+    ];
+    const saad = ({ fecha = "Situación a 30 de noviembre de 2026", solAnd = 100, diasAnd = 200, evo25 = 900, anos = ["31/12/2022", "31/12/2023", "31/12/2024", "31/12/2025", "30/11/2026"] } = {}) => {
+      const filasDe = (haz) => fila(5, { B: fecha }) + lugares.map((l, i) => fila(10 + i, { B: l, ...haz(l, i) })).join("");
+      const hojas = {
+        "31dictsaad": filasDe((l) => ({ D: l === "Andalucía" ? solAnd : 50, H: 40, T: 30 })),
+        "41benpresaad": filasDe(() => ({ D: 25, V: 35 })),
+        "10pendResol": filasDe(() => ({ C: 10, H: 4 })),
+        "10pendPrest": filasDe(() => ({ C: 5, H: 2 })),
+        "12BenefEfect": filasDe(() => ({ D: 25, F: 23, I: 2, P: 1 })),
+        "9TiempoEspera": filasDe((l) => ({ D: 10, K: l === "Andalucía" ? diasAnd : 150 })),
+        EVO: fila(7, Object.fromEntries(anos.map((a, i) => [String.fromCharCode(68 + i), a]))) + fila(9, { B: "Solicitudes", D: 700, E: 800, F: 850, G: evo25, H: 950 }),
+      };
+      const nombres = Object.keys(hojas);
+      return zipSync({
+        "xl/workbook.xml": strToU8(`<sheets>${nombres.map((n, i) => `<sheet name="${n}" r:id="r${i + 1}"/>`).join("")}</sheets>`),
+        "xl/_rels/workbook.xml.rels": strToU8(nombres.map((_, i) => `<Relationship Id="r${i + 1}" Target="worksheets/sheet${i + 1}.xml"/>`).join("")),
+        "xl/sharedStrings.xml": strToU8(""),
+        ...Object.fromEntries(nombres.map((n, i) => [`xl/worksheets/sheet${i + 1}.xml`, strToU8(hojas[n])])),
+      });
+    };
+    // Mismo mes con una cifra distinta y un hueco rellenado: corrección real + rellenada.
+    const mismoMes = await uno("imserso-dependencia", saad({ diasAnd: "-" }), saad({ solAnd: 105, diasAnd: 210 }));
+    expect(mismoMes.recuentos).toEqual({ corregida: 1, rellenada: 1 });
+    expect(mismoMes.cambios[0]).toMatchObject({ clave: "Andalucía", columna: "solicitudes", antes: 100, ahora: 105 });
+    // Mes nuevo: lo territorial se actualiza (no cuenta como corrección), pero un cambio en 2025 de EVO sí se caza.
+    const mesNuevo = await uno("imserso-dependencia", saad(), saad({ fecha: "Situación a 31 de diciembre de 2026", solAnd: 120, evo25: 905 }));
+    expect(mesNuevo.recuentos).toEqual({ corregida: 1, actualizada: 1 });
+    expect(mesNuevo.cambios[0]).toMatchObject({ clave: "evolución · Solicitudes · 2025-12", antes: 900, ahora: 905 });
+  });
   it("CSV del INE: miles con punto, decimales con coma y huecos", async () => {
     const cab = "\uFEFFTotal Nacional;Provincias;Indicador;Periodo;Total\r\n";
     const r = await uno("ine-paro-provincias", `${cab};02 Albacete;Tasa;2026T3;12,50\r\n;02 Albacete;Tasa;2026T2;..\r\n`, `${cab};02 Albacete;Tasa;2026T3;12,5\r\n;02 Albacete;Tasa;2026T2;1.234,5\r\n`);

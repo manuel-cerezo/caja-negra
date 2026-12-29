@@ -48,7 +48,7 @@ const hastaDato = (periodos, valores) => {
 export const PLAZO = {
   ipc: 60, comida: 80, "precios-alimentos": 75, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, "compraventas-vivienda": 260, "precio-suelo": 260, "construccion-vivienda": 260, hipotecas: 130, euribor: 60, alquiler: 330,
   epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, turistas: 100, pasajeros: 270, internet: 130,
-  poblacion: 270, defunciones: 90, nacimientos: 14, matrimonios: 14, nacionalidades: 14, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130,
+  poblacion: 270, defunciones: 90, nacimientos: 14, matrimonios: 14, nacionalidades: 14, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130, dependencia: 75,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
   electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
 };
@@ -73,7 +73,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "contratos", "deuda-publica", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -150,6 +150,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["abortos", "Abortos voluntarios", "Los de un año", "Ministerio de Sanidad", deCaja("abortos"), "", ["sanidad-abortos"], "/abortos"],
       ["hospitales", "Hospitales", "Camas, públicas y privadas", "Ministerio de Sanidad", deCaja("hospitales", 1), "", ["sanidad-hospitales"], "/hospitales"],
       ["gasto-sanitario", "Gasto en sanidad pública", "Todas las administraciones, en un año", "Ministerio de Sanidad", deCaja("gasto-sanitario"), "mill. €", ["sanidad-gasto"], "/gasto-sanitario"],
+      ["dependencia", "Dependencia (SAAD)", "Personas atendidas con prestación efectiva", "Imserso", deCaja("dependencia", 2, 1), "", ["imserso-dependencia"], "/dependencia"],
     ]],
     ["Agua", [
       ["embalses", "Embalses", "Cómo de llenos están", "Transición Ecológica", { ...de(emb.history, 1, 156), hasta: emb.date }, "%", ["miteco-embalses", "miteco-embalses-historico"], "/embalses"],

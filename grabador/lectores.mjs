@@ -566,6 +566,88 @@ const registroCivil = ({ claves, campo, unidad }) => (bytes) => {
   return { filas: m.filas, columnas: [unidad] };
 };
 
+// ------------------------------------------------------------------ Imserso: Dependencia (SAAD)
+const COLS_SAAD = [
+  "solicitudes", "resoluciones de grado", "con derecho", "con PIA", "con prestación efectiva",
+  "pendientes de valoración", "pendientes de valoración ≥ 6 meses",
+  "pendientes de PIA", "pendientes de PIA ≥ 6 meses",
+  "con PIA sin prestación efectiva", "con PIA sin prestación efectiva ≥ 6 meses",
+  "prestaciones", "espera media (días)",
+];
+const EVO_SAAD = [
+  [/^solicitudes$/i, "Solicitudes"],
+  [/^resoluciones de grado$/i, "Resoluciones de grado"],
+  [/^sin grado$/i, "Sin grado"],
+  [/^personas.*con derecho/i, "Con derecho a prestación"],
+  [/^(?:resoluciones de pia|personas.*con prestaci[oó]n)$/i, "Con resolución de PIA"],
+  [/^(?:lista de espera|pers\..*sin resol\. de pia)$/i, "Pendientes de PIA"],
+  [/^prestaciones$/i, "Prestaciones"],
+];
+const fechaExcelSaad = (v) => {
+  if (typeof v === "number" && v > 39_000 && v < 60_000) return new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86_400_000).toISOString().slice(0, 7);
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(v ?? "").trim());
+  return m ? `${m[3]}-${dos(m[2])}` : null;
+};
+const enteroO = (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v * 100) / 100 : null);
+/** Informe mensual del SAAD (.xlsx): foto territorial por fases y serie histórica de cierres anuales (EVO). */
+const dependencia = (b) => {
+  const hojas = xlsx(b), m = mapa();
+  const hoja = (nombre) => { exige(hojas[nombre]?.length, `la hoja ${nombre} del SAAD`); return hojas[nombre]; };
+  const [dict, ben, pResol, pPrest, efect, espera, evo] = ["31dictsaad", "41benpresaad", "10pendResol", "10pendPrest", "12BenefEfect", "9TiempoEspera", "EVO"].map(hoja);
+  const textoFecha = [hojas["21solsaad"], dict, hojas.indsaad].filter(Boolean).flat().flat().map(([, v]) => String(v ?? "")).find((t) => /situaci[oó]n a \d+ de [a-záéíóúñ]+ de \d{4}/i.test(t));
+  const mf = /situaci[oó]n a \d+ de ([a-záéíóúñ]+) de (\d{4})/i.exec(textoFecha ?? "");
+  const nMes = mf ? MES.indexOf(mf[1].toLowerCase()) + 1 : 0;
+  exige(nMes, "la fecha del informe del SAAD");
+  const periodo = `${mf[2]}-${dos(nMes)}`;
+
+  /** Mapa territorio normalizado → { nombre, col → valor } de una hoja territorial del SAAD. */
+  const tabla = (filas, colDato) => {
+    const out = new Map();
+    for (const fila of filas) {
+      const de = Object.fromEntries(fila.map(([ref, v]) => [letras(ref), v]));
+      const nombre = typeof de.B === "string" ? de.B.replace(/\s+/g, " ").trim() : "";
+      if (!nombre || typeof de[colDato] !== "number") continue;
+      if (/^(?:á|a)mbito territorial$/i.test(nombre)) continue;
+      const clave = /^total(?:\s+nacional)?$/i.test(nombre) ? "Total Nacional" : nombre;
+      out.set(clave, de);
+    }
+    exige(out.size >= 19 && out.has("Total Nacional"), "las comunidades del SAAD");
+    return out;
+  };
+  const [tDict, tBen, tResol, tPrest, tEfect, tEspera] = [
+    tabla(dict, "D"), tabla(ben, "D"), tabla(pResol, "C"), tabla(pPrest, "C"), tabla(efect, "D"), tabla(espera, "D"),
+  ];
+  for (const [lugar, d] of tDict) {
+    const bn = tBen.get(lugar), r = tResol.get(lugar), p = tPrest.get(lugar), e = tEfect.get(lugar), t = tEspera.get(lugar);
+    exige(bn && r && p && e, `los datos de ${lugar} en el SAAD`);
+    m.pon(lugar, [
+      enteroO(d.D), enteroO(d.H), enteroO(d.T), enteroO(bn.D), enteroO(e.F),
+      enteroO(r.C), enteroO(r.H), enteroO(p.C), enteroO(p.H),
+      enteroO(e.I), enteroO(e.P), enteroO(bn.V), enteroO(t?.K),
+    ], periodo);
+  }
+
+  // Serie histórica de cierres anuales en EVO (bloque «Total Nacional», columnas C..L, excluyendo el mes en curso).
+  const cabEvo = evo.find((fila) => fila.filter(([ref, v]) => /^[C-L]\d+$/.test(ref) && fechaExcelSaad(v)).length >= 4);
+  if (cabEvo) {
+    const colsAno = cabEvo
+      .filter(([ref]) => /^[C-L]\d+$/.test(ref))
+      .map(([ref, v]) => [letras(ref), fechaExcelSaad(v)])
+      .filter(([, f]) => f && f.endsWith("-12") && f < periodo);
+    for (const fila of evo) {
+      const de = Object.fromEntries(fila.map(([ref, v]) => [letras(ref), v]));
+      const nombre = typeof de.B === "string" ? de.B.replace(/\s+/g, " ").trim() : "";
+      const canon = EVO_SAAD.find(([re]) => re.test(nombre))?.[1];
+      if (!canon) continue;
+      for (const [col, f] of colsAno) {
+        const val = enteroO(de[col]);
+        if (val != null && !m.filas.has(`evolución · ${canon} · ${f}`)) m.pon(`evolución · ${canon} · ${f}`, [val], f);
+      }
+    }
+  }
+  return { filas: m.filas, columnas: (clave) => (clave.startsWith("evolución · ") ? ["valor"] : COLS_SAAD), foto: true, ventana: true };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
@@ -596,6 +678,7 @@ export const LECTORES = {
   "cnmc-banda-ancha": cnmc, carburantes,
   "sanidad-espera": renglones, "sanidad-espera-comunidades": renglones,
   "sanidad-recetas": recetas, "sanidad-abortos": abortos, "sanidad-hospitales": hospitales, "sanidad-gasto": gastoSanitario,
+  "imserso-dependencia": dependencia,
   "cat-alquiler": gencat(["nom_territori", "codi_territorial"], { habitatges: "contratos", renda: "alquiler (€)" }, (c) => `${c("any")}-${TRIMESTRES[c("periode")] ?? c("periode")}`),
   "cat-delitos": gencat(["regi_policial_rp", "rea_b_sica_policial_abp", "t_tol_codi_penal", "tipus_de_fet"], { coneguts: "conocidos", resolts: "resueltos", detencions: "detenciones" }, (c) => `${c("any")}-${dos(c("mes"))}`),
   "cat-aire": ultimoAbierto(aireCat), "euskadi-aire": euskadi,

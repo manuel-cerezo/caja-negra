@@ -14,6 +14,7 @@ import { abortos, cuentaHospitales, gastoSanitario, hospitales, leerHospitales, 
 import { compraventasVivienda, construccionVivienda, precioSuelo } from "./caja-vivienda.mjs";
 import { preciosAlimentos } from "./caja-agricultura.mjs";
 import { matrimonios, nacimientos, nacionalidades } from "./caja-justicia.mjs";
+import { dependencia } from "./caja-dependencia.mjs";
 
 export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -453,6 +454,7 @@ export const PAGINAS = [
   { slug: "nacimientos", fuentes: ["justicia-nacimientos"], haz: ({ cada }) => nacimientos(...cada("justicia-nacimientos").map((p) => utf8(p.bytes()))) },
   { slug: "matrimonios", fuentes: ["justicia-matrimonios"], haz: ({ cada }) => matrimonios(...cada("justicia-matrimonios").map((p) => utf8(p.bytes()))) },
   { slug: "nacionalidades", fuentes: ["justicia-nacionalidades"], haz: ({ cada }) => nacionalidades(...cada("justicia-nacionalidades").map((p) => utf8(p.bytes()))) },
+  { slug: "dependencia", fuentes: ["imserso-dependencia"], haz: ({ todos, antes }) => dependencia(todos("imserso-dependencia"), antes) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */

@@ -484,6 +484,11 @@ describe("la lista de fuentes", () => {
     expect(problema(Buffer.from("<table><tr><td>GASTO FARMAC&Eacute;UTICO A TRAV&Eacute;S DE RECETA OFICIAL</td></tr></table>"), recetas)).toBeNull();
     expect(problema(Buffer.from("<p>Mantenimiento</p>"), recetas)).toMatch(/no trae/);
   });
+  it("encuentra el Excel mensual del SAAD en la página del Imserso", () => {
+    const saad = fuentesDe("2026-12-29").find((f) => f.id === "imserso-dependencia");
+    const html = '<a href="/documents/20123/11151734/estsisaad_20261130.xlsx/90346f8d-d359-3dd4-0c6b-b67c66b10f2e">Informe mensual</a>';
+    expect(saad.enlace.exec(html)?.[1]).toBe("/documents/20123/11151734/estsisaad_20261130.xlsx/90346f8d-d359-3dd4-0c6b-b67c66b10f2e");
+  });
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);
     for (const p of PERIODOS) expect(p.sigue, p.familia).toBeGreaterThanOrEqual(p.tarda - p.empieza);

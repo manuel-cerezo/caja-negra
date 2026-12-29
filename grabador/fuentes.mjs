@@ -23,6 +23,7 @@ const SANIDAD = { organismo: "Ministerio de Sanidad", condiciones: "Reutilizaci�
 const MIVAU = { organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "Aviso legal: reutilización con cita de la fuente y la fecha. https://www.mivau.gob.es/ministerio/aviso-legal", tipo: "csv" };
 const MAPA = { organismo: "Ministerio de Agricultura, Pesca y Alimentación", condiciones: "Aviso legal: reutilización sin autorización expresa citando la fuente y la fecha. https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal" };
 const JUSTICIA = { organismo: "Ministerio de la Presidencia, Justicia y Relaciones con las Cortes", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.justicia.es/aviso-legal", tipo: "csv" };
+const IMSERSO = { organismo: "Instituto de Mayores y Servicios Sociales (Imserso)", condiciones: "Condiciones generales del Real Decreto 1495/2011 (citar «Origen de los datos: Imserso» y la fecha). https://imserso.es/aviso-legal" };
 const CATALOGO = { organismo: "datos.gob.es", condiciones: "Condiciones generales del Real Decreto 1495/2011. https://datos.gob.es/es/aviso-legal", usa: "/catalogo", tipo: "csv", filasMax: 20_001 };
 
 const conParametros = (base, parametros) => `${base}?${new URLSearchParams(parametros)}`;
@@ -111,6 +112,11 @@ const FIJAS = [
   { id: "sanidad-abortos", nombre: "Abortos: total, edad, comunidad y motivo", ...SANIDAD, tipo: "html", contiene: "Total I.V.E.", url: "https://www.sanidad.gob.es/areas/promocionPrevencion/embarazo/datosEstadisticos.htm" },
   // Los dos puntos de «Real..xls» están así en la web.
   { id: "sanidad-gasto", nombre: "Gasto sanitario público, 2002-2024", ...SANIDAD, tipo: "xls", url: "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/gastoSanitario2005/tablasEstEGSP/egspGastoReal..xls" },
+  {
+    id: "imserso-dependencia", nombre: "Dependencia (SAAD): solicitudes, espera y prestaciones por comunidad", ...IMSERSO, usa: "/dependencia", tipo: "zip",
+    pagina: "https://imserso.es/el-imserso/documentacion/estadisticas/sistema-autonomia-atencion-dependencia-saad/estadisticas-mensual",
+    enlace: /href="([^"]*\/documents\/[^"]*estsisaad_\d{8}\.xlsx[^"]*)"/i,
+  },
   { id: "cat-alquiler", nombre: "Alquiler medio por municipio, desde 2024", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qww9-bvhh.csv", { $where: "`any` >= 2024", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   { id: "cat-delitos", nombre: "Delitos conocidos por los Mossos, desde 2025", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qnyt-emjc.csv", { $where: "`any` >= 2025", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
