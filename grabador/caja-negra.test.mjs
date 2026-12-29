@@ -489,6 +489,12 @@ describe("la lista de fuentes", () => {
     const html = '<a href="/documents/20123/11151734/estsisaad_20261130.xlsx/90346f8d-d359-3dd4-0c6b-b67c66b10f2e">Informe mensual</a>';
     expect(saad.enlace.exec(html)?.[1]).toBe("/documents/20123/11151734/estsisaad_20261130.xlsx/90346f8d-d359-3dd4-0c6b-b67c66b10f2e");
   });
+  it("reconoce los enlaces de pensiones y pensionistas de la Seguridad Social", () => {
+    const de = (id) => fuentesDe("2026-12-29").find((f) => f.id === id);
+    expect(de("ss-pensiones-provincias").enlace.exec('<a href="/wps/wcm/connect/wss/id/202612_Avance+provincial.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("202612_Avance+provincial.xlsx");
+    expect(de("ss-pensiones-mensual").enlace.exec('<a href="/wps/wcm/connect/wss/id/202612_Avance%20mensual.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("202612_Avance%20mensual.xlsx");
+    expect(de("ss-pensionistas").enlace.exec('<a href="/wps/wcm/connect/wss/id/PTAS202611.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("PTAS202611.xlsx");
+  });
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);
     for (const p of PERIODOS) expect(p.sigue, p.familia).toBeGreaterThanOrEqual(p.tarda - p.empieza);

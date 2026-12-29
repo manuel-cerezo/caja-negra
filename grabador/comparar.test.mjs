@@ -252,6 +252,52 @@ describe("los lectores", () => {
     expect((await uno("ss-afiliados", d(21), d(22.5))).cambios).toEqual([{ tipo: "corregida", clave: "Albacete · 202611", periodo: "202611", antes: 21, ahora: 22.5, avisada: null }]);
     await expect(async () => lee("ss-afiliados", Buffer.from('STUB="A";\nVALUES("A")="x","y";\nDATA=\n1;\n'))).rejects.toThrow(/tantos datos/);
   });
+  it("Seguridad Social: pensiones provinciales, serie mensual y pensionistas", async () => {
+    const celda = (ref, v) => (v === null || v === undefined ? "" : typeof v === "number" ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="str"><v>${v}</v></c>`);
+    const fila = (n, vals) => `<row r="${n}">${vals.map((v, i) => celda(`${"ABCDEFGHIJ"[i]}${n}`, v)).join("")}</row>`;
+    const libro = (hojas) => {
+      const entradas = Object.entries(hojas);
+      return zipSync({
+        "xl/workbook.xml": strToU8(`<workbook><sheets>${entradas.map(([name], i) => `<sheet name="${name}" sheetId="${i + 1}" r:id="r${i + 1}"/>`).join("")}</sheets></workbook>`),
+        "xl/_rels/workbook.xml.rels": strToU8(`<Relationships>${entradas.map((_, i) => `<Relationship Id="r${i + 1}" Target="worksheets/s${i + 1}.xml"/>`).join("")}</Relationships>`),
+        "xl/sharedStrings.xml": strToU8(""),
+        ...Object.fromEntries(entradas.map(([, filas], i) => [`xl/worksheets/s${i + 1}.xml`, strToU8(`<worksheet><sheetData>${filas.map((f, j) => fila(j + 1, f)).join("")}</sheetData></worksheet>`)])),
+      });
+    };
+    const lugares = Array.from({ length: 52 }, (_, i) => (i ? `Prov ${i}` : "TOTAL"));
+    const provLibro = (mes, mediaTotal) => {
+      const hoja = (m) => [["NÚMERO"], [], [mes], [], ["COMUNIDADES"], ["", "Número"], ...lugares.map((l, i) => [l, 100 + i, m, 1000, 200 + i, 1500, 2000, 300 + i, 900, 3000])];
+      return libro({ "Página 1": hoja(1200), "Página 2": hoja(mediaTotal) });
+    };
+    const revProv = await uno("ss-pensiones-provincias", provLibro("1 DE DICIEMBRE DE 2026", 1379.33), provLibro("1 DE DICIEMBRE DE 2026", 1380.1));
+    expect(revProv.recuentos).toEqual({ corregida: 52 });
+    expect(revProv.cambios.find((c) => c.clave === "España · Orfandad")).toMatchObject({ columna: "pensión media (€/mes)", periodo: "2026-12", antes: 1379.33, ahora: 1380.1 });
+    expect((await uno("ss-pensiones-provincias", provLibro("1 DE DICIEMBRE DE 2026", 1379.33), provLibro("1 DE ENERO DE 2027", 1390))).recuentos).toEqual({ actualizada: 52 });
+
+    const mesesCortos = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const mensualLibro = (anos, valorNov) => {
+      const filas = (esNum) => [
+        ["TÍTULO"], [], [], ["PERIODO"],
+        ...anos.flatMap((a) => mesesCortos.map((m, i) => [i ? "" : a, m, 10, 20, 30, 40, 50, a === 2026 && m === "Nov" && esNum ? valorNov : 100])),
+        ["", "", "% de variación anual"],
+        [2026, "Nov", 1, 2, 3, 4, 5, 999],
+      ];
+      return libro({ "Nº Pens. Clases": filas(true), "P. Media €": filas(false), "Importe €": filas(false) });
+    };
+    expect((await uno("ss-pensiones-mensual", mensualLibro([2025, 2026], 100), mensualLibro([2025, 2026], 105))).cambios).toEqual([
+      { tipo: "corregida", clave: "Total · 2026-11", columna: "pensiones", periodo: "2026-11", antes: 100, ahora: 105, avisada: null },
+    ]);
+    // Al cambiar de año, los meses que salen por delante cuentan como «fuera» y los nuevos como «nueva».
+    expect((await uno("ss-pensiones-mensual", mensualLibro([2025, 2026], 100), mensualLibro([2026, 2027], 100))).recuentos).toEqual({ nueva: 72, fuera: 72 });
+
+    const ptasLibro = (mes, importe) => libro({
+      "Principales datos": [[`PENSIONISTAS EN ALTA A ${mes}`], [], ["COMUNIDAD"], ["", "Número"], ...lugares.map((l, i) => [l, 1000 + i, i ? 1500 : importe, 1.11, 72.2])],
+    });
+    expect((await uno("ss-pensionistas", ptasLibro("1 DE NOVIEMBRE DE 2026", 1525.26), ptasLibro("1 DE NOVIEMBRE DE 2026", 1526))).cambios).toEqual([
+      { tipo: "corregida", clave: "España", columna: "importe medio (€/mes)", periodo: "2026-11", antes: 1525.26, ahora: 1526, avisada: null },
+    ]);
+    expect((await uno("ss-pensionistas", ptasLibro("1 DE NOVIEMBRE DE 2026", 1525.26), ptasLibro("1 DE DICIEMBRE DE 2026", 1530))).recuentos).toEqual({ actualizada: 1 });
+  });
   it("una clave repetida es un fallo, no se pisa en silencio", async () => {
     const f = "\uFEFFa;Provincias;Periodo;Total\r\n;x;2026T1;1\r\n;x;2026T1;2\r\n";
     await expect(async () => lee("ine-paro-provincias", f)).rejects.toThrow(/clave repetida/);

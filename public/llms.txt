@@ -37,6 +37,7 @@ Herramientas:
 - [Carburantes](https://cajanegra.manuelcerezo.com/carburantes): el precio de la gasolina y del diésel
 - [Electricidad](https://cajanegra.manuelcerezo.com/electricidad): de dónde sale la luz de cada semana
 - [Paro](https://cajanegra.manuelcerezo.com/paro): el paro y los afiliados, por provincia
+- [Pensiones](https://cajanegra.manuelcerezo.com/pensiones): número y pensión media contributiva por provincia y clase, evolución desde 2006 y diferencia entre pensiones y pensionistas, con datos de la Seguridad Social
 - [Tráfico](https://cajanegra.manuelcerezo.com/trafico): los muertos en carretera
 - [Indicadores](https://cajanegra.manuelcerezo.com/indicadores): inflación, PIB, población, vivienda y turismo
 - [Defunciones](https://cajanegra.manuelcerezo.com/defunciones): las muertes de cada semana, en España y por comunidades

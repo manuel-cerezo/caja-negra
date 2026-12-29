@@ -14,6 +14,7 @@
 import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
+const SEG_SOCIAL = { organismo: "Ministerio de Inclusión, Seguridad Social y Migraciones", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal" };
 const INE = { organismo: "Instituto Nacional de Estadística", condiciones: "CC BY 4.0. https://www.ine.es/dyngs/AYU/index.htm?cid=125" };
 const EUROSTAT = { organismo: "Eurostat", condiciones: "CC BY 4.0. https://ec.europa.eu/eurostat/help/copyright-notice", tipo: "json", contiene: '"value"' };
 const SEPE = { organismo: "Servicio Público de Empleo Estatal (SEPE)", condiciones: "CC BY 4.0, según su ficha en datos.gob.es", tipo: "csv" };
@@ -41,6 +42,7 @@ const mivauCsv = (tabla) => `https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIV
 const MAPA_PRECIOS = "https://www.mapa.gob.es/dam/mapa/contenido/alimentacion/servicios/observatorio-de-precios-de-los-alimentos/sistema-de-informacion-de-precios-origen---destino/cuadro-de-precios-semanales.xlsx";
 const JUSTICIA_DATOS = "https://datos.justicia.es/catalogo-de-datos/-/datalabnfs";
 const SEPE_DATOS = "https://sede.sepe.gob.es/es/portaltrabaja/resources/sede/datos_abiertos/datos";
+const SS_PENSIONES = "https://www.seg-social.es/wps/portal/wss/internet/EstadisticasPresupuestosEstudios/Estadisticas/EST23";
 
 /** Las que se piden siempre igual. */
 const FIJAS = [
@@ -58,10 +60,23 @@ const FIJAS = [
   { id: "ine-tablas-padron", nombre: "Tablas del padrón y cuándo se cambiaron", ...INE, usa: "/padron", tipo: "json", url: "https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/DPOP" },
   {
     // Las dos primeras noches son huecos: usaba el enlace directo al fichero, que la Seguridad Social ha quitado.
-    id: "ss-afiliados", nombre: "Afiliados medios por provincia, total de regímenes y de sexos", organismo: "Ministerio de Inclusión, Seguridad Social y Migraciones", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.seg-social.es/wps/portal/wss/internet/AvisoLegal", usa: "/paro", tipo: "texto", contiene: "DATA=",
+    id: "ss-afiliados", nombre: "Afiliados medios por provincia, total de regímenes y de sexos", ...SEG_SOCIAL, usa: "/paro", tipo: "texto", contiene: "DATA=",
     pagina: "https://w6.seg-social.es/PXWeb/pxweb/es/Afiliados%20en%20alta%20laboral/Afiliados%20en%20alta%20laboral__Afiliados%20Medios/03m.%20Por%20sexo,%20provincia%20y%20regimen.px/",
     formulario: elegirAfiliados,
     monta: ([destino]) => `${destino.split("?")[0]}?downloadfile=FileTypePX`,
+  },
+  // eSTADISS usa reCAPTCHA y sesión XSLT; la Seguridad Social publica las mismas tablas mensuales en .xlsx en EST23 (OD-113).
+  {
+    id: "ss-pensiones-provincias", nombre: "Pensiones contributivas por provincia y clase, avance mensual", ...SEG_SOCIAL, usa: "/pensiones", tipo: "zip",
+    pagina: `${SS_PENSIONES}/ee1edbd1-84be-4848-91b1-f2e3e840dffe`, enlace: /href="([^"]*Avance(?:\+|%20)provincial\.xlsx[^"]*)"/i,
+  },
+  {
+    id: "ss-pensiones-mensual", nombre: "Pensiones contributivas por clase, serie histórica y mensual", ...SEG_SOCIAL, usa: "/pensiones", tipo: "zip",
+    pagina: `${SS_PENSIONES}/ee1edbd1-84be-4848-91b1-f2e3e840dffe`, enlace: /href="([^"]*Avance(?:\+|%20)mensual\.xlsx[^"]*)"/i,
+  },
+  {
+    id: "ss-pensionistas", nombre: "Pensionistas en alta por provincia y serie desde 2006", ...SEG_SOCIAL, usa: "/pensiones", tipo: "zip",
+    pagina: `${SS_PENSIONES}/26bce586-014b-4c4e-9484-009cee21e271`, enlace: /href="([^"]*PTAS\d{6}\.xlsx[^"]*)"/i,
   },
   { id: "mivau-valor-tasado", nombre: "Valor tasado de la vivienda", organismo: "Ministerio de Vivienda y Agenda Urbana", condiciones: "CC BY 4.0, según su ficha en datos.gob.es", usa: "/vivienda", tipo: "csv", url: "https://cdn.mivau.gob.es/portal-web-mivau/Datos_MIVAU/CSV/VDP006_01.csv" },
   { id: "mivau-compraventas", nombre: "Compraventas de viviendas por provincia", ...MIVAU, usa: "/compraventas-vivienda", url: mivauCsv("003"), contiene: "NUM_TRANSACCIONES" },
