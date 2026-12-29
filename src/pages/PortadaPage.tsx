@@ -121,6 +121,7 @@ const DESTACADAS: Record<string, [string, string][]> = {
   Trabajo: [["Paro", "epa"], ["afiliados", "afiliados"]],
   Economía: [["PIB", "pib"], ["turistas en un mes", "turistas"]],
   "Población y muertes": [["Población", "poblacion"], ["defunciones en una semana", "defunciones"]],
+  "Registro Civil": [["Nacimientos en un mes", "nacimientos"], ["matrimonios", "matrimonios"]],
   "Carretera y delitos": [["Muertos en carretera este año", "trafico"]],
   Sanidad: [["En lista de espera para operarse", "espera"]],
   Educación: [["Estudiantes universitarios", "universidades"]],

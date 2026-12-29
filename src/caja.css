@@ -145,6 +145,8 @@
   }
   @media (width >= 60rem) {
     .traza__pie { display: flex; }
+    /* Un tema con una o dos fuentes no puede ser más estrecho que su nombre */
+    .traza__tema, .traza__pie span { min-inline-size: 3.75rem; }
     .tema, .fila { grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); }
     .fila--marca { grid-template-columns: 1rem minmax(0, 18rem) minmax(0, 1fr); }
     .dato { grid-template-columns: 0.75rem minmax(0, 1fr) 14rem 7rem 11rem 9rem; column-gap: var(--sv-space-5); }

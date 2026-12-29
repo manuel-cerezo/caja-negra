@@ -17,6 +17,8 @@ export function alquilerEuskadi(territorios, municipios) {
   const total = principal.lugares.find((lugar) => lugar.codigo === "euskadi");
   const hasta = periodos.at(-1), renta = total?.renta.at(-1), contratos = total?.contratos.at(-1);
   if (!Number.isFinite(renta) || !Number.isInteger(contratos)) throw new Error("Falta el total de Euskadi");
+  // En el gráfico van Euskadi y sus tres territorios; los tamaños de municipio, en la tabla.
+  const enGrafico = principal.lugares.filter((l) => !/hab\./.test(l.nombre));
   const nota = "Contratos de vivienda habitual colectiva por trimestre de inicio, según las fianzas depositadas.";
   return {
     slug: "alquiler-euskadi", fuentes: FUENTES_EMAL, hasta, registro,
@@ -25,8 +27,8 @@ export function alquilerEuskadi(territorios, municipios) {
       { valor: contratos, decimales: 0, unidad: "contratos", texto: "con fianza depositada en Euskadi" },
     ],
     graficos: [
-      { titulo: "Renta mensual media", nota, periodos, unidad: "€/mes", decimales: 2, series: principal.lugares.map((l) => ({ nombre: l.nombre, valores: l.renta })) },
-      { titulo: "Contratos con fianza", nota, periodos, unidad: "contratos", decimales: 0, desdeCero: true, series: principal.lugares.map((l) => ({ nombre: l.nombre, valores: l.contratos.map((v) => typeof v === "number" ? v : null) })) },
+      { titulo: "Renta mensual media", nota, periodos, unidad: "€/mes", decimales: 2, series: enGrafico.map((l) => ({ nombre: l.nombre, valores: l.renta })) },
+      { titulo: "Contratos con fianza", nota, periodos, unidad: "contratos", decimales: 0, desdeCero: true, series: enGrafico.map((l) => ({ nombre: l.nombre, valores: l.contratos.map((v) => typeof v === "number" ? v : null) })) },
     ],
     tablas: tablas.map(({ id, titulo, lugares }) => ({
       titulo,
