@@ -259,7 +259,9 @@ AEMET solo está en el servidor. Los precios de los [carburantes](#carburantes) 
   apartado se queda en `refs/apartados/<dato>` del clon. Si lo que falla es `main`, o no se encuentra al
   culpable, no se sube nada, falla la tanda entera y se repite en la siguiente. Tampoco se culpa a ningún
   dato si a las pruebas solo les ha faltado tiempo (`Test timed out`), que pasa con la máquina muy
-  cargada: se reintenta y, si no sale, la tanda falla y se repite.
+  cargada: se reintenta y, si no sale, la tanda falla y se repite. Para que no pase, antes de cada
+  intento se espera a que baje la carga (10 minutos como mucho) y se lanzan 3 pruebas a la vez
+  (`scripts/servidor/calma.mjs`, también en los carburantes).
 - **Embalses:** la lluvia, los ríos, la electricidad y las aguas subterráneas van en la misma pasada y
   son opcionales: si fallan, el boletín se publica igual y queda un aviso. Con boletín nuevo se rehacen
   las [miniaturas](#miniaturas-al-compartir), también opcionales.

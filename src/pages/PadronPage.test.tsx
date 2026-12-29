@@ -120,12 +120,14 @@ describe("/padron", () => {
   it("searches with the keyboard: Enter opens the first one and takes the focus to it", async () => {
     const user = userEvent.setup();
     render(app("/padron"));
-    const field = screen.getByRole("searchbox", { name: "Busca un municipio" });
-    await user.type(field, "la coruña");
+    const field = screen.getByLabelText("Busca un municipio", { selector: "input[type=search]" });
+    // All at once: letter by letter, the page is drawn again with each one.
+    await user.click(field);
+    await user.paste("la coruña");
     const list = await screen.findByRole("list", { name: "Municipios" });
     expect(within(list).getAllByRole("link")[0]).toHaveAttribute("href", "/padron?m=15030");
     await user.type(field, "{Enter}");
-    await waitFor(() => expect(screen.getByRole("heading", { name: "A Coruña" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByText("A Coruña", { selector: "h2" })).toHaveFocus());
     expect(field).toHaveValue("");
     expect(screen.queryByRole("list", { name: "Municipios" })).toBeNull();
   });
@@ -133,7 +135,8 @@ describe("/padron", () => {
   it("says when nothing has that name", async () => {
     const user = userEvent.setup();
     render(app("/padron"));
-    await user.type(screen.getByRole("searchbox"), "xyzw");
+    await user.click(screen.getByLabelText("Busca un municipio", { selector: "input[type=search]" }));
+    await user.paste("xyzw");
     expect(await screen.findByText(/Ningún municipio se llama así/)).toBeInTheDocument();
   });
 });

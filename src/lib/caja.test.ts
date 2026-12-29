@@ -57,7 +57,8 @@ describe("lo que cambió anoche, en palabras", () => {
   it("una fuente recién llegada no se compara hasta su segunda noche", () => {
     const nueva = fuentes.find((f) => f.desde)!;
     expect(comparada({ ...noche, noche: nueva.desde! }, nueva)).toBe(false);
-    expect(comparada({ ...noche, noche: "2026-12-30" }, nueva)).toBe(true);
+    const siguiente = new Date(Date.parse(nueva.desde!) + 86_400_000).toISOString().slice(0, 10);
+    expect(comparada({ ...noche, noche: siguiente }, nueva)).toBe(true);
     expect(comparada(noche, fuentes.find((f) => f.id === "carburantes")!)).toBe(true);
   });
 

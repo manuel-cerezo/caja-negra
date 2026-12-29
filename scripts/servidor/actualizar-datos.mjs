@@ -34,6 +34,7 @@
 //   DATOS_TURNO        orden que da turno a los trabajos pesados. Por defecto `turno --corto`, si
 //                      existe; vacía, ninguna
 //   DATOS_ESPERA       segundos de espera tras el primer fallo de red o de push (30)
+//   CALMA_MINUTOS      minutos que se espera, como mucho, a que baje la carga del servidor (10)
 //   DATOS_AHORA        la fecha y la hora de España, para las pruebas (2026-12-29T11:20)
 // Sale con 0 si la tanda ha ido bien, aunque falle algún dato (de cada uno avisa su unidad), con 75
 // si ya hay otra en marcha y con 1 si falla la tanda entera. Sin DATOS_UNIDAD, a mano, también con 1
@@ -48,6 +49,7 @@ import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { lista } from "../lista.mjs";
+import { POCAS_A_LA_VEZ, esperaCalma } from "./calma.mjs";
 import { leerVariable } from "./carburantes-servidor.mjs";
 import {
   TAREAS,
@@ -98,7 +100,7 @@ const log = (texto) => console.log(texto);
 const aviso = (texto) => console.log(`${enJournal ? "<4>" : ""}AVISO: ${texto}`);
 const error = (texto) => console.log(`${enJournal ? "<3>" : ""}ERROR: ${texto}`);
 
-const entorno = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+const entorno = { ...process.env, ...POCAS_A_LA_VEZ, GIT_TERMINAL_PROMPT: "0" };
 // Con estas dos, el hook pre-push se salta las comprobaciones.
 delete entorno.CI;
 delete entorno.GITHUB_ACTIONS;
@@ -410,6 +412,7 @@ async function apartaMalos(pedidos, salidaDelPush) {
   const comprueba = async (lista) => {
     if (++vueltas > MAX_COMPROBACIONES) throw new Error("El hook falla y no se encuentra por qué dato. No se ha publicado nada.");
     log(`Paso las comprobaciones del hook con ${lista.map((p) => p.tarea.nombre).join(", ") || "main sin datos nuevos"}.`);
+    await esperaCalma({ log });
     monta(lista);
     // El mismo hook, sin subir nada: por la entrada recibe qué se subiría.
     const orden = ["sh", "-c", 'echo "refs/heads/main 1 refs/heads/main 0" | .githooks/pre-push'];
@@ -437,6 +440,7 @@ async function apartaMalos(pedidos, salidaDelPush) {
 async function sube(pedidos) {
   let quedan = pedidos;
   for (let intento = 1; ; ) {
+    await esperaCalma({ log });
     quedan = await integra(quedan);
     if (!quedan.length) return;
     // Sin el hook no se sube.

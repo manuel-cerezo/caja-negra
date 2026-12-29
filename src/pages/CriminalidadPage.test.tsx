@@ -59,21 +59,22 @@ describe("the page of known crime", () => {
 
   it("can't be sorted: the provinces stay in alphabetical order", () => {
     render(page());
-    const table = screen.getAllByRole("table")[1];
-    const names = within(table).getAllByRole("rowheader").map((th) => th.textContent);
+    // By selector: by role, each look goes through the whole page, and on a busy machine the test runs out of time.
+    const table = document.querySelectorAll("table")[1];
+    const names = [...table.querySelectorAll("th[scope=row]")].map((th) => th.textContent);
     expect(names).toEqual([...CRIME_PLACES.map((p) => p.name), "España"]);
-    expect(within(table).queryByRole("button")).toBeNull();
+    expect(table.querySelector("button, [role=button]")).toBeNull();
   });
 
   it("opens with the province of the address and changes with the list", async () => {
     render(page("/criminalidad?provincia=soria"));
-    expect(screen.getByRole("heading", { name: "De qué delitos se trata, en Soria" })).toBeInTheDocument();
+    expect(screen.getByText("De qué delitos se trata, en Soria", { selector: "h2" })).toBeInTheDocument();
     expect(await screen.findByText("Gráfico")).toBeInTheDocument();
     // Soria has never had 100 homicides: the cases, without a percentage.
-    const homicides = within(screen.getAllByRole("table")[0]).getByRole("row", { name: /^Homicidios y asesinatos/ });
+    const homicides = [...document.querySelectorAll("table")[0].rows].find((row) => row.textContent!.startsWith("Homicidios y asesinatos"))!;
     expect(within(homicides).getByText("pocos casos")).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByRole("combobox"), "Madrid");
-    expect(screen.getByRole("heading", { name: "Desde 2016, en Madrid" })).toBeInTheDocument();
+    await userEvent.selectOptions(document.querySelector("select")!, "Madrid");
+    expect(screen.getByText("Desde 2016, en Madrid", { selector: "h2" })).toBeInTheDocument();
     expect(screen.getAllByText(formatCases(data.provinces["28"].now[0])).length).toBeGreaterThan(1);
   });
 

@@ -59,7 +59,7 @@ describe("the page of fixed broadband", () => {
   it("sorts the provinces by their share of fibre and by their lines per person", async () => {
     render(page());
     expect(await screen.findByText("Gráfico")).toBeInTheDocument();
-    const table = screen.getAllByRole("table")[1];
+    const table = document.querySelectorAll("table")[1];
     // By selector: by role, each look goes through the 53 rows, and on a busy machine the test runs out of time.
     const first = () => table.querySelector("tbody > tr:first-child > th[scope=row]")!.textContent;
     const head = within(table.querySelector("thead")!);
@@ -74,7 +74,7 @@ describe("the page of fixed broadband", () => {
 
   it("says «sin dato» where the source has no lines", () => {
     render(page());
-    const rows = within(screen.getAllByRole("table")[0]).getAllByRole("row");
+    const rows = [...document.querySelectorAll("table")[0].rows];
     // The oldest year has neither fibre nor its share nor «Otras».
     expect(within(rows.at(-1)!).getAllByText("sin dato")).toHaveLength(3);
     expect(within(rows[1]).getByText(formatShare(shareOf(last, "fibre")!))).toBeInTheDocument();
