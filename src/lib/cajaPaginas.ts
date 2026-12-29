@@ -10,6 +10,8 @@ export interface TextoPagina {
   notas: [string, string][];
   /** De dónde sale y qué hemos hecho. */
   origen: string;
+  relacionada?: { ruta: string; texto: string };
+  ficha?: string;
 }
 
 export const TEXTOS: Record<string, TextoPagina> = {
@@ -45,9 +47,24 @@ export const TEXTOS: Record<string, TextoPagina> = {
     notas: [
       ["Son contratos nuevos.", "Es lo que firma quien entra ahora, no lo que paga quien ya vivía allí."],
       ["Es la media por piso.", "No tiene en cuenta si son grandes o pequeños: un municipio puede salir más caro porque sus casas son mayores."],
-      ["Por qué solo Cataluña.", "De momento es la única comunidad cuyo alquiler guardamos."],
+      ["Cómo se compara con Euskadi.", "Cataluña usa los contratos de alquiler de vivienda con fianza depositada en el INCASÒL. La EMAL vasca usa el depósito del Gobierno Vasco y limita esta serie a vivienda libre habitual colectiva, por trimestre de inicio. Cada registro cubre los contratos con fianza depositada según sus propios criterios."],
     ],
+    relacionada: { ruta: "/alquiler-euskadi", texto: "Alquiler en Euskadi" },
     origen: "Generalitat de Catalunya, alquiler medio por municipio, a partir de las fianzas depositadas. Hemos calculado cuánto cambia en un año.",
+  },
+  "alquiler-euskadi": {
+    h1: "Cuánto cuesta alquilar en Euskadi",
+    titulo: "Precio del alquiler en Euskadi por municipio",
+    descripcion: "Renta media mensual y contratos de alquiler iniciados cada trimestre en Euskadi, con las fianzas depositadas y el desglose de la EMAL.",
+    lema: "La renta media y los contratos con fianza depositada, por territorio y municipio.",
+    notas: [
+      ["Qué viviendas entran.", "Viviendas libres habituales colectivas con contrato de vivienda habitual. La EMAL las agrupa por trimestre de inicio del contrato. Solo entran las fianzas depositadas en el Gobierno Vasco y registradas hasta la fecha indicada."],
+      ["Qué cubren las tablas.", "El desglose trimestral por municipio abarca los de más de 20.000 habitantes. El total de Euskadi incluye municipios de todos los tamaños. La EMAL revisa las cifras provisionales cuando llegan nuevos registros."],
+      ["Cómo se compara con Cataluña.", "La serie catalana usa las fianzas de contratos de alquiler de vivienda depositadas en el INCASÒL. La cobertura de cada registro y la selección de viviendas de la EMAL condicionan la comparación entre las dos medias."],
+    ],
+    relacionada: { ruta: "/alquiler-cataluna", texto: "Alquiler en Cataluña" },
+    ficha: "https://opendata.euskadi.eus/estadistica/tablas-estadisticas-de-la-estadistica-del-mercado-de-alquiler-emal-2016-2020-hasta-el-2-trimestre-de-2020/webopd00-dataset/es/",
+    origen: "Gobierno Vasco, Estadística del Mercado de Alquiler (EMAL), CC BY 4.0. Hemos seleccionado las tablas de contratos iniciados y ordenado las cifras publicadas.",
   },
   contratos: {
     h1: "Cuántos contratos de trabajo se firman",

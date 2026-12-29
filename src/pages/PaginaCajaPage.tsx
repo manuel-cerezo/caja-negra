@@ -36,6 +36,7 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
       <p className="mb-4 text-muted">
         Último dato: {hastaCuando(datos.hasta)}
         {datos.actualizado ? ` · Actualizado el ${formatDate(datos.actualizado)}` : ""}.
+        {datos.registro && ` Datos provisionales de contratos registrados hasta el ${formatDate(datos.registro)}.`}
       </p>
       <Cifras>
         {datos.cifras.map((c) => (
@@ -73,8 +74,13 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
           )}
         </ul>
       </section>
+      {textos.relacionada && (
+        <p className="mt-4"><Link className="sv-link" to={textos.relacionada.ruta}>{textos.relacionada.texto}</Link></p>
+      )}
       <p className="mt-10 max-w-2xl text-xs leading-relaxed text-muted">
-        Fuente: {textos.origen} Quien publica los datos no participa en esta página ni la respalda. Salen de la copia que guardamos{" "}
+        Fuente: {textos.origen}{" "}
+        {textos.ficha && <><a href={textos.ficha} className="sv-link">Ficha oficial y descargas</a>.{" "}</>}
+        Quien publica los datos no participa en esta página ni la respalda. Salen de la copia que guardamos{" "}
         <Link to={COMO_PATH} className="sv-link">
           cada noche
         </Link>

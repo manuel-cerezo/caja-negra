@@ -5,7 +5,7 @@ Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
-(«Antes 8.069, ahora 8.297») en las 61 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+(«Antes 8.069, ahora 8.297») en las 73 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
 [`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
@@ -112,7 +112,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 
 ## La caja negra
 
-Un programa aparte graba cada noche en el servidor, tal como están, 61 fuentes públicas, y otro compara cada
+Un programa aparte graba cada noche en el servidor, tal como están, 73 fuentes públicas, y otro compara cada
 grabación con la anterior. Esos dos programas viven en otro repositorio; aquí solo se lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
@@ -122,10 +122,11 @@ grabado, y se usan los ficheros ya publicados.
   de la primera noche salen del historial de git de esta web y están a mano en `src/data/cambiosAnteriores.json`.
   No publica menos noches de las que ya había.
 - **Las páginas nuevas** (`npm run caja`, `scripts/actualizar-caja.mjs`, con la lógica en `scripts/caja.mjs`):
-  `public/data/caja/*.json`, con las veintiuna páginas que no tenían datos en esta web (comida, precios semanales
-  de alimentos frescos, vivienda por comunidades, compraventas, precio del suelo y construcción de viviendas, listas de
-  espera, alquiler y delitos en Cataluña, contratos, deuda pública, aire de Cataluña y de Euskadi, recetas, abortos,
-  hospitales, gasto sanitario, y nacimientos, matrimonios y nacionalidades del Registro Civil), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
+  `public/data/caja/*.json`, con las veintiocho páginas que no tenían datos en esta web (comida, precios semanales
+  de alimentos frescos, vivienda por comunidades, compraventas, precio del suelo y construcción de viviendas, alquiler en
+  Cataluña y Euskadi, listas de espera, delitos en Cataluña, contratos, empleo público, deuda pública, impuestos,
+  pensiones, ingreso mínimo vital, dependencia, aire de Cataluña y de Euskadi, recetas, abortos, hospitales, gasto
+  sanitario, universidades, y nacimientos, matrimonios y nacionalidades del Registro Civil), y rehace la copia de los [terremotos](#terremotos). Una página que no se deja leer, o que
   sale con mucho menos que la anterior, no se toca y se avisa. Sus textos están en `src/lib/cajaPaginas.ts`.
 - **El cambio de mes y de año** (OD-109): las fuentes con el mes o el año en la dirección se graban por periodos, cada uno
   como una fuente aparte (`cat-aire-2027-01`, `sepe-paro-2027`). Aquí son una sola, sin el periodo en el nombre: `familia()`
@@ -179,10 +180,23 @@ grabado, y se usan los ficheros ya publicados.
   MAPA desde 2004; y `scripts/caja-justicia.mjs` lee los CSV anuales del Registro Civil (DICIREG) en `datos.justicia.es`
   para nacimientos, matrimonios y adquisiciones de nacionalidad (en 2024 y 2025 el histórico de `pasado.json` suma
   registros individuales y libros físicos, hasta que DICIREG completó su despliegue en septiembre de 2025).
-- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 61. Solo
+- **Pensiones** (`scripts/caja-pensiones.mjs`, OD-113): salen de los libros oficiales `.xlsx` que publica cada mes la
+  Seguridad Social en `EST23` (avances mensual y provincial a día 1 del mes en curso y estadística detallada de
+  pensionistas del mes anterior, permitidos por `robots.txt` y reutilizables citando fuente y fecha según su aviso
+  legal; eSTADISS lleva reCAPTCHA y no se usa). La página `/pensiones` separa expresamente pensiones de pensionistas,
+  muestra la pensión media por provincia y clase, la evolución desde 2016 y la serie pensiones/pensionistas desde 2006.
+- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 73. Solo
   se publican cifras de las que permiten reutilizarlas.
 - **Feed**: `cambios.xml`, un RSS con las cifras que cambiaron, sale del build.
 - **Cuándo**: la tarea `caja-negra` del servidor, a las 9:20 y a las 11:20. No tiene acción en GitHub (`soloServidor`).
+
+### Alquiler en Euskadi (EMAL)
+
+[Open Data Euskadi](https://opendata.euskadi.eus/estadistica/tablas-estadisticas-de-la-estadistica-del-mercado-de-alquiler-emal-2016-2020-hasta-el-2-trimestre-de-2020/webopd00-dataset/es/) actualiza la ficha cada trimestre. La edición consultada figura actualizada el 27 de octubre de 2026. Cubre del primer trimestre de 2016 al primero de 2026 y usa los contratos registrados hasta el 29 de septiembre de 2026.
+
+- Libros de [viviendas libres](https://opendata.euskadi.eus/contenidos/estadistica/122417_emal_tablas_estad/opendata/EMAL-2016-2026_es.xlsx) y [municipios](https://opendata.euskadi.eus/contenidos/estadistica/122417_emal_tablas_estad/opendata/EMAL.-Barrios-Municipios.-2016-2026_es.xlsx). El [robots.txt](https://opendata.euskadi.eus/robots.txt) no prohíbe la ficha ni estos ficheros. La ficha aplica [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es), que permite guardar, compartir y adaptar con atribución, enlace a la licencia e indicación de los cambios.
+- El grabador localiza los dos XLSX en esa ficha conforme se publican nuevas ediciones. Guarda las respuestas originales por huella y compara renta y contratos con fianza por trimestre y lugar. Los cambios de formato y de fecha de registro por sí solos no son cambios de cifras. La primera edición da una base de comparación. Contiene el histórico trimestral, sin las versiones anteriores de esos mismos datos.
+- La página toma los contratos iniciados de vivienda libre habitual colectiva, por territorio, comarca, área funcional y municipio de más de 20.000 habitantes. Preserva «<5» y los huecos. Galdakao con y sin Usansolo tiene claves distintas en el comparador. Las tablas de contratos vigentes, las anuales y las de locales quedan fuera de la serie.
 
 ## Datos
 
@@ -1640,11 +1654,11 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 
 | Ruta | Descripción |
 | --- | --- |
-| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 61 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
+| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 73 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
 | `/datos` | La lista de todos los datos con su última cifra, por temas, con buscador (`?q=`), filtro por tema (`?tema=`) y los que se movieron anoche |
 | `/cambios`, `/cambios/:noche/:fuente` | Todas las cifras publicadas que después cambiaron, por meses, y cada una con el detalle, qué ponía y qué pone. Con RSS (`/cambios.xml`) |
 | `/como-se-hace` | Cómo se graba, cómo se compara y qué cuenta como cambio |
-| `/comida`, `/precios-alimentos`, `/vivienda-comunidades`, `/compraventas-vivienda`, `/precio-suelo`, `/construccion-vivienda`, `/alquiler-cataluna`, `/contratos`, `/deuda-publica`, `/delitos-cataluna`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/nacimientos`, `/matrimonios`, `/nacionalidades` | Las veintiuna páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
+| `/comida`, `/precios-alimentos`, `/vivienda-comunidades`, `/compraventas-vivienda`, `/precio-suelo`, `/construccion-vivienda`, `/alquiler-cataluna`, `/alquiler-euskadi`, `/contratos`, `/empleo-publico`, `/deuda-publica`, `/impuestos`, `/pensiones`, `/ingreso-minimo-vital`, `/dependencia`, `/delitos-cataluna`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/universidades`, `/nacimientos`, `/matrimonios`, `/nacionalidades` | Las veintiocho páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
 | `/lluvia`, `/temperatura`, `/rios`, `/aviones`, `/terremotos` | Lo que eran capas del mapa, cada una con sus cifras y su tabla. La de los terremotos consulta el IGN en directo |
 | `/embalses` | Agua embalsada en España y por cuencas: histórico desde 1988, años superpuestos con el récord de la semana, lluvia desde octubre frente a lo normal, los que más suben y bajan, uso, electricidad hidráulica producida y buscador. Las aguas subterráneas de cada cuenca, del último mes publicado, y el escenario de escasez de cada unidad territorial del último informe de sequía, por demarcación. Aparte, fuera de los totales, las islas y ciudades autónomas |
 | `/embalses/cuenca/:slug` | Los embalses de una cuenca, con su histórico, la lluvia desde octubre, la temperatura de la semana en sus capitales y, en las que gestiona el Estado, el escenario de escasez de cada unidad territorial. Para las islas, Ceuta y Melilla (p. ej. `gran-canaria`, `islas-baleares`, `ceuta`): por qué sus embalses no están en el boletín, de dónde sale su agua, en las canarias cuánta se desala y se regenera, en Tenerife el nivel del agua subterránea en cuatro puntos, la lluvia desde octubre frente a lo normal (la estación de la isla o, si no tiene, la media de Canarias), la temperatura de la semana y quién publica sus reservas. Ceuta y Melilla, además, su escenario de escasez y el agua de sus embalses del día, del SAIH Guadalquivir. Gran Canaria, el agua de sus siete presas a fin de cada mes, del Consejo Insular de Aguas. En Tenerife, además, el caudal de sus galerías y pozos desde 1985 y un mapa con galerías, pozos y manantiales |
@@ -1933,7 +1947,7 @@ npm run lint     # comprobación de tipos (tsc -b, el mismo tipado que el build)
 npm run check    # lint + tests
 npm run build:pages  # tests + build: el comando de build de Cloudflare Pages
 npm run cambios  # lo que cambió cada noche, de la caja negra (solo en el servidor de los datos)
-npm run caja     # las veintiuna páginas de la caja negra y la copia de los terremotos (igual)
+npm run caja     # las veintiocho páginas de la caja negra y la copia de los terremotos (igual)
 npm run pasado   # los años de antes, de lo que se trajo una vez (igual; a mano, no es una tarea)
 npm run fuentes  # regenerar las fuentes (src/assets/fonts y src/fonts.css)
 npm run mcp:dev     # servidor MCP en local, con los datos de public/data (puerto 8787)

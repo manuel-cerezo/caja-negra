@@ -7,6 +7,8 @@
 //   graficos  [{ titulo, nota, periodos, unidad, decimales, desdeCero, series: [{ nombre, valores }] }]
 //   tablas    [{ titulo, nota, columnas: [{ id, nombre, unidad, decimales }], filas: [[…]], orden, pie }]
 // Los periodos van como en el resto de la web: 2026-11, 2026-Q3, 2026, 2026-12-22.
+import { FUENTES_EMAL } from "../grabador/emal.mjs";
+import { alquilerEuskadi } from "./caja-emal.mjs";
 import { unzipSync } from "fflate";
 import { utf8, latin1, leerCsv, conCabecera, numero, suma, media, redondea, agrupa, exige, cambio, COMUNIDADES, PROVINCIAS, llano, comunidad, periodoIne, haceUnAno, lineasDe } from "./caja-comun.mjs";
 
@@ -441,6 +443,7 @@ export const PAGINAS = [
   { slug: "comida", fuentes: ["ine-ipc-grupos"], haz: ({ lee }) => comida(utf8(lee("ine-ipc-grupos"))) },
   { slug: "vivienda-comunidades", fuentes: ["ine-vivienda-comunidades"], haz: ({ lee }) => viviendaComunidades(utf8(lee("ine-vivienda-comunidades"))) },
   { slug: "alquiler-cataluna", fuentes: ["cat-alquiler"], haz: ({ lee }) => alquilerCataluna(utf8(lee("cat-alquiler"))) },
+  { slug: "alquiler-euskadi", fuentes: FUENTES_EMAL, haz: ({ lee }) => alquilerEuskadi(...FUENTES_EMAL.map(lee)) },
   { slug: "contratos", fuentes: ["sepe-contratos"], haz: ({ cada }) => contratos(...cada("sepe-contratos").map((p) => latin1(p.bytes()))) },
   { slug: "deuda-publica", fuentes: ["eurostat-deficit-deuda"], haz: ({ lee }) => deuda(JSON.parse(utf8(lee("eurostat-deficit-deuda")))) },
   { slug: "delitos-cataluna", fuentes: ["cat-delitos"], haz: ({ lee }) => delitosCataluna(utf8(lee("cat-delitos"))) },
