@@ -49,13 +49,15 @@ describe("the page of the weekly deaths", () => {
 
   it("changes to the community chosen, and opens with the one in the address", async () => {
     render(page("/defunciones?comunidad=galicia"));
-    const select = screen.getByRole("combobox", { name: "Ver los datos de" });
+    // By selector: by role, each look goes through the whole page, and on a busy machine the test runs out of time.
+    const select = screen.getByLabelText("Ver los datos de", { selector: "select" });
     expect(select).toHaveValue("galicia");
-    expect(screen.getByRole("heading", { name: "El último año, en Galicia" })).toBeInTheDocument();
+    expect(screen.getByText("El último año, en Galicia", { selector: "h2" })).toBeInTheDocument();
     await userEvent.selectOptions(select, "Ceuta");
     const ceuta = headlineWeek(deathWeeks(data, placeBySlug("ceuta")))!;
     expect(screen.getByText(`${formatDeaths(ceuta.deaths)} personas`)).toBeInTheDocument();
-    const [, latest] = within(screen.getByRole("table")).getAllByRole("row");
-    expect(within(latest).getByText("Aún incompleta")).toBeInTheDocument();
+    const [table, ...others] = document.querySelectorAll("table");
+    expect(others).toHaveLength(0);
+    expect(within(table.rows[1]).getByText("Aún incompleta")).toBeInTheDocument();
   });
 });

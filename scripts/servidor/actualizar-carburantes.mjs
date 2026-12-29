@@ -21,6 +21,7 @@
 //   CARBURANTES_TURNO       orden que da turno a los trabajos pesados. Por defecto `turno`, si
 //                           existe; vacía, ninguna
 //   CARBURANTES_ESPERA      segundos de espera tras el primer fallo de red o de push (30)
+//   CALMA_MINUTOS           minutos que se espera, como mucho, a que baje la carga del servidor (10)
 // Sale con 0 si ha ido bien o no había nada que hacer, con 75 si ya hay otra en marcha y con 1 si falla.
 //
 // Va en Node y no en bash porque el paso 1 puede reescribir este mismo fichero: Node lo carga
@@ -32,6 +33,7 @@ import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { madridDate } from "../carburantes.mjs";
+import { POCAS_A_LA_VEZ, esperaCalma } from "./calma.mjs";
 import { balance, faltanLosDeHoy, FICHEROS, leerVariable } from "./carburantes-servidor.mjs";
 
 const INTENTOS = 3;
@@ -52,7 +54,7 @@ const log = (texto) => console.log(texto);
 const aviso = (texto) => console.log(`${enJournal ? "<4>" : ""}AVISO: ${texto}`);
 const error = (texto) => console.log(`${enJournal ? "<3>" : ""}ERROR: ${texto}`);
 
-const entorno = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+const entorno = { ...process.env, ...POCAS_A_LA_VEZ, GIT_TERMINAL_PROMPT: "0" };
 // Con estas dos, el hook pre-push se salta las comprobaciones.
 delete entorno.CI;
 delete entorno.GITHUB_ACTIONS;
@@ -209,6 +211,7 @@ async function sube(inicial) {
   const suelta = await pideTurno();
   try {
     for (let intento = 1; ; intento++) {
+      await esperaCalma({ log });
       actual = await integra(actual);
       if (!actual.hay) return actual;
       // El hook pre-push pasa tipos, tests y build. Sin él no se sube.

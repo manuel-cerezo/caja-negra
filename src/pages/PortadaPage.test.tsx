@@ -52,7 +52,7 @@ describe("la portada", () => {
     const [ultima] = cambios.correcciones;
     expect(screen.getByRole("main")).toHaveTextContent(`Antes ${ultima.principal.antes}`);
     // Los títulos, de una vez: por cada tema se volvía a recorrer la portada entera.
-    const temas = screen.getAllByRole("heading", { level: 3 }).map((e) => e.textContent);
+    const temas = [...document.querySelectorAll("h3")].map((e) => e.textContent);
     expect(temas).toEqual(expect.arrayContaining(["Indicadores", "Embalses", "España y la Unión Europea"]));
     for (const { tema } of datos.temas) expect(temas.filter((t) => new RegExp(`^${tema}\\s?\\d+$`).test(t!)), tema).toHaveLength(1);
   });
@@ -82,7 +82,7 @@ describe("la lista de todos los datos", () => {
     const textos = new Set([...main.querySelectorAll(".dato b")].map((e) => e.textContent));
     for (const d of todos) expect(textos, d.id).toContain(d.nombre);
     // De una vez: letra a letra se vuelve a pintar la lista entera en cada una.
-    await userEvent.click(within(main).getByRole("searchbox"));
+    await userEvent.click(main.querySelector("input[type=search]")!);
     await userEvent.paste("euribor");
     const aire = todos.find((d) => d.id === "aire-euskadi")!;
     expect(within(main).queryByText(aire.nombre)).not.toBeInTheDocument();
@@ -93,11 +93,11 @@ describe("la lista de todos los datos", () => {
 describe("un cambio", () => {
   it.each(cambios.correcciones.map((c) => [`/cambios/${c.noche}/${c.id}`, c] as const))("%s dice qué ponía y qué pone", async (ruta, c) => {
     abre(ruta);
-    await screen.findByRole("heading", { level: 1 }, { timeout: 10_000 });
+    await screen.findByText(/./, { selector: "h1" }, { timeout: 10_000 });
     const main = screen.getByRole("main");
     if (c.principal.antes) expect(main).toHaveTextContent(c.principal.antes);
     expect(within(main).getByText("¿Avisado?")).toBeInTheDocument();
-    expect(within(main).getAllByRole("table").length).toBeGreaterThan(0);
+    expect(main.querySelector("table")).toBeVisible();
   });
 });
 
@@ -105,6 +105,6 @@ it.each(PAGINAS_CAJA)("/%s se ve, con su tabla y su fuente", async (slug) => {
   abre(`/${slug}`);
   await h1(TEXTOS[slug].h1);
   const main = screen.getByRole("main");
-  expect(within(main).getAllByRole("table").length).toBeGreaterThan(0);
-  expect(within(main).getAllByRole("link", { name: /condiciones|original|reutilizar|citando/i }).length).toBeGreaterThan(0);
+  expect([...main.querySelectorAll("table")].some((t) => t.closest("details:not([open]), [hidden]") === null)).toBe(true);
+  expect(within(main).getAllByText(/condiciones|original|reutilizar|citando/i, { selector: "a[href], a[href] *" }).length).toBeGreaterThan(0);
 });

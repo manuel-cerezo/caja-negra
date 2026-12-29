@@ -135,6 +135,7 @@ describe.skipIf(!enLinux || process.env.CF_PAGES)("actualizar-datos (servidor)",
       DATOS_CLAVES_FILE: join(base, "claves.env"),
       DATOS_UNIDAD: "opendata-dato",
       DATOS_ESPERA: "0",
+      CALMA_MINUTOS: "0",
       DATOS_AHORA: LUNES,
     };
 

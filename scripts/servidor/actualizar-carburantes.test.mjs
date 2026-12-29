@@ -95,6 +95,7 @@ describe.skipIf(!enLinux)("actualizar-carburantes (servidor)", { timeout: 60_000
       GIT_CONFIG_NOSYSTEM: "1",
       CARBURANTES_TOKEN_FILE: join(base, "token.env"),
       CARBURANTES_ESPERA: "0",
+      CALMA_MINUTOS: "0",
     };
 
     // Un main con los precios de hace tres días.
