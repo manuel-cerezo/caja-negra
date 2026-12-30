@@ -183,6 +183,14 @@ const FIJAS = [
     usa: "/trafico-navarra", tipo: "zip",
     url: "https://idena.navarra.es/descargas/INFRAE_Sym_AforoTrafico_DT.zip",
   },
+  {
+    id: "icaa-taquilla", nombre: "Taquilla y espectadores del cine español (acumulado del año)",
+    organismo: "Instituto de la Cinematografía y de las Artes Audiovisuales (ICAA)",
+    condiciones: "Condiciones generales del Real Decreto 1495/2011: citar la fuente y la fecha. https://www.cultura.gob.es/cultura/areas/cine/comunes/aviso-legal.html",
+    usa: "/cine-espanol", tipo: "pdf",
+    pagina: "https://www.cultura.gob.es/cultura/areas/cine/datos/taquilla-espectadores.html",
+    enlace: /href="([^"]*\/acumulado-?20\d\d[^"]*\.pdf)"/i,
+  },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
   { id: "catalogo-organismos", nombre: "Catálogo: cuántos conjuntos tiene cada organismo", ...CATALOGO, url: sparql("select ?p (count(distinct ?d) as ?n) where {?d a <http://www.w3.org/ns/dcat#Dataset> . ?d <http://purl.org/dc/terms/publisher> ?p} group by ?p order by ?p") },
   { id: "catalogo-estado", nombre: "Catálogo: lista de conjuntos del Estado, sin los del INE", ...CATALOGO, url: sparql('select distinct ?d where {?d a <http://www.w3.org/ns/dcat#Dataset> . filter(regex(str(?d),"^https?://datos.gob.es/catalogo/e") && !regex(str(?d),"/catalogo/ea0042823-"))} order by ?d') },

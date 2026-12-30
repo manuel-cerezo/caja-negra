@@ -41,6 +41,7 @@ Herramientas:
 - [Tráfico](https://cajanegra.manuelcerezo.com/trafico): los muertos en carretera
 - [Tráfico en Navarra](https://cajanegra.manuelcerezo.com/trafico-navarra): intensidad media diaria (total y pesados) por estación de aforo y carretera, con datos de IDENA (Gobierno de Navarra)
 - [Viajeros de FGC](https://cajanegra.manuelcerezo.com/fgc-viajeros): viajeros mensuales y anuales por línea y estación de Ferrocarrils de la Generalitat de Catalunya (actualización anual), con datos de la Generalitat
+- [Cine español en taquilla](https://cajanegra.manuelcerezo.com/cine-espanol): entradas vendidas y recaudación del cine español en salas de España, evolución anual desde 2016 y películas más vistas, con datos de Rentrak/Comscore publicados por el ICAA
 - [Indicadores](https://cajanegra.manuelcerezo.com/indicadores): inflación, PIB, población, vivienda y turismo
 - [Defunciones](https://cajanegra.manuelcerezo.com/defunciones): las muertes de cada semana, en España y por comunidades
 - [Aceite de oliva](https://cajanegra.manuelcerezo.com/aceite): el precio en origen de cada semana, por categoría

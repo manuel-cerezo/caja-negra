@@ -470,6 +470,20 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Generalitat de Catalunya, Departament de Territori, Habitatge i Transició Ecològica (datos de Ferrocarrils de la Generalitat de Catalunya, FGC), bajo Llicència oberta d’ús d’informació – Catalunya. Hemos sumado las estaciones por mes, línea y año completo y calculado las variaciones interanuales.",
     ficha: "https://analisi.transparenciacatalunya.cat/Transport/Demanda-mensual-de-viatgers-d-FGC/4z2p-zzwm",
   },
+  "cine-espanol": {
+    h1: "Taquilla y espectadores del cine español",
+    titulo: "Taquilla y espectadores del cine español",
+    descripcion: "Entradas vendidas y recaudación del cine español en salas de España, evolución anual y películas más vistas, con datos de Rentrak/Comscore publicados por el ICAA.",
+    lema: "Cuántas entradas vende y cuánto recauda el cine español en las salas de España, película a película y año a año.",
+    notas: [
+      ["Solo cubre cine español en España.", "Recoge únicamente películas con participación española en la producción exhibidas en territorio español. No incluye cine extranjero ni la taquilla internacional."],
+      ["Son datos de Rentrak/Comscore, no oficiales del ICAA.", "El propio Ministerio avisa de que los acumulados semanales y anuales de esta página los elabora Rentrak (Comscore) y no son las cifras oficiales definitivas del ICAA, que publica aparte en su Anuario de cine español."],
+      ["El acumulado del año en curso crece cada semana.", "Los totales siguen el criterio de semanas cinematográficas y suman nuevas semanas conforme avanza el año, por lo que son provisionales mientras el ejercicio sigue abierto."],
+      ["Sin desglose territorial.", "Los informes acumulados del ICAA publican los datos por película y el total nacional, sin reparto por comunidad autónoma ni provincia."],
+    ],
+    origen: "Ministerio de Cultura (ICAA), Taquilla y espectadores (datos elaborados por Rentrak/Comscore), bajo las condiciones generales del Real Decreto 1495/2011. Hemos extraído las tablas de los PDF acumulados y calculado el precio medio por entrada y el peso de cada película sobre el total.",
+    ficha: "https://www.cultura.gob.es/cultura/areas/cine/datos/taquilla-espectadores.html",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

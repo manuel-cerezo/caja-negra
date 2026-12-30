@@ -508,6 +508,61 @@ describe("los lectores", () => {
       { tipo: "nueva", clave: "Barcelona-Vallès · Pl. Catalunya · 2025-12", periodo: "2025-12", ahora: 1015434 },
     ]);
   });
+  it("ICAA cine español: sumar semanas es completada (no corrección) y el cambio de año en enero no da aviso", async () => {
+    // Genera un PDF mínimo con texto posicionado como el acumulado del ICAA.
+    const pdfDe = (items) => {
+      const esc = (s) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const ops = items.map(([x, y, s]) => `BT /F1 9 Tf 1 0 0 1 ${x} ${800 - y} Tm (${esc(s)}) Tj ET`).join("\n");
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj",
+        "4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj",
+        `5 0 obj << /Length ${Buffer.byteLength(ops, "latin1")} >> stream\n${ops}\nendstream endobj`,
+      ];
+      let out = "%PDF-1.4\n";
+      const offs = [0];
+      for (const o of objs) { offs.push(Buffer.byteLength(out, "latin1")); out += `${o}\n`; }
+      const xref = Buffer.byteLength(out, "latin1");
+      out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.slice(1).map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("");
+      out += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return Buffer.from(out, "latin1");
+    };
+    const cab = (ano) => [
+      [36, 82, "RANK"], [160, 82, "TITULO"], [315, 82, "DISTRIBUIDORA"], [400, 82, "ESTRENO"],
+      [442, 78, "RECAUDACION"], [459, 86, String(ano)], [501, 78, "ESPECTADORES"], [521, 86, String(ano)],
+    ];
+    const fila = (y, rank, titulo, dist, fecha, rec, esp) => [
+      [40, y, String(rank)], [58, y, titulo], [315, y, dist], [400, y, fecha], [455, y, `${rec} \x80`], [530, y, esp],
+    ];
+    const sem1 = pdfDe([
+      ...cab(2026),
+      ...fila(100, 1, "Bola negra, La", "Elastica", "25/09/2026", "40.000.000", "5.900.000"),
+      ...fila(112, 2, "Torrente, presidente", "Sony", "13/03/2026", "28.000.000", "3.750.000"),
+      [451, 130, "68.000.000 \x80"], [526, 130, "9.650.000"],
+      [58, 145, "(*) Cine Espanol Acumulado 2026"], [58, 157, "Fuente: Rentrak"],
+    ]);
+    const sem2 = pdfDe([
+      ...cab(2026),
+      ...fila(100, 1, "Bola negra, La", "Elastica", "25/09/2026", "42.104.518", "6.198.652"),
+      ...fila(112, 2, "Torrente, presidente", "Sony", "13/03/2026", "28.136.127", "3.788.211"),
+      ...fila(124, 3, "Tadeo Jones y la lampara", "Paramount", "26/08/2026", "8.195.400", "1.239.140"),
+      [451, 142, "78.436.045 \x80"], [526, 142, "11.226.003"],
+      [58, 157, "(*) Cine Espanol Acumulado 2026"], [58, 169, "Fuente: Rentrak"],
+    ]);
+    const enero2027 = pdfDe([
+      ...cab(2027),
+      ...fila(100, 1, "Estreno nuevo", "Sony", "01/01/2027", "1.200.000", "180.000"),
+      [451, 120, "1.200.000 \x80"], [526, 120, "180.000"],
+      [58, 135, "(*) Cine Espanol Acumulado 2027"], [58, 147, "Fuente: Rentrak"],
+    ]);
+    const rSem = await uno("icaa-taquilla", sem1, sem2);
+    expect(rSem.aviso).toBeNull();
+    expect(rSem.recuentos).toEqual({ completada: 6, nueva: 1 });
+    const rAno = await uno("icaa-taquilla", sem2, enero2027);
+    expect(rAno.aviso).toBeNull();
+    expect(rAno.recuentos).toEqual({ nueva: 2, fuera: 4 });
+  });
 });
 
 describe("una noche entera", () => {

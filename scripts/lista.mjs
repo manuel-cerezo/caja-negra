@@ -50,7 +50,7 @@ const hastaDato = (periodos, valores) => {
  */
 export const PLAZO = {
   ipc: 60, comida: 80, "precios-alimentos": 75, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, "compraventas-vivienda": 260, "precio-suelo": 260, "construccion-vivienda": 260, hipotecas: 130, euribor: 60, alquiler: 330,
-  epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pensiones: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, impuestos: 140, "comercio-exterior": 100, "ingreso-minimo-vital": 60, "canarias-alojamiento": 100, turistas: 100, pasajeros: 270, internet: 130,
+  epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pensiones: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, impuestos: 140, "comercio-exterior": 100, "ingreso-minimo-vital": 60, "canarias-alojamiento": 100, "cine-espanol": 21, turistas: 100, pasajeros: 270, internet: 130,
   poblacion: 270, defunciones: 90, nacimientos: 14, matrimonios: 14, nacionalidades: 14, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130, dependencia: 75,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
   electricidad: 21, hidraulica: 21, temperatura: 21, incendios: 21, "aire-cataluna": 14, "aire-euskadi": 14, terremotos: 7,
@@ -76,7 +76,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "empleo-publico", "delitos-cataluna", "trafico-navarra", "fgc-viajeros", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "cine-espanol", "empleo-publico", "delitos-cataluna", "trafico-navarra", "fgc-viajeros", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -136,6 +136,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["turistas", "Turistas extranjeros", "Los que entran en un mes", "INE", de(ind.FREG337, 0, 72), "", ["ine-turistas"], "/indicadores"],
       ["pasajeros", "Pasajeros de avión", "Los que embarcan en un mes", "Eurostat", { cifra: n(aer.total.passengers), hasta: aer.month }, "", ["eurostat-aeropuertos"], "/aviones"],
       ["fgc-viajeros", "Viajeros de FGC", "Viajeros en el último mes publicado (actualización anual)", "Generalitat (FGC)", deCaja("fgc-viajeros", 0, 0, 48), "", ["cat-fgc"], "/fgc-viajeros"],
+      ["cine-espanol", "Cine español en taquilla", "Espectadores acumulados en el año", "Ministerio de Cultura (ICAA)", deCaja("cine-espanol", 0, 0, 20), "", ["icaa-taquilla"], "/cine-espanol"],
       ["internet", "Internet en casa", "Líneas de fibra", "CNMC", deListas(fib.months, fib.spain.fibre, 0, 120), "", ["cnmc-banda-ancha"], "/banda-ancha"],
     ]],
     ["Población y muertes", [
