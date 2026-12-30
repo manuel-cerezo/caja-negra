@@ -141,6 +141,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["fgc-viajeros", "Viajeros de FGC", "Viajeros en el último mes publicado (actualización anual)", "Generalitat (FGC)", deCaja("fgc-viajeros", 0, 0, 48), "", ["cat-fgc"], "/fgc-viajeros"],
       ["cine-espanol", "Cine español en taquilla", "Espectadores acumulados en el año", "Ministerio de Cultura (ICAA)", deCaja("cine-espanol", 0, 0, 20), "", ["icaa-taquilla"], "/cine-espanol"],
       ["internet", "Internet en casa", "Líneas de fibra", "CNMC", deListas(fib.months, fib.spain.fibre, 0, 120), "", ["cnmc-banda-ancha"], "/banda-ancha"],
+      ["traspasos-comunidades", "Traspasos a las comunidades", "Traspasos aprobados por comunidad y año desde 1978", "Política Territorial", deCaja("traspasos-comunidades", 0, 0, 60), "", ["mpt-traspasos"], "/traspasos-comunidades"],
     ]],
     ["Población y muertes", [
       ["poblacion", "Población de España", "Cuántos vivimos aquí", "INE", de(ind.ECP320, 0), "", ["ine-poblacion", "ine-poblacion-provincias"], "/indicadores"],
@@ -198,7 +199,6 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["catalogo", "Buscador del catálogo", "Fichas del Estado, sin las del INE", "datos.gob.es", { cifra: n(catalogo.estado), hasta: hoy }, "", ["catalogo-estado"], "/datasets"],
       ["cipaj", "Anuncios del CIPAJ de Zaragoza", "Anuncios para jóvenes, ahora mismo", "Ayuntamiento de Zaragoza", { cifra: n(cip.total), hasta: cip.checked }, "", [], "/datasets/l01502973-anuncios-para-jovenes-del-cipaj"],
       ["elecciones", "Elecciones generales", "Dónde están los resultados oficiales", "Interior y otros", { cifra: "1996 – 2026", cuando: "" }, "", [], "/elecciones"],
-      ["traspasos-comunidades", "Traspasos a las comunidades", "Traspasos aprobados por comunidad y año desde 1978", "Política Territorial", deCaja("traspasos-comunidades", 0, 0, 60), "", ["mpt-traspasos"], "/traspasos-comunidades"],
     ]],
   ];
 

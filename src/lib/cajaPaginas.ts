@@ -537,7 +537,7 @@ export const TEXTOS: Record<string, TextoPagina> = {
       ["Incluye la fase preautonómica desde 1978.", "La página oficial del Ministerio señala que la serie abarca la actividad en materia de traspasos desde 1978, incluida la fase preautonómica de transferencias, hasta la fecha de última actualización indicada en el PDF. El último año sigue abierto hasta su cierre."],
       ["Cifras negativas en la tabla.", "El documento oficial puede incluir valores negativos que restan en la suma de su comunidad y del año correspondiente, sin nota explicativa en el PDF."],
     ],
-    origen: "Ministerio de Política Territorial y Memoria Democrática, Estadísticas de traspasos (PDF «Traspasos aprobados para las Comunidades Autónomas y las Ciudades de Ceuta y Melilla»), bajo las condiciones generales del Real Decreto 1495/2011 (datos.gob.es). Hemos extraído la tabla por coordenadas, comprobado todas las sumas de filas y columnas y calculado los porcentajes y acumulados.",
+    origen: "Ministerio de Política Territorial y Memoria Democrática, Estadísticas de traspasos (PDF «Traspasos aprobados para las Comunidades Autónomas y las Ciudades de Ceuta y Melilla»), bajo las condiciones generales del Real Decreto 1495/2011 (datos.gob.es). Hemos pasado la tabla del PDF a datos, comprobado que cuadran todas sus sumas y calculado los porcentajes y los acumulados.",
     ficha: "https://mptmd.gob.es/portal/politica-territorial/autonomica/traspasos/est_traspasos",
   },
 };

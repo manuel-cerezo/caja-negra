@@ -2,7 +2,7 @@
   "temas": [
     ["Precios y vivienda",["ine-ipc","ine-ipc-grupos","ine-tablas-ipc","mapa-precios-alimentos","carburantes","ine-precio-vivienda","ine-vivienda-comunidades","mivau-valor-tasado","mivau-compraventas","mivau-precio-suelo","mivau-construccion","ine-hipotecas","cat-alquiler","euskadi-alquiler-territorios","euskadi-alquiler-municipios","gva-viviendas-turisticas","andalucia-viviendas-turisticas"]],
     ["Trabajo",["ine-tasa-paro","ine-paro-provincias","sepe-paro","sepe-paro-antes","sepe-contratos","ss-afiliados","ss-pensiones-provincias","ss-pensiones-mensual","ss-pensionistas","rcp-empleo-publico","rcp-empleo-ccaa"]],
-    ["Economía",["ine-pib","eurostat-pib","eurostat-paro","eurostat-inflacion","eurostat-deficit-deuda","aeat-recaudacion","aeat-comercio-39","aeat-comercio-79","aeat-comercio-99","istac-alojamiento","ine-turistas","eurostat-aeropuertos","cat-fgc","icaa-taquilla","cnmc-banda-ancha","ss-imv"]],
+    ["Economía",["ine-pib","eurostat-pib","eurostat-paro","eurostat-inflacion","eurostat-deficit-deuda","aeat-recaudacion","aeat-comercio-39","aeat-comercio-79","aeat-comercio-99","istac-alojamiento","ine-turistas","eurostat-aeropuertos","cat-fgc","icaa-taquilla","cnmc-banda-ancha","ss-imv","mpt-traspasos"]],
     ["Población y muertes",["ine-poblacion","ine-poblacion-provincias","ine-tablas-padron","ibestat-iph","ine-defunciones"]],
     ["Registro Civil",["justicia-nacimientos","justicia-matrimonios","justicia-nacionalidades"]],
     ["Carretera y delitos",["dgt-24h","dgt-24h-provincias","dgt-anuario","navarra-trafico","interior-delitos","cat-delitos"]],
@@ -10,7 +10,7 @@
     ["Educación",["siiu-matriculados","siiu-egresados"]],
     ["Agua",["miteco-embalses","miteco-embalses-historico","miteco-lluvia","miteco-rios","miteco-subterraneas","miteco-escasez","baleares-reservas","chg-ceuta-melilla","gran-canaria-presas"]],
     ["Fuego, aire y terremotos",["effis-totales","effis-semanas","cat-aire","euskadi-aire","ign-terremotos"]],
-    ["Catálogo",["catalogo-organismos","catalogo-estado","mpt-traspasos"]]
+    ["Catálogo",["catalogo-organismos","catalogo-estado"]]
   ],
   "fuentes": [
     {"id":"euskadi-alquiler-municipios","desde":"2026-12-30","nombre":"Alquiler en Euskadi por municipio","que":"Renta mensual media y contratos iniciados por municipio","quien":"Gobierno Vasco","sale":"cada trimestre","ruta":"/alquiler-euskadi","unidad":"","peso":5,"licencia":"by","condiciones":"https://creativecommons.org/licenses/by/4.0/deed.es","enlace":"https://opendata.euskadi.eus/contenidos/estadistica/122417_emal_tablas_estad/opendata/EMAL.-Barrios-Municipios.-2016-2026_es.xlsx"},
