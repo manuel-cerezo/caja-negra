@@ -469,7 +469,7 @@ export const PAGINAS = [
   { slug: "pensiones", fuentes: ["ss-pensiones-provincias", "ss-pensiones-mensual", "ss-pensionistas"], haz: ({ lee }) => pensiones(lee("ss-pensiones-provincias"), lee("ss-pensiones-mensual"), lee("ss-pensionistas")) },
   { slug: "comercio-exterior", fuentes: FUENTES_COMERCIO, haz: ({ cada, publicada }) => comercioExterior(cada, publicada) },
   { slug: "impuestos", fuentes: ["aeat-recaudacion"], haz: ({ lee, modificado }) => impuestos(lee("aeat-recaudacion"), { modificado: modificado?.("aeat-recaudacion") }) },
-  { slug: "canarias-alojamiento", fuentes: ["istac-alojamiento"], haz: ({ lee, modificado, direccion }) => canariasAlojamiento(lee("istac-alojamiento"), { modificado: modificado?.("istac-alojamiento"), direccion: direccion?.("istac-alojamiento") }) },
+  { slug: "canarias-alojamiento", fuentes: ["istac-alojamiento"], haz: ({ lee, modificado }) => canariasAlojamiento(lee("istac-alojamiento"), { modificado: modificado?.("istac-alojamiento") }) },
   { slug: "ingreso-minimo-vital", fuentes: ["ss-imv"], haz: ({ cada, antes }) => imv(cada("ss-imv").map((p) => p.bytes()), antes) },
   { slug: "empleo-publico", fuentes: ["rcp-empleo-publico", "rcp-empleo-ccaa"], haz: ({ lee, modificado }) => empleoPublico(lee("rcp-empleo-publico"), lee("rcp-empleo-ccaa"), { modificado: [modificado?.("rcp-empleo-publico"), modificado?.("rcp-empleo-ccaa")] }) },
   { slug: "universidades", fuentes: ["siiu-matriculados", "siiu-egresados"], haz: ({ lee }) => universidades(lee("siiu-matriculados"), lee("siiu-egresados")) },

@@ -271,6 +271,28 @@ describe("los lectores", () => {
     expect(r.cambios.find((c) => c.columna === "IVA (miles de €)")).toEqual({ tipo: "corregida", clave: "2026-11", columna: "IVA (miles de €)", periodo: "2026-11", antes: 300, ahora: 315, avisada: null });
     expect(r.cambios.find((c) => c.tipo === "nueva")?.clave).toBe("2026-12");
   });
+  it("ISTAC alojamiento Canarias: lee periodos MM/YYYY y anuales, respeta huecos y detecta correcciones, rellenos y meses nuevos", async () => {
+    const cab = "MEDIDAS#es,MEDIDAS_CODE,TIME_PERIOD#es,TIME_PERIOD_CODE,TERRITORIO#es,TERRITORIO_CODE,OBS_VALUE,ALOJAMIENTO_TURISTICO_CATEGORIA#es,NOTAS_OBSERVACION#es,ESTADO_OBSERVACION#es,ALOJAMIENTO_TURISTICO_TIPO#es,CONFIDENCIALIDAD_OBSERVACION#es";
+    const islas = [["ES703", "El Hierro"], ["ES704", "Fuerteventura"], ["ES705", "Gran Canaria"], ["ES706", "La Gomera"], ["ES707", "La Palma"], ["ES708", "Lanzarote"], ["ES709", "Tenerife"]];
+    const muestra = (adrNov, plazasZona, conDic = false) => [
+      cab,
+      `Tasa de ocupación por plaza disponible,TASA_OCUPACION_PLAZA,2025,2025,Canarias,ES70,73.83,,,,,`,
+      `Tasa de ocupación por plaza disponible,TASA_OCUPACION_PLAZA,11/2026,2026-M11,Canarias,ES70,71.26,,,,,`,
+      `Tarifa media diaria,ADR,11/2026,2026-M11,Canarias,ES70,${adrNov},,,,,`,
+      `Plazas,PLAZAS,11/2026,2026-M11,Adeje turístico,ES709B1,${plazasZona},,,,,`,
+      ...islas.map(([c, n]) => `Tasa de ocupación por plaza disponible,TASA_OCUPACION_PLAZA,11/2026,2026-M11,${n},${c},70,,,,,`),
+      ...(conDic ? [`Tarifa media diaria,ADR,12/2026,2026-M12,Canarias,ES70,152.4,,,,,`] : []),
+    ].join("\n");
+    const l1 = await lee("istac-alojamiento", muestra("143.16", "", false));
+    expect(l1.filas.get("ES70 · ADR · 2026-11")).toEqual([[143.16], "2026-11", null, false]);
+    expect(l1.filas.get("ES709B1 · PLAZAS · 2026-11")[0]).toEqual([null]);
+    expect(l1.rotulos.get("ES70 · ADR · 2026-11")).toBe("Canarias · Tarifa media diaria");
+    const r = await uno("istac-alojamiento", muestra("143.16", "", false), muestra("144.05", "42682", true));
+    expect(r.recuentos).toEqual({ corregida: 1, rellenada: 1, nueva: 1 });
+    expect(r.cambios.find((c) => c.tipo === "corregida")).toMatchObject({ clave: "ES70 · ADR · 2026-11", periodo: "2026-11", antes: 143.16, ahora: 144.05 });
+    expect(r.cambios.find((c) => c.tipo === "rellenada")).toMatchObject({ clave: "ES709B1 · PLAZAS · 2026-11", ahora: 42682 });
+    expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "ES70 · ADR · 2026-12", periodo: "2026-12", ahora: 152.4 });
+  });
   it("empleo público (RCP): deja huecos sin convertirlos en cero y detecta correcciones y ediciones nuevas", async () => {
     const cel = (ref, v) => (v == null ? `<c r="${ref}"/>` : typeof v === "string" ? `<c r="${ref}" t="str"><v>${v}</v></c>` : `<c r="${ref}"><v>${v}</v></c>`);
     const fila = (n, celdas) => `<row r="${n}">${celdas.map(([c, v]) => cel(`${c}${n}`, v)).join("")}</row>`;

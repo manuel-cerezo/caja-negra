@@ -4,7 +4,7 @@ import { MAX_TITLE } from "./pagesSeo";
 const SITE = "Caja negra";
 const DEFAULT_TITLE = "Los datos públicos de España y cómo cambian";
 const DEFAULT_DESCRIPTION =
-  "Cada noche miramos 73 fuentes oficiales y apuntamos qué cifras ya publicadas han cambiado. Y todos los datos públicos en una lista, con su última cifra.";
+  "Cada noche miramos 77 fuentes oficiales y apuntamos qué cifras ya publicadas han cambiado. Y todos los datos públicos en una lista, con su última cifra.";
 
 export interface DocumentMeta {
   title: string;

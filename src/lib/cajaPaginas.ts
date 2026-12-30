@@ -135,20 +135,20 @@ export const TEXTOS: Record<string, TextoPagina> = {
     lema: "Cuánto se llena el alojamiento turístico de Canarias, cuánto se cobra por él y cómo cambia con la temporada, por isla y zona.",
     notas: [
       [
-        "Qué establecimientos entran.",
-        "La encuesta cubre los establecimientos con actividad de alojamiento del grupo 55 de la CNAE 2009: hoteles, apartamentos turísticos, residencias y cámpings. En este cuadro no se separan por tipo ni por categoría: sus columnas van vacías y las cifras son el total de todos ellos.",
+        "Qué tipos de alojamiento cubre.",
+        "La Encuesta de Alojamiento Turístico del ISTAC cubre los establecimientos hoteleros (hoteles y hoteles-apartamento) y extrahoteleros (apartamentos turísticos) abiertos en Canarias. En este cuadro (C00065A_000038) las columnas de tipo y categoría van vacías: todas las variables dan el total conjunto del alojamiento colectivo, sin separar hoteles de apartamentos ni viviendas vacacionales.",
       ],
       [
         "Por plaza y por habitación no salen igual.",
-        "La ocupación por plaza reparte las personas entre todas las camas; la por habitación, entre habitaciones y apartamentos. En la misma semana una zona puede estar más llena por camas que por viviendas, porque se usan más plazas de cada apartamento.",
+        "La ocupación por plaza reparte las pernoctaciones entre todas las camas disponibles; la ocupación por habitación, entre habitaciones y apartamentos. Suelen diferir porque no todas las camas de cada habitación o apartamento se ocupan a la vez.",
       ],
       [
-        "El último mes puede cambiar.",
-        "Las cifras del mes más reciente son provisionales y el ISTAC las corrige al cerrar el siguiente. Los cambios quedan en la página de Cambios.",
+        "Islas y zonas turísticas.",
+        "El cuadro divide Fuerteventura, Gran Canaria, Lanzarote y Tenerife en zonas turísticas (y una entidad no turística por isla), cuyas plazas suman exactamente las de cada isla. El Hierro, La Gomera y La Palma solo se publican a nivel de isla.",
       ],
       [
-        "Tarifa e ingresos son euros de cada año.",
-        "La tarifa media diaria y los ingresos por habitación disponible no descuentan la subida de los precios, y saltan con la temporada: invierno alto, verano y otoño más flojos.",
+        "Serie mensual, temporada y revisiones.",
+        "Los datos anuales van desde 2009 y la serie mensual continua empieza en enero de 2021. La tarifa media (ADR) y los ingresos por habitación (RevPAR) están en euros corrientes de cada año y siguen el ciclo de temporada (invierno alto, primavera y otoño más bajos). El último mes es provisional y puede corregirse al cerrarse el siguiente.",
       ],
     ],
     ficha: "https://datos.canarias.es/catalogos/general/dataset/establecimientos-abiertos-plazas-y-habitaciones-ofertadas-tasas-de-ocupacion-tarifa-media-ingre1",

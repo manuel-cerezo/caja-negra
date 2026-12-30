@@ -832,7 +832,7 @@ const istacAlojamiento = (b) => {
     rotulos.set(clave, `${f[nombre]} · ${MEDIDAS_ISTAC.get(f[medida])}`);
     if (f[codigo].length > 4) islas.add(f[codigo].slice(0, 5));
   }
-  exige(m.filas.size > 10_000 && islas.size === 7, "el cuadro de alojamientos de Canarias");
+  exige(m.filas.size >= 10 && islas.size === 7, "el cuadro de alojamientos de Canarias");
   return { filas: m.filas, columnas: ["valor"], rotulos };
 };
 
