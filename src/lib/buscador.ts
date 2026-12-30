@@ -45,6 +45,7 @@ const TAMBIEN: Record<string, string> = {
   "cine-espanol": "taquilla películas entradas espectadores recaudación cultura icaa comscore rentrak salas",
   "baleares-poblacion": "iph presión humana ibestat mallorca menorca eivissa ibiza formentera pitiusas población estacional turismo islas",
   "valencia-viviendas-turisticas": "vut pisos turísticos apartamentos vacacionales alquiler turístico comunitat valenciana alicante alacant castellón castelló valencia valència torrevieja benidorm gva",
+  "andalucia-viviendas-turisticas": "vut vft pisos turísticos apartamentos vacacionales alquiler turístico andalucía openrta rta málaga marbella mijas cádiz sevilla granada almería huelva córdoba jaén junta de andalucía",
   defunciones: "muertes fallecidos",
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",

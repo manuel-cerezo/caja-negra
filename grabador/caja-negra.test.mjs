@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { estado } from "./estado.mjs";
 import { PERIODOS, fuentesDe } from "./fuentes.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
@@ -499,6 +500,59 @@ describe("un periodo nuevo", () => {
     expect(intentos()[2]).toMatchObject({ resultado: "fallo" });
     expect(intentos()[2].archivo).toBeUndefined();
   });
+  it("reduce OpenRTA en memoria: filtra solo VUT, no guarda datos personales y detecta orden igual o fichero roto", async () => {
+    const cab = [
+      "active_tourism_activities", "activity_start_date", "block", "catastral_ref", "categories", "category_id",
+      "coord_x", "coord_y", "core_id", "description", "domicile_complement", "door", "email", "establishment_address",
+      "father_id", "fixed_mobile_ind", "floor", "group", "group_id", "holder", "id", "ind_office_tour_integrated_network",
+      "ind_pub_open_rta", "km", "km_num", "languages", "locality", "maximum_capacity_camp", "mobile", "modalities",
+      "modality_id", "municipalities", "municipality_id", "name", "np_camping_plots", "np_fixed_installations",
+      "num_camping_plots", "num_fixed_installations", "numbering_type", "object_type_id", "objects_type_id",
+      "online_ind", "phone", "portal", "postal_code", "private_use_ind", "province_id", "provinces", "rating_num",
+      "registration_code", "registration_date", "rental_type_ind", "road_code", "road_name", "road_type_id",
+      "rtadseg_presentation_date", "rtadseg_verif_result", "rtadseg_verification_date", "shared_ind", "spec_list",
+      "specialties", "srid", "staircase", "state_present_rtadseg", "state_verif_rtadseg", "surface_fixed_installations",
+      "tot_gen_places", "tot_gen_ua", "total_camp_sites", "tourism_office_ownership", "url", "zonal_specific_ind",
+    ].join("|");
+    const fila = (tipoId, tipoNom, pId, prov, mId, mun, plazas, extra20 = false) => {
+      const a = Array(72).fill("");
+      a[3] = "0000001XX0000X0001XX"; a[6] = "330000.0"; a[12] = "privado@ejemplo.invalid";
+      a[13] = "CALLE INVENTADA 1"; a[19] = "TITULAR PRUEBA"; a[22] = "S";
+      a[31] = mun; a[32] = mId; a[33] = "NOMBRE PRUEBA"; a[39] = tipoId; a[40] = tipoNom;
+      a[42] = "900000000"; a[46] = pId; a[47] = prov; a[49] = "VUT/MA/00001"; a[66] = plazas;
+      if (extra20) a.splice(20, 0, ...Array(20).fill(""));
+      return a.join("|");
+    };
+    const f1 = fila("46", "Vivienda de uso turístico", "10", "MÁLAGA", "4721", "MARBELLA", "4");
+    const f2 = fila("46", "Vivienda de uso turístico", "10.0", "MÁLAGA", "4721.0", "MARBELLA", "6.0", true);
+    const f3 = fila("46", "Vivienda de uso turístico", "11", "SEVILLA", "6372", "SEVILLA", "");
+    const fHotel = fila("1", "Establecimiento Hotelero", "10", "MÁLAGA", "4721", "MARBELLA", "120");
+    const fuente = { id: "andalucia-viviendas-turisticas", tipo: "csv", url: `${base}/openrta`, reducir: reducirViviendasTuristicasAndalucia };
+
+    rutas["/openrta"] = [cab, f3, fHotel, f1, f2].join("\n");
+    await noche(NOCHE_1, [fuente]);
+    const primero = intentos()[0];
+    expect(primero.resultado).toBe("nueva");
+    const guardado = gunzipSync(readFileSync(join(datos, primero.archivo))).toString("utf8");
+    expect(guardado).toBe([
+      "cod_provincia;provincia;cod_municipio;municipio;viviendas;plazas;sin_plazas",
+      "10;MÁLAGA;4721;MARBELLA;2;10;0",
+      "11;SEVILLA;6372;SEVILLA;1;0;1",
+      "",
+    ].join("\n"));
+    for (const prohibido of ["CALLE INVENTADA", "TITULAR PRUEBA", "VUT/MA/00001", "0000001XX0000X0001XX", "privado@ejemplo.invalid", "900000000", "330000.0"]) {
+      expect(guardado).not.toContain(prohibido);
+    }
+
+    rutas["/openrta"] = [cab, f2, f1, fHotel, f3].join("\n");
+    await noche(NOCHE_2, [fuente]);
+    expect(intentos()[1]).toMatchObject({ resultado: "igual", igual: true, archivo: primero.archivo });
+
+    rutas["/openrta"] = "otra_col|otra_mas\n1|2\n";
+    await noche(NOCHE_3, [fuente]);
+    expect(intentos()[2]).toMatchObject({ resultado: "fallo" });
+    expect(intentos()[2].archivo).toBeUndefined();
+  });
 });
 
 describe("la lista de fuentes", () => {
@@ -506,7 +560,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(82);
+    expect(antes).toHaveLength(83);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");

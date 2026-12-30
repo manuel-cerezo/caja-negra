@@ -359,6 +359,42 @@ describe("los lectores", () => {
     expect(() => lee("gva-viviendas-turisticas", `${cab}\n03;ALICANTE/ALACANT;133;TORREVIEJA\n`)).toThrow();
     expect(() => lee("gva-viviendas-turisticas", "col1;col2\n1;2\n")).toThrow();
   });
+  it("Andalucía viviendas turísticas (OpenRTA): compara recuentos por municipio, ignora orden distinto y rechaza ficheros rotos", async () => {
+    const cab = "cod_provincia;provincia;cod_municipio;municipio;viviendas;plazas;sin_plazas";
+    const m1 = [
+      cab,
+      "5;CÁDIZ;1791;CONIL DE LA FRONTERA;5;25;0",
+      "10;MÁLAGA;4721;MARBELLA;10;55;0",
+      "11;SEVILLA;6372;SEVILLA;8;38;1",
+    ].join("\n");
+    const m1Desordenado = [
+      cab,
+      "11;SEVILLA;6372;SEVILLA;8;38;1",
+      "5;CÁDIZ;1791;CONIL DE LA FRONTERA;5;25;0",
+      "10;MÁLAGA;4721;MARBELLA;10;55;0",
+    ].join("\n");
+    const m2 = [
+      cab,
+      "10;MÁLAGA;4721;MARBELLA;12;66;0",
+      "11;SEVILLA;6372;SEVILLA;8;38;1",
+      "7;GRANADA;2877;GRANADA;4;18;0",
+    ].join("\n");
+
+    const igual = await uno("andalucia-viviendas-turisticas", m1, m1Desordenado);
+    expect(igual.recuentos).toEqual({});
+    expect(igual.cambios).toEqual([]);
+
+    const r = await uno("andalucia-viviendas-turisticas", m1, m2);
+    expect(r.recuentos).toEqual({ actualizada: 2, nueva: 1, baja: 1 });
+    expect(r.cambios.find((c) => c.clave === "10-4721" && c.columna === "viviendas")).toMatchObject({ tipo: "actualizada", antes: 10, ahora: 12 });
+    expect(r.cambios.find((c) => c.clave === "10-4721" && c.columna === "plazas")).toMatchObject({ tipo: "actualizada", antes: 55, ahora: 66 });
+    expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "7-2877", ahora: { viviendas: 4, plazas: 18 } });
+    expect(r.cambios.find((c) => c.tipo === "baja")).toMatchObject({ clave: "5-1791", antes: { viviendas: 5, plazas: 25 } });
+
+    expect(() => lee("andalucia-viviendas-turisticas", "")).toThrow();
+    expect(() => lee("andalucia-viviendas-turisticas", `${cab}\n10;MÁLAGA;4721;MARBELLA\n`)).toThrow();
+    expect(() => lee("andalucia-viviendas-turisticas", "col1;col2\n1;2\n")).toThrow();
+  });
   it("Navarra tráfico (IDENA): usa IDESTACION y año como clave estable y detecta correcciones y años nuevos", async () => {
     const campos = [
       { nombre: "IDESTACION", tipo: "N", longitud: 6 },

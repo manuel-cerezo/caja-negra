@@ -50,7 +50,7 @@ const hastaDato = (periodos, valores) => {
  */
 export const PLAZO = {
   ipc: 60, comida: 80, "precios-alimentos": 75, gasolina: 4, aceite: 45, vivienda: 220, "vivienda-comunidades": 220, metro: 260, "compraventas-vivienda": 260, "precio-suelo": 260, "construccion-vivienda": 260, hipotecas: 130, euribor: 60, alquiler: 330,
-  "valencia-viviendas-turisticas": 14,
+  "valencia-viviendas-turisticas": 14, "andalucia-viviendas-turisticas": 14,
   epa: 170, apuntados: 60, contratos: 60, afiliados: 60, pensiones: 60, pib: 200, "pib-ue": 200, "paro-ue": 110, "inflacion-ue": 75, impuestos: 140, "comercio-exterior": 100, "ingreso-minimo-vital": 60, "canarias-alojamiento": 100, "cine-espanol": 21, turistas: 100, pasajeros: 270, internet: 130,
   poblacion: 270, "baleares-poblacion": 150, defunciones: 90, nacimientos: 14, matrimonios: 14, nacionalidades: 14, trafico: 7, delitos: 200, "delitos-cataluna": 110, espera: 330, "espera-comunidades": 330, recetas: 130, dependencia: 75,
   embalses: 21, lluvia: 21, rios: 21, subterraneas: 100, escasez: 75, baleares: 100, "ceuta-melilla": 7, "gran-canaria": 75,
@@ -77,7 +77,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "cine-espanol", "empleo-publico", "delitos-cataluna", "trafico-navarra", "fgc-viajeros", "baleares-poblacion", "valencia-viviendas-turisticas", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "cine-espanol", "empleo-publico", "delitos-cataluna", "trafico-navarra", "fgc-viajeros", "baleares-poblacion", "valencia-viviendas-turisticas", "andalucia-viviendas-turisticas", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -116,6 +116,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["alquiler-euskadi", "Alquiler en Euskadi", "Renta mensual media de los contratos iniciados en Euskadi", "Gobierno Vasco", deCaja("alquiler-euskadi"), "€/mes", ["euskadi-alquiler-territorios", "euskadi-alquiler-municipios"], "/alquiler-euskadi"],
       ["alquiler", "Alquiler en Cataluña", "Lo que se paga al mes en Barcelona", "Generalitat", deCaja("alquiler-cataluna"), "€", ["cat-alquiler"], "/alquiler-cataluna"],
       ["valencia-viviendas-turisticas", "Viviendas turísticas en la Comunitat Valenciana", "Viviendas de uso turístico inscritas en el registro, por municipio", "Generalitat Valenciana", deCaja("valencia-viviendas-turisticas"), "", ["gva-viviendas-turisticas"], "/valencia-viviendas-turisticas"],
+      ["andalucia-viviendas-turisticas", "Viviendas turísticas en Andalucía", "Viviendas de uso turístico inscritas en OpenRTA, por municipio", "Junta de Andalucía", deCaja("andalucia-viviendas-turisticas"), "", ["andalucia-viviendas-turisticas"], "/andalucia-viviendas-turisticas"],
     ]],
     ["Trabajo", [
       ["epa", "Tasa de paro (EPA)", "Quien busca trabajo y no lo tiene", "INE", de(ind.EPA452434, 2), "%", ["ine-tasa-paro", "ine-paro-provincias"], "/paro"],

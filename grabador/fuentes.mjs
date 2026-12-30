@@ -12,6 +12,7 @@ import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 // Las fechas de las direcciones son fijas a propósito: así, si cambia la respuesta, es que ha cambiado la fuente.
 // Las que van por meses, trimestres o años están en PERIODOS: cada periodo es una fuente aparte (OD-109).
 
+import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
@@ -207,6 +208,15 @@ const FIJAS = [
     usa: "/valencia-viviendas-turisticas", tipo: "csv", topeMB: 30, pausa: 10, contiene: "cod_municipio;cod_provincia;",
     url: "https://dadesobertes.gva.es/dataset/758f8f8e-c5af-4622-b268-a6c591710a51/resource/b1bdc28e-9813-422a-ab7a-63c21290493d/download/lista-de-viviendas-turisticas.csv",
     reducir: reducirViviendasTuristicasGva,
+  },
+  {
+    id: "andalucia-viviendas-turisticas",
+    nombre: "Viviendas de uso turístico inscritas en Andalucía, recuento por municipio (OpenRTA)",
+    organismo: "Junta de Andalucía (Consejería de Turismo, Justicia, Desregulación y Administración Local)",
+    condiciones: "CC BY 4.0 (Reconocimiento 4.0 Internacional). https://www.juntadeandalucia.es/datosabiertos/portal/dataset/openrta",
+    usa: "/andalucia-viviendas-turisticas", tipo: "csv", topeMB: 120, plazo: 240, pausa: 10, contiene: "active_tourism_activities|",
+    url: "https://datos.juntadeandalucia.es/api/v0/openrta/all?format=csv",
+    reducir: (bytes) => reducirViviendasTuristicasAndalucia(bytes, { minimoViviendas: 1000 }),
   },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
   { id: "catalogo-organismos", nombre: "Catálogo: cuántos conjuntos tiene cada organismo", ...CATALOGO, url: sparql("select ?p (count(distinct ?d) as ?n) where {?d a <http://www.w3.org/ns/dcat#Dataset> . ?d <http://purl.org/dc/terms/publisher> ?p} group by ?p order by ?p") },

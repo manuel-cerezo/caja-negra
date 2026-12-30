@@ -29,6 +29,7 @@ import { traficoNavarra } from "./caja-navarra.mjs";
 import { fgcViajeros } from "./caja-fgc.mjs";
 import { cineEspanol } from "./caja-cine.mjs";
 import { balearesPoblacion } from "./caja-baleares-iph.mjs";
+import { viviendasTuristicasAndalucia } from "./caja-andalucia-vut.mjs";
 import { viviendasTuristicasValencia } from "./caja-valencia-vut.mjs";
 
 export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
@@ -502,6 +503,16 @@ export const PAGINAS = [
         modificado: modificado?.("gva-viviendas-turisticas"),
         noche: cada("gva-viviendas-turisticas").at(-1)?.noche,
         historial: grabados?.("gva-viviendas-turisticas"),
+      }),
+  },
+  {
+    slug: "andalucia-viviendas-turisticas",
+    fuentes: ["andalucia-viviendas-turisticas"],
+    haz: ({ lee, cada, modificado, grabados }) =>
+      viviendasTuristicasAndalucia(lee("andalucia-viviendas-turisticas"), {
+        modificado: modificado?.("andalucia-viviendas-turisticas"),
+        noche: cada("andalucia-viviendas-turisticas").at(-1)?.noche,
+        historial: grabados?.("andalucia-viviendas-turisticas"),
       }),
   },
 ];

@@ -512,6 +512,20 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Generalitat Valenciana (Conselleria de Innovación, Industria, Comercio y Turismo), Registro de Turismo de la Comunitat Valenciana, bajo licencia Creative Commons Attribution (CC BY). Hemos agregado los registros en memoria por provincia y municipio y calculado su peso sobre el total y las plazas medias por vivienda.",
     ficha: "https://dadesobertes.gva.es/dataset/tur-gestur-vt",
   },
+  "andalucia-viviendas-turisticas": {
+    h1: "Viviendas de uso turístico en Andalucía",
+    titulo: "Viviendas turísticas · Andalucía",
+    descripcion: "Recuento de viviendas de uso turístico y plazas inscritas en el Registro de Turismo de Andalucía (OpenRTA), por provincia y municipio.",
+    lema: "Cuántas viviendas de uso turístico figuran inscritas en el Registro de Turismo de Andalucía (OpenRTA) y cuántas plazas suman en cada provincia y municipio.",
+    notas: [
+      ["Qué incluye esta página.", "Solo los registros clasificados en OpenRTA como «Vivienda de uso turístico». Según indica la Junta de Andalucía, los datos del Registro de Turismo de Andalucía son los aportados por las empresas turísticas (personas físicas o jurídicas que prestan algún servicio turístico)."],
+      ["Qué queda fuera.", "El fichero completo de OpenRTA reúne otros servicios y alojamientos turísticos (viviendas turísticas de alojamiento rural, establecimientos hoteleros, apartamentos turísticos, casas rurales, campamentos, agencias de viajes o guías), que aquí no se mezclan. Tampoco recoge alojamientos no inscritos."],
+      ["Solo recuentos por municipio.", "El fichero original lista cada inscripción con datos de localización y titularidad. Al descargarlo, la caja negra lo filtra y reduce en memoria a recuentos de viviendas y plazas por municipio y no guarda direcciones, nombres, códigos de registro, referencias catastrales ni coordenadas."],
+      ["Sin evolución histórica previa.", "El registro refleja las viviendas inscritas en la fecha de corte. Aunque el fichero trae fechas de inscripción y de inicio de actividad, no las mostramos como serie histórica porque el listado no incluye las bajas. Las viviendas sin dato de plazas no entran en el cálculo de plazas por vivienda."],
+    ],
+    origen: "Junta de Andalucía (Consejería de Turismo, Justicia, Desregulación y Administración Local), Registro de Turismo de Andalucía (OpenRTA), bajo licencia Creative Commons Reconocimiento 4.0 Internacional (CC BY 4.0). Hemos filtrado las viviendas de uso turístico en memoria, agregado los registros por provincia y municipio y calculado su peso sobre el total y las plazas medias por vivienda.",
+    ficha: "https://www.juntadeandalucia.es/datosabiertos/portal/dataset/openrta",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

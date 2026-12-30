@@ -17,7 +17,7 @@ export const CONFIG = {
   /** Un nombre genérico, con el formato habitual de los programas. */
   agente: "Mozilla/5.0 (compatible; caja-negra/1.0)",
   /** Lo que se baja en una noche, sin comprimir. Lo guardado y lo subido siempre es menos. */
-  topeNoche: 160 * MB,
+  topeNoche: 300 * MB,
   /** Todo lo que hay en disco. Deja margen, hasta los 10 GB, para el registro. */
   topeTotal: 9_990 * MB,
   /** Una fuente que no diga otra cosa. */
