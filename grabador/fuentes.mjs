@@ -201,6 +201,14 @@ const FIJAS = [
     enlace: /href="([^"]*\/acumulado-?20\d\d[^"]*\.pdf)"/i,
   },
   {
+    id: "mpt-traspasos", nombre: "Traspasos aprobados para las comunidades autónomas y Ceuta y Melilla (desde 1978)",
+    organismo: "Ministerio de Política Territorial y Memoria Democrática",
+    condiciones: "Condiciones generales del Real Decreto 1495/2011 (datos.gob.es): citar la fuente y la fecha. https://mptmd.gob.es/portal/footer/nota_legal",
+    usa: "/traspasos-comunidades", tipo: "pdf",
+    pagina: "https://mptmd.gob.es/portal/politica-territorial/autonomica/traspasos/est_traspasos",
+    enlace: /href="([^"]*Traspasos[-_ ]?aprobados[^"]*\.pdf)"/i,
+  },
+  {
     id: "gva-viviendas-turisticas",
     nombre: "Viviendas de uso turístico inscritas en la Comunitat Valenciana, recuento por municipio",
     organismo: "Generalitat Valenciana (Conselleria de Innovación, Industria, Comercio y Turismo)",

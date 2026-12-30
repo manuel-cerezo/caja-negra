@@ -68,3 +68,4 @@ Herramientas:
 - [Delitos en Cataluña](https://cajanegra.manuelcerezo.com/delitos-cataluna), mes a mes
 - Aire de [Cataluña](https://cajanegra.manuelcerezo.com/aire-cataluna) y de [Euskadi](https://cajanegra.manuelcerezo.com/aire-euskadi), estación a estación
 - [Catálogo](https://cajanegra.manuelcerezo.com/catalogo): todos los datos de la web y sus fuentes
+- [Traspasos a las comunidades](https://cajanegra.manuelcerezo.com/traspasos-comunidades): recuento anual de traspasos aprobados del Estado a las comunidades autónomas y a Ceuta y Melilla desde 1978, con datos del Ministerio de Política Territorial y Memoria Democrática

@@ -526,6 +526,20 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Junta de Andalucía (Consejería de Turismo, Justicia, Desregulación y Administración Local), Registro de Turismo de Andalucía (OpenRTA), bajo licencia Creative Commons Reconocimiento 4.0 Internacional (CC BY 4.0). Hemos filtrado las viviendas de uso turístico en memoria, agregado los registros por provincia y municipio y calculado su peso sobre el total y las plazas medias por vivienda. Los nombres de los municipios van como los escribe el registro.",
     ficha: "https://www.juntadeandalucia.es/datosabiertos/portal/dataset/openrta",
   },
+  "traspasos-comunidades": {
+    h1: "Traspasos de competencias a las comunidades",
+    titulo: "Traspasos de competencias a las comunidades",
+    descripcion: "Recuento anual de traspasos aprobados del Estado a las comunidades autónomas y a Ceuta y Melilla desde 1978, con datos del Ministerio de Política Territorial.",
+    lema: "Cuántos traspasos de funciones y servicios se han aprobado cada año para cada comunidad autónoma y para Ceuta y Melilla desde 1978.",
+    notas: [
+      ["Solo recuentos por comunidad y año.", "Esta página recoge únicamente la tabla oficial de traspasos aprobados por comunidad autónoma, ciudad autónoma y año. No incluye el detalle de cada acuerdo (materia, real decreto, personal o coste efectivo)."],
+      ["Dos totales en el documento oficial.", "El PDF del Ministerio suma por separado los traspasos de las 17 comunidades autónomas («TOTAL CC.AA.») y los de Ceuta y Melilla («TOTAL CIUDADES», cuyo Estatuto de Autonomía se publica en 1995, según indica la nota del documento). La fila «TOTAL» suma ambos."],
+      ["Incluye la fase preautonómica desde 1978.", "La página oficial del Ministerio señala que la serie abarca la actividad en materia de traspasos desde 1978, incluida la fase preautonómica de transferencias, hasta la fecha de última actualización indicada en el PDF. El último año sigue abierto hasta su cierre."],
+      ["Cifras negativas en la tabla.", "El documento oficial puede incluir valores negativos que restan en la suma de su comunidad y del año correspondiente, sin nota explicativa en el PDF."],
+    ],
+    origen: "Ministerio de Política Territorial y Memoria Democrática, Estadísticas de traspasos (PDF «Traspasos aprobados para las Comunidades Autónomas y las Ciudades de Ceuta y Melilla»), bajo las condiciones generales del Real Decreto 1495/2011 (datos.gob.es). Hemos extraído la tabla por coordenadas, comprobado todas las sumas de filas y columnas y calculado los porcentajes y acumulados.",
+    ficha: "https://mptmd.gob.es/portal/politica-territorial/autonomica/traspasos/est_traspasos",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

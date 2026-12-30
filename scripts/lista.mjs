@@ -77,7 +77,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "cine-espanol", "empleo-publico", "delitos-cataluna", "trafico-navarra", "fgc-viajeros", "baleares-poblacion", "valencia-viviendas-turisticas", "andalucia-viviendas-turisticas", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "cine-espanol", "empleo-publico", "delitos-cataluna", "trafico-navarra", "fgc-viajeros", "baleares-poblacion", "valencia-viviendas-turisticas", "andalucia-viviendas-turisticas", "traspasos-comunidades", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -198,6 +198,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["catalogo", "Buscador del catálogo", "Fichas del Estado, sin las del INE", "datos.gob.es", { cifra: n(catalogo.estado), hasta: hoy }, "", ["catalogo-estado"], "/datasets"],
       ["cipaj", "Anuncios del CIPAJ de Zaragoza", "Anuncios para jóvenes, ahora mismo", "Ayuntamiento de Zaragoza", { cifra: n(cip.total), hasta: cip.checked }, "", [], "/datasets/l01502973-anuncios-para-jovenes-del-cipaj"],
       ["elecciones", "Elecciones generales", "Dónde están los resultados oficiales", "Interior y otros", { cifra: "1996 – 2026", cuando: "" }, "", [], "/elecciones"],
+      ["traspasos-comunidades", "Traspasos a las comunidades", "Traspasos aprobados por comunidad y año desde 1978", "Política Territorial", deCaja("traspasos-comunidades", 0, 0, 60), "", ["mpt-traspasos"], "/traspasos-comunidades"],
     ]],
   ];
 

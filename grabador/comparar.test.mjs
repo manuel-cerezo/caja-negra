@@ -665,6 +665,62 @@ describe("los lectores", () => {
     expect(rAno.aviso).toBeNull();
     expect(rAno.recuentos).toEqual({ nueva: 2, fuera: 4 });
   });
+  it("MPTMD traspasos: subir el año en curso es completada y cambiar un año cerrado es corrección", async () => {
+    const pdfDe = (items) => {
+      const esc = (s) => s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const ops = items.map(([x, y, s]) => `BT /F1 5 Tf 1 0 0 1 ${x} ${842 - y} Tm (${esc(s)}) Tj ET`).join("\n");
+      const objs = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj",
+        "4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> endobj",
+        `5 0 obj << /Length ${Buffer.byteLength(ops, "latin1")} >> stream\n${ops}\nendstream endobj`,
+      ];
+      let out = "%PDF-1.4\n";
+      const offs = [0];
+      for (const o of objs) { offs.push(Buffer.byteLength(out, "latin1")); out += `${o}\n`; }
+      const xref = Buffer.byteLength(out, "latin1");
+      out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.slice(1).map((n) => `${String(n).padStart(10, "0")} 00000 n \n`).join("");
+      out += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return Buffer.from(out, "latin1");
+    };
+    const ccaa = ["ANDALUCIA", "CANARIAS", "CATALUNA", "GALICIA", "NAVARRA", "PAIS VASCO", "C. VALENCIANA", "ARAGON", "ASTURIAS", "BALEARES", "CANTABRIA", "CASTILLA-LA MANCHA", "CASTILLA Y LEON", "EXTREMADURA", "MADRID", "MURCIA", "LA RIOJA"];
+    const ciudades = ["CIUDAD DE CEUTA *", "CIUDAD DE MELILLA *"];
+    const hazPdf = (cat2025, cat2026) => {
+      const items = [];
+      const anos = Array.from({ length: 49 }, (_, i) => 1978 + i);
+      const yDe = new Map();
+      anos.forEach((a, i) => { const y = 725.5 - i * 13.68; yDe.set(a, y); items.push([122, y, String(a)]); });
+      const totalY = yDe.get(2026) - 17.7;
+      items.push([124.3, totalY, "TOTAL"]);
+      let x = 139.1;
+      for (const n of ccaa) {
+        items.push([x, 814.2, n]);
+        if (n === "CATALUNA") {
+          items.push([x, yDe.get(2025), String(cat2025)], [x, yDe.get(2026), String(cat2026)], [x, totalY, String(cat2025 + cat2026)]);
+        } else {
+          items.push([x, totalY, "0"]);
+        }
+        x += 11.4;
+      }
+      x += 1.3;
+      items.push([x, 794.4, "TOTAL"], [x, 773.8, "CC.AA."], [x, yDe.get(2025), String(cat2025)], [x, yDe.get(2026), String(cat2026)], [x, totalY, String(cat2025 + cat2026)]);
+      x += 12.6;
+      for (const n of ciudades) { items.push([x, 814.2, n], [x, totalY, "0"]); x += 11.4; }
+      x += 1.3;
+      items.push([x, 798.6, "TOTAL"], [x, 778, "CIUDADES"], [x, totalY, "0"]);
+      x += 14.1;
+      items.push([x, 790.2, "T O T A L"], [x, yDe.get(2025), String(cat2025)], [x, yDe.get(2026), String(cat2026)], [x, totalY, String(cat2025 + cat2026)]);
+      items.push([480, 98.1, "(Ultima actualizacion:"], [540, 76.3, "02/12/2026)"]);
+      return pdfDe(items);
+    };
+    const r = await uno("mpt-traspasos", hazPdf(3, 2), hazPdf(4, 3));
+    expect(r.aviso).toBeNull();
+    // Cataluña 2025 + Total CC.AA. 2025 + Total 2025 = 3 correcciones; 2026 (sin cerrar) = 3 completadas.
+    expect(r.recuentos).toEqual({ corregida: 3, completada: 3 });
+    expect(r.cambios.find((c) => c.clave === "Cataluña · 2025")).toMatchObject({ tipo: "corregida", antes: 3, ahora: 4 });
+    expect(r.cambios.find((c) => c.clave === "Cataluña · 2026")).toMatchObject({ tipo: "completada", antes: 2, ahora: 3 });
+  });
 });
 
 describe("una noche entera", () => {

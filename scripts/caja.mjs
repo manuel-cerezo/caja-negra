@@ -28,6 +28,7 @@ import { universidades } from "./caja-universidades.mjs";
 import { traficoNavarra } from "./caja-navarra.mjs";
 import { fgcViajeros } from "./caja-fgc.mjs";
 import { cineEspanol } from "./caja-cine.mjs";
+import { traspasosComunidades } from "./caja-traspasos.mjs";
 import { balearesPoblacion } from "./caja-baleares-iph.mjs";
 import { viviendasTuristicasAndalucia } from "./caja-andalucia-vut.mjs";
 import { viviendasTuristicasValencia } from "./caja-valencia-vut.mjs";
@@ -489,6 +490,11 @@ export const PAGINAS = [
         direccion: cada("icaa-taquilla").at(-1)?.direccion,
         modificado: modificado?.("icaa-taquilla"),
       }),
+  },
+  {
+    slug: "traspasos-comunidades",
+    fuentes: ["mpt-traspasos"],
+    haz: async ({ pdf }) => traspasosComunidades(await pdf("mpt-traspasos")),
   },
   {
     slug: "baleares-poblacion",

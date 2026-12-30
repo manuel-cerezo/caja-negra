@@ -560,7 +560,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(83);
+    expect(antes).toHaveLength(84);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");
@@ -609,6 +609,13 @@ describe("la lista de fuentes", () => {
     const ccaa = fuentesDe("2026-12-29").find((f) => f.id === "rcp-empleo-ccaa");
     expect(aapp.enlace.exec('<a href="/content/dam/portal-mtdfp/funcion-publica/rcp/sabanas/2026/Evolucion_efectivos_AAPP_2002_a_2026.xlsx">Serie</a>')?.[1]).toMatch(/Evolucion_efectivos_AAPP.*\.xlsx$/);
     expect(ccaa.enlace.exec('<a href="/content/dam/portal-mtdfp/funcion-publica/rcp/sabanas/2026/Evolucion_efectivos_CCAA_areas_de_actividad_2002_2026.xlsx">Serie</a>')?.[1]).toMatch(/Evolucion_efectivos_CCAA.*\.xlsx$/);
+  });
+  it("reconoce el enlace al PDF de traspasos a comunidades aunque cambien la fecha o el año final", () => {
+    const traspasos = fuentesDe("2026-12-30").find((f) => f.id === "mpt-traspasos");
+    const html2026 = '<a href="/content/dam/mpt/politica-territorial/autonomica/traspasos/datos_basicos_xv/10-12-2026-actualización/26-12-10%20Web3_Traspasos-aprobadosCCAA-1978_2026.pdf">Traspasos</a>';
+    const html2027 = '<a href="/content/dam/mpt/politica-territorial/autonomica/traspasos/datos_basicos_xvi/15-03-2027/27-03-15%20Web3_Traspasos_aprobadosCCAA-1978_2027.pdf">Traspasos</a>';
+    expect(traspasos.enlace.exec(html2026)?.[1]).toMatch(/Traspasos-aprobadosCCAA-1978_2026\.pdf$/);
+    expect(traspasos.enlace.exec(html2027)?.[1]).toMatch(/Traspasos_aprobadosCCAA-1978_2027\.pdf$/);
   });
   it("ninguna familia se queda un día sin nada, ni suelta lo viejo antes de que tenga que estar lo nuevo", () => {
     const todas = PERIODOS.map((p) => p.familia);
