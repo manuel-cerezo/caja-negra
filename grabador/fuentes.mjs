@@ -13,6 +13,7 @@ import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 // Las que van por meses, trimestres o años están en PERIODOS: cada periodo es una fuente aparte (OD-109).
 
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
+import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
@@ -197,6 +198,15 @@ const FIJAS = [
     usa: "/cine-espanol", tipo: "pdf",
     pagina: "https://www.cultura.gob.es/cultura/areas/cine/datos/taquilla-espectadores.html",
     enlace: /href="([^"]*\/acumulado-?20\d\d[^"]*\.pdf)"/i,
+  },
+  {
+    id: "gva-viviendas-turisticas",
+    nombre: "Viviendas de uso turístico inscritas en la Comunitat Valenciana, recuento por municipio",
+    organismo: "Generalitat Valenciana (Conselleria de Innovación, Industria, Comercio y Turismo)",
+    condiciones: "CC BY (Creative Commons Attribution). https://dadesobertes.gva.es/dataset/tur-gestur-vt",
+    usa: "/valencia-viviendas-turisticas", tipo: "csv", topeMB: 30, pausa: 10, contiene: "cod_municipio;cod_provincia;",
+    url: "https://dadesobertes.gva.es/dataset/758f8f8e-c5af-4622-b268-a6c591710a51/resource/b1bdc28e-9813-422a-ab7a-63c21290493d/download/lista-de-viviendas-turisticas.csv",
+    reducir: reducirViviendasTuristicasGva,
   },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
   { id: "catalogo-organismos", nombre: "Catálogo: cuántos conjuntos tiene cada organismo", ...CATALOGO, url: sparql("select ?p (count(distinct ?d) as ?n) where {?d a <http://www.w3.org/ns/dcat#Dataset> . ?d <http://purl.org/dc/terms/publisher> ?p} group by ?p order by ?p") },

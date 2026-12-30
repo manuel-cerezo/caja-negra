@@ -498,6 +498,20 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "elaboración propia a partir de datos del Institut d’Estadística de les Illes Balears (IBESTAT), Indicador de Presión Humana (cuadro 000011A_000002). Hemos calculado las medias mensuales y anuales, los máximos y mínimos de cada año y las variaciones interanuales.",
     ficha: "https://ibestat.es/estadistica/demografia/poblacion/indicador-de-presion-humana-iph/",
   },
+  "valencia-viviendas-turisticas": {
+    h1: "Viviendas de uso turístico en la Comunitat Valenciana",
+    titulo: "Viviendas turísticas · Comunitat Valenciana",
+    descripcion: "Recuento de viviendas de uso turístico y plazas inscritas en el Registro de Turismo de la Comunitat Valenciana, por provincia y municipio.",
+    lema: "Cuántas viviendas de uso turístico figuran inscritas en el Registro de Turismo de la Comunitat Valenciana y cuántas plazas suman en cada provincia y municipio.",
+    notas: [
+      ["Qué incluye el registro.", "Según la ficha oficial, son viviendas de uso turístico los inmuebles completos, cualquiera que sea su tipología, cedidos mediante precio con fines turísticos por un tiempo igual o inferior a 10 días continuados a un mismo arrendatario, que cuentan con informe municipal de compatibilidad urbanística favorable (o equivalente) y los títulos habilitantes municipales exigibles (art. 65.1 de la Ley 15/2018 y art. 47.1 del Decreto 10/2021 del Consell)."],
+      ["Qué queda fuera.", "Las viviendas de uso turístico se ceden al completo: la ficha señala que no se permite la cesión por habitaciones. El fichero solo recoge viviendas inscritas en el Registro de Turismo de la Comunitat Valenciana; no incluye alojamientos no inscritos ni otras modalidades turísticas."],
+      ["Solo recuentos por municipio.", "El fichero original lista cada vivienda inscrita. Al descargarlo, la caja negra lo reduce en memoria a recuentos de viviendas y plazas por municipio y no guarda direcciones, nombres, signaturas ni referencias catastrales."],
+      ["Sin evolución histórica previa.", "El registro refleja las viviendas inscritas en la fecha de corte. Aunque la ficha incluye la fecha de alta de cada vivienda vigente, no se muestra como serie histórica porque las bajas no figuran en el listado. Las viviendas sin dato de plazas no entran en el cálculo de plazas por vivienda."],
+    ],
+    origen: "Generalitat Valenciana (Conselleria de Innovación, Industria, Comercio y Turismo), Registro de Turismo de la Comunitat Valenciana, bajo licencia Creative Commons Attribution (CC BY). Hemos agregado los registros en memoria por provincia y municipio y calculado su peso sobre el total y las plazas medias por vivienda.",
+    ficha: "https://dadesobertes.gva.es/dataset/tur-gestur-vt",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

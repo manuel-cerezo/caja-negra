@@ -9,6 +9,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { estado } from "./estado.mjs";
 import { PERIODOS, fuentesDe } from "./fuentes.mjs";
+import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
 import { CONFIG, avisoEspacio, comprobar, diaEspanol, familia, grabar, leerLineas, leerRegistro, ocupado, problema, sha256 } from "./nucleo.mjs";
 import { firmar, leerClave, pendientes, subir } from "./r2.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
@@ -462,6 +463,42 @@ describe("un periodo nuevo", () => {
     await noche(enero("01"), (dia) => [csv(dia === "2027-01-01" ? "a" : "b")]);
     expect(intentos()[0].fuente).toBe("a");
   });
+  it("reduce en memoria antes de guardar: no guarda columnas personales ni regraba si solo cambia el orden", async () => {
+    const cab = "cod_municipio;cod_provincia;cp;direccion;dormit_totales;estudio;fecha_alta;habdoble;habindi;municipio;nombre;numplazasdoble;numplazasindi;plazas_totales;provincia;ref_catastral;rural;signatura;superficie;web";
+    const f1 = "133;03;03181;CALLE INVENTADA 1;2;N;10/05/2024;2;0;TORREVIEJA;APARTAMENTO PRUEBA UNO;4;0;4;ALICANTE/ALACANT;0000001XX0000X0001XX;N;VT-000001-X;65;https://ejemplo.invalid/1";
+    const f2 = "133;03;03182;AVENIDA FICTICIA 2;1;S;12/06/2025;1;0;TORREVIEJA;ESTUDIO PRUEBA DOS;2;0;2;ALICANTE/ALACANT;0000002XX0000X0002XX;N;VT-000002-X;38;";
+    const f3 = "250;46;46001;PLAZA SINTETICA 3;3;N;01/03/2023;2;1;VALÈNCIA;PISO PRUEBA TRES;4;1;;VALENCIA/VALÈNCIA;0000003XX0000X0003XX;N;VT-000003-X;90;";
+    const fuente = { id: "gva-viviendas-turisticas", tipo: "csv", url: `${base}/gva`, reducir: reducirViviendasTuristicasGva };
+
+    rutas["/gva"] = [cab, f3, f1, f2].join("\n");
+    await noche(NOCHE_1, [fuente]);
+    const primero = intentos()[0];
+    expect(primero.resultado).toBe("nueva");
+    expect(primero.archivo).toBeTruthy();
+
+    const guardado = gunzipSync(readFileSync(join(datos, primero.archivo))).toString("utf8");
+    expect(guardado).toBe([
+      "cod_provincia;provincia;cod_municipio;municipio;viviendas;plazas;sin_plazas",
+      "03;ALICANTE/ALACANT;133;TORREVIEJA;2;6;0",
+      "46;VALENCIA/VALÈNCIA;250;VALÈNCIA;1;0;1",
+      "",
+    ].join("\n"));
+    for (const prohibido of ["direccion", "CALLE INVENTADA", "APARTAMENTO PRUEBA", "VT-000001-X", "0000001XX0000X0001XX", "ejemplo.invalid", "03181", "10/05/2024"]) {
+      expect(guardado).not.toContain(prohibido);
+    }
+    expect(comprobar(datos)).toEqual({ revisados: 1, mal: [] });
+
+    // Mismo contenido en distinto orden de filas: mismo hash reducido, no se guarda otro archivo.
+    rutas["/gva"] = [cab, f2, f3, f1].join("\n");
+    await noche(NOCHE_2, [fuente]);
+    expect(intentos()[1]).toMatchObject({ resultado: "igual", igual: true, archivo: primero.archivo });
+
+    // Fichero cortado o con columnas cambiadas: falla y no guarda nada.
+    rutas["/gva"] = "otra_col;otra_mas\n1;2\n";
+    await noche(NOCHE_3, [fuente]);
+    expect(intentos()[2]).toMatchObject({ resultado: "fallo" });
+    expect(intentos()[2].archivo).toBeUndefined();
+  });
 });
 
 describe("la lista de fuentes", () => {
@@ -469,7 +506,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(81);
+    expect(antes).toHaveLength(82);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");

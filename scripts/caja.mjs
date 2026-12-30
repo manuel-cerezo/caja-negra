@@ -29,6 +29,7 @@ import { traficoNavarra } from "./caja-navarra.mjs";
 import { fgcViajeros } from "./caja-fgc.mjs";
 import { cineEspanol } from "./caja-cine.mjs";
 import { balearesPoblacion } from "./caja-baleares-iph.mjs";
+import { viviendasTuristicasValencia } from "./caja-valencia-vut.mjs";
 
 export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -492,6 +493,15 @@ export const PAGINAS = [
     slug: "baleares-poblacion",
     fuentes: ["ibestat-iph"],
     haz: ({ lee, modificado }) => balearesPoblacion(lee("ibestat-iph"), { modificado: modificado?.("ibestat-iph") }),
+  },
+  {
+    slug: "valencia-viviendas-turisticas",
+    fuentes: ["gva-viviendas-turisticas"],
+    haz: ({ lee, cada, modificado }) =>
+      viviendasTuristicasValencia(lee("gva-viviendas-turisticas"), {
+        modificado: modificado?.("gva-viviendas-turisticas"),
+        noche: cada("gva-viviendas-turisticas").at(-1)?.noche,
+      }),
   },
 ];
 

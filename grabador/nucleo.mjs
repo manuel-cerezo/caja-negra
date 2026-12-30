@@ -316,12 +316,22 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
       const mal = estado === 200 ? problema(cuerpo, fuente) : `responde ${estado}`;
       if (mal) return cerrar({ resultado: "fallo", error: mal });
 
+      // Si la fuente trae datos individuales (p. ej. direcciones), se reduce en memoria antes de guardar nada en disco.
+      let aGuardar = cuerpo;
+      if (fuente.reducir) {
+        aGuardar = fuente.reducir(cuerpo, { noche, modificado: cabeceras["last-modified"] });
+        if (!Buffer.isBuffer(aGuardar)) aGuardar = Buffer.from(aGuardar, "utf8");
+        linea.bytesOriginal = cuerpo.length;
+        linea.bytes = aGuardar.length;
+        linea.sha256 = sha256(aGuardar);
+      }
+
       const igual = ultima.get(fuente.id)?.sha256 === linea.sha256;
       // Si vuelve una versión que ya estaba guardada, se apunta cuál es y no se guarda otra vez.
       const previo = guardados.get(`${fuente.id} ${linea.sha256}`);
       if (previo) return cerrar({ resultado: igual ? "igual" : "nueva", igual, archivo: previo.archivo });
 
-      const comprimido = gzipSync(cuerpo, { level: 9 });
+      const comprimido = gzipSync(aGuardar, { level: 9 });
       if (enDisco + comprimido.length > config.topeTotal) throw new Corte("ya no cabe nada más en total");
       const archivo = `contenido/${fuente.id}/${noche}_${linea.sha256.slice(0, 16)}.gz`;
       mkdirSync(join(datos, "contenido", fuente.id), { recursive: true, mode: 0o700 });

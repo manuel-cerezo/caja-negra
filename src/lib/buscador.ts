@@ -44,6 +44,7 @@ const TAMBIEN: Record<string, string> = {
   "fgc-viajeros": "ferrocarrils tren cataluña barcelona vallès llobregat anoia lleida pobla segur estaciones transporte",
   "cine-espanol": "taquilla películas entradas espectadores recaudación cultura icaa comscore rentrak salas",
   "baleares-poblacion": "iph presión humana ibestat mallorca menorca eivissa ibiza formentera pitiusas población estacional turismo islas",
+  "valencia-viviendas-turisticas": "vut pisos turísticos apartamentos vacacionales alquiler turístico comunitat valenciana alicante alacant castellón castelló valencia valència torrevieja benidorm gva",
   defunciones: "muertes fallecidos",
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",

@@ -19,6 +19,7 @@ import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
 import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 import { leerComercio } from "./comercio.mjs";
 import { leerAforoNavarra } from "./dbf.mjs";
+import { leerViviendasTuristicasGva } from "./gva-vut.mjs";
 import { leerAcumuladoIcaa } from "./icaa.mjs";
 import { leerXls } from "./xls.mjs";
 import { pdfLines, readDaily, readProvinces } from "./opendata/trafico.mjs";
@@ -1068,10 +1069,22 @@ const icaaTaquilla = async (b) => {
   return { filas: m.filas, columnas: ["recaudación (€)", "espectadores"], ventana: true };
 };
 
+/** Viviendas de uso turístico inscritas en la Comunitat Valenciana (CSV reducido a recuentos por municipio). */
+const gvaViviendasTuristicas = (b, { noche } = {}) => {
+  const filas = leerViviendasTuristicasGva(b);
+  const m = mapa(), rotulos = new Map();
+  for (const f of filas) {
+    const clave = `${f.codProvincia}${f.codMunicipio}`;
+    m.pon(clave, [f.viviendas, f.plazas], noche ?? null);
+    rotulos.set(clave, `${f.municipio} (${f.provincia})`);
+  }
+  return { filas: m.filas, columnas: ["viviendas", "plazas"], rotulos, foto: true, bajas: true };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   ...Object.fromEntries(FUENTES_COMERCIO.map((id, i) => [id, (b, { fuente } = {}) => leerComercio(b, TRAMOS_COMERCIO[i], fuente?.match(/\d{4}-\d{2}$/)?.[0])])),
-  "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento, "ibestat-iph": ibestatIph, "navarra-trafico": navarraTrafico, "icaa-taquilla": icaaTaquilla,
+  "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento, "ibestat-iph": ibestatIph, "navarra-trafico": navarraTrafico, "icaa-taquilla": icaaTaquilla, "gva-viviendas-turisticas": gvaViviendasTuristicas,
   "rcp-empleo-publico": rcpEmpleoPublico, "rcp-empleo-ccaa": rcpEmpleoCcaa,
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
   "ine-defunciones": serieIne(true), // un 0 es una semana sin publicar

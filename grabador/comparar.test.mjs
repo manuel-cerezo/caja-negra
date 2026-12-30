@@ -323,6 +323,42 @@ describe("los lectores", () => {
     expect(r.cambios.find((c) => c.tipo === "rellenada")).toMatchObject({ clave: "ES531_071 · 1997-01-01", ahora: 5100 });
     expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "ES53 · 2026-10-01", periodo: "2026-10-01", ahora: 1750000 });
   });
+  it("GVA viviendas turísticas: compara recuentos por municipio, ignora orden distinto y rechaza ficheros rotos", async () => {
+    const cab = "cod_provincia;provincia;cod_municipio;municipio;viviendas;plazas;sin_plazas";
+    const m1 = [
+      cab,
+      "03;ALICANTE/ALACANT;133;TORREVIEJA;10;42;0",
+      "12;CASTELLÓN/CASTELLÓ;089;PENÍSCOLA/PEÑÍSCOLA;5;22;1",
+      "46;VALENCIA/VALÈNCIA;250;VALÈNCIA;8;30;0",
+    ].join("\n");
+    const m1Desordenado = [
+      cab,
+      "46;VALENCIA/VALÈNCIA;250;VALÈNCIA;8;30;0",
+      "03;ALICANTE/ALACANT;133;TORREVIEJA;10;42;0",
+      "12;CASTELLÓN/CASTELLÓ;089;PENÍSCOLA/PEÑÍSCOLA;5;22;1",
+    ].join("\n");
+    const m2 = [
+      cab,
+      "03;ALICANTE/ALACANT;133;TORREVIEJA;12;50;0",
+      "46;VALENCIA/VALÈNCIA;250;VALÈNCIA;8;30;0",
+      "46;VALENCIA/VALÈNCIA;131;GANDIA;3;14;0",
+    ].join("\n");
+
+    const igual = await uno("gva-viviendas-turisticas", m1, m1Desordenado);
+    expect(igual.recuentos).toEqual({});
+    expect(igual.cambios).toEqual([]);
+
+    const r = await uno("gva-viviendas-turisticas", m1, m2);
+    expect(r.recuentos).toEqual({ actualizada: 2, nueva: 1, baja: 1 });
+    expect(r.cambios.find((c) => c.clave === "03133" && c.columna === "viviendas")).toMatchObject({ tipo: "actualizada", antes: 10, ahora: 12 });
+    expect(r.cambios.find((c) => c.clave === "03133" && c.columna === "plazas")).toMatchObject({ tipo: "actualizada", antes: 42, ahora: 50 });
+    expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "46131", ahora: { viviendas: 3, plazas: 14 } });
+    expect(r.cambios.find((c) => c.tipo === "baja")).toMatchObject({ clave: "12089", antes: { viviendas: 5, plazas: 22 } });
+
+    expect(() => lee("gva-viviendas-turisticas", "")).toThrow();
+    expect(() => lee("gva-viviendas-turisticas", `${cab}\n03;ALICANTE/ALACANT;133;TORREVIEJA\n`)).toThrow();
+    expect(() => lee("gva-viviendas-turisticas", "col1;col2\n1;2\n")).toThrow();
+  });
   it("Navarra tráfico (IDENA): usa IDESTACION y año como clave estable y detecta correcciones y años nuevos", async () => {
     const campos = [
       { nombre: "IDESTACION", tipo: "N", longitud: 6 },
