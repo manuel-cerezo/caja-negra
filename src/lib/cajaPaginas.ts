@@ -148,7 +148,7 @@ export const TEXTOS: Record<string, TextoPagina> = {
       ],
       [
         "Serie mensual, temporada y revisiones.",
-        "Los datos anuales van desde 2009 y la serie mensual continua empieza en enero de 2021. La tarifa media (ADR) y los ingresos por habitación (RevPAR) están en euros corrientes de cada año y siguen el ciclo de temporada (invierno alto, primavera y otoño más bajos). El último mes es provisional y puede corregirse al cerrarse el siguiente.",
+        "Los datos anuales van desde 2009 y la serie mensual continua empieza en enero de 2021. La tarifa media (ADR) y los ingresos por habitación (RevPAR) están en euros corrientes de cada año y siguen el ciclo de temporada (invierno alto, primavera y otoño más bajos). El ISTAC puede corregir después cifras ya publicadas: si pasa, lo apuntamos.",
       ],
     ],
     ficha: "https://datos.canarias.es/catalogos/general/dataset/establecimientos-abiertos-plazas-y-habitaciones-ofertadas-tasas-de-ocupacion-tarifa-media-ingre1",

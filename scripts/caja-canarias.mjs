@@ -156,7 +156,7 @@ export function canariasAlojamiento(bytes, { modificado } = {}) {
   };
   const tablaMeses = {
     titulo: "Canarias, mes a mes",
-    nota: "Los últimos dos años, con la evolución por temporada: la ocupación y la tarifa suben en invierno y bajan en primavera y otoño. El último mes puede revisarse al cerrarse el siguiente.",
+    nota: "Los últimos dos años, con la evolución por temporada: la ocupación y la tarifa suben en invierno y bajan en primavera y otoño. El ISTAC puede corregir después cifras ya publicadas.",
     columnas: [
       { id: "mes", nombre: "Mes", texto: true },
       { id: "plaza", nombre: "Ocupación por plaza", unidad: "%", decimales: 1 },
@@ -189,7 +189,7 @@ export function canariasAlojamiento(bytes, { modificado } = {}) {
   const graficos = [
     {
       titulo: "La temporada, mes a mes",
-      nota: `Tasa de ocupación del alojamiento turístico de Canarias, de ${mesEnPalabras(meses[0])} a ${mesEnPalabras(mes)}. El último mes es provisional.`,
+      nota: `Tasa de ocupación del alojamiento turístico de Canarias, de ${mesEnPalabras(meses[0])} a ${mesEnPalabras(mes)}.`,
       periodos: meses, unidad: "%", decimales: 1,
       series: [{ nombre: "Ocupación por plaza", valores: porMes("TASA_OCUPACION_PLAZA") }, { nombre: "Ocupación por habitación", valores: porMes("TASA_OCUPACION_HABITACION") }],
     },
