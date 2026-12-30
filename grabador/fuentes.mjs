@@ -152,6 +152,13 @@ const FIJAS = [
     url: "https://datos.canarias.es/api/estadisticas/statistical-resources/v1.0/datasets/ISTAC/C00065A_000038/~latest.csv",
   },
   {
+    id: "ibestat-iph", nombre: "Indicador de Presión Humana (IPH) de Baleares: población presente diaria por isla", organismo: "Institut d'Estadística de les Illes Balears (IBESTAT)",
+    condiciones: "Reutilizable citando fuente y fecha. https://ibestat.es/avis-legal/",
+    usa: "/baleares-poblacion", tipo: "csv", topeMB: 25, pausa: 10, contiene: "OBS_VALUE",
+    // ~latest.csv devuelve siempre la última versión publicada del cuadro 000011A_000002 (serie diaria desde 1997).
+    url: "https://ibestat.es/edatos/apis/statistical-resources/v1.0/datasets/IBESTAT/000011A_000002/~latest.csv",
+  },
+  {
     id: "rcp-empleo-publico", nombre: "Efectivos al servicio de las Administraciones Públicas, serie desde 2002", ...FUNCION_PUBLICA,
     pagina: "https://digital.gob.es/funcion-publica/dgfp/registro-central-personal/evolucion-administraciones-publicas",
     enlace: /href="([^"]*Evolucion_efectivos_AAPP[^"]*\.xlsx)"/i,

@@ -293,6 +293,36 @@ describe("los lectores", () => {
     expect(r.cambios.find((c) => c.tipo === "rellenada")).toMatchObject({ clave: "ES709B1 · PLAZAS · 2026-11", ahora: 42682 });
     expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "ES70 · ADR · 2026-12", periodo: "2026-12", ahora: 152.4 });
   });
+  it("IBESTAT IPH Baleares: lee serie diaria por isla, respeta huecos, marca estimados/provisionales y detecta cambios", async () => {
+    const cab = "TIME_PERIOD#ca,TIME_PERIOD#es,TIME_PERIOD_CODE,TERRITORIO#ca,TERRITORIO#es,TERRITORIO_CODE,MEDIDAS#ca,MEDIDAS#es,MEDIDAS_CODE,OBS_VALUE,FECHA_MAXIMO_MINIMO#ca,FECHA_MAXIMO_MINIMO#es,NOTAS_OBSERVACION#ca,NOTAS_OBSERVACION#es,CONFIDENCIALIDAD_OBSERVACION#ca,CONFIDENCIALIDAD_OBSERVACION#es,ESTADO_OBSERVACION#ca,ESTADO_OBSERVACION#es,ESTADO_OBSERVACION_CODE";
+    const fila = (d, t, c, v, est = "E") => `${d.split("-").reverse().join("/")},${d.split("-").reverse().join("/")},${d},${t},${t},${c},Indicador de Pressió Humana,Indicador de Presión Humana,IPH,${v},,,,,,,,,${est}`;
+    const muestra = (balSep, balEne, forOld, conOct = false) => [
+      cab,
+      fila("2026-09-30", "Illes Balears", "ES53", balSep, "E"),
+      fila("2026-09-30", "Mallorca", "ES532", "1345100", "E"),
+      fila("2026-09-30", "Menorca", "ES533", "150477", "E"),
+      fila("2026-09-30", "Eivissa y Formentera", "ES531", "296414", "E"),
+      fila("2026-09-30", "Eivissa", "ES531_072", "271953", "E"),
+      fila("2026-09-30", "Formentera", "ES531_071", "24461", "E"),
+      fila("2025-12-30", "Illes Balears", "ES53", "1240000", "P"),
+      fila("2024-01-01", "Illes Balears", "ES53", balEne, "A"),
+      fila("1997-01-01", "Formentera", "ES531_071", forOld, forOld ? "A" : "O"),
+      fila("1997-01-01", "Illes Balears", "ES53", "764089", "A"),
+      ...(conOct ? [fila("2026-10-01", "Illes Balears", "ES53", "1750000", "E")] : []),
+    ].join("\n");
+    const l1 = await lee("ibestat-iph", muestra("1791991", "1210000", "", false));
+    expect(l1.filas.get("ES53 · 2026-09-30")).toEqual([[1791991], "2026-09-30", "estimado", false]);
+    expect(l1.filas.get("ES53 · 2025-12-30")).toEqual([[1240000], "2025-12-30", "provisional", false]);
+    expect(l1.filas.get("ES53 · 2024-01-01")).toEqual([[1210000], "2024-01-01", null, false]);
+    expect(l1.filas.get("ES531_071 · 1997-01-01")[0]).toEqual([null]);
+    expect(l1.rotulos.get("ES53 · 2026-09-30")).toBe("Illes Balears");
+    const r = await uno("ibestat-iph", muestra("1791991", "1210000", "", false), muestra("1795000", "1210500", "5100", true));
+    expect(r.recuentos).toEqual({ corregida: 2, rellenada: 1, nueva: 1 });
+    expect(r.cambios.find((c) => c.clave === "ES53 · 2026-09-30")).toMatchObject({ tipo: "corregida", antes: 1791991, ahora: 1795000, avisada: true });
+    expect(r.cambios.find((c) => c.clave === "ES53 · 2024-01-01")).toMatchObject({ tipo: "corregida", antes: 1210000, ahora: 1210500, avisada: null });
+    expect(r.cambios.find((c) => c.tipo === "rellenada")).toMatchObject({ clave: "ES531_071 · 1997-01-01", ahora: 5100 });
+    expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "ES53 · 2026-10-01", periodo: "2026-10-01", ahora: 1750000 });
+  });
   it("Navarra tráfico (IDENA): usa IDESTACION y año como clave estable y detecta correcciones y años nuevos", async () => {
     const campos = [
       { nombre: "IDESTACION", tipo: "N", longitud: 6 },

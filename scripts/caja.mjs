@@ -28,6 +28,7 @@ import { universidades } from "./caja-universidades.mjs";
 import { traficoNavarra } from "./caja-navarra.mjs";
 import { fgcViajeros } from "./caja-fgc.mjs";
 import { cineEspanol } from "./caja-cine.mjs";
+import { balearesPoblacion } from "./caja-baleares-iph.mjs";
 
 export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -486,6 +487,11 @@ export const PAGINAS = [
         direccion: cada("icaa-taquilla").at(-1)?.direccion,
         modificado: modificado?.("icaa-taquilla"),
       }),
+  },
+  {
+    slug: "baleares-poblacion",
+    fuentes: ["ibestat-iph"],
+    haz: ({ lee, modificado }) => balearesPoblacion(lee("ibestat-iph"), { modificado: modificado?.("ibestat-iph") }),
   },
 ];
 

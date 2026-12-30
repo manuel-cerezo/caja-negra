@@ -484,6 +484,20 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Ministerio de Cultura (ICAA), Taquilla y espectadores (datos elaborados por Rentrak/Comscore), bajo las condiciones generales del Real Decreto 1495/2011. Hemos extraído las tablas de los PDF acumulados y calculado el precio medio por entrada y el peso de cada película sobre el total.",
     ficha: "https://www.cultura.gob.es/cultura/areas/cine/datos/taquilla-espectadores.html",
   },
+  "baleares-poblacion": {
+    h1: "Población presente en Baleares, día a día",
+    titulo: "Población presente en Baleares por isla y día (IPH)",
+    descripcion: "Estimación diaria de la población presente en Illes Balears, Mallorca, Menorca, Eivissa y Formentera según el Indicador de Presión Humana (IPH) del IBESTAT.",
+    lema: "Cuántas personas hay cada día en Baleares y en cada isla, los picos de cada año y la evolución desde 1997.",
+    notas: [
+      ["Qué mide el IPH.", "El Indicador de Presión Humana del IBESTAT estima cuánta gente hay realmente presente en las islas cada día sumando la estimación diaria de la población residente y la de la población estacional."],
+      ["No es el padrón.", "El padrón cuenta las personas empadronadas a 1 de enero en cada municipio. El IPH es una estimación diaria que incluye también a quienes pasan por las islas sin residir en ellas (población estacional)."],
+      ["El año en curso es un avance.", "Según la metodología del IBESTAT, el cálculo definitivo de la población estacional diaria incorpora dos correcciones con información anual (sobre el flujo neto de pasajeros y sobre la población estacional a 31 de diciembre). Por eso las cifras del año en curso son un avance y pueden cambiar al cerrarse el año."],
+      ["Eivissa y Formentera, por separado desde 2016.", "El cuadro del IBESTAT publica Illes Balears, Mallorca, Menorca y el agregado Eivissa y Formentera desde 1997; los datos separados de Eivissa y de Formentera empiezan el 1 de enero de 2016 y antes figuran sin dato."],
+    ],
+    origen: "elaboración propia a partir de datos del Institut d’Estadística de les Illes Balears (IBESTAT), Indicador de Presión Humana (cuadro 000011A_000002). Hemos calculado las medias mensuales y anuales, los máximos y mínimos de cada año y las variaciones interanuales.",
+    ficha: "https://ibestat.es/estadistica/demografia/poblacion/indicador-de-presion-humana-iph/",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

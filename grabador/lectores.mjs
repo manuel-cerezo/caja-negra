@@ -839,6 +839,29 @@ const istacAlojamiento = (b) => {
   return { filas: m.filas, columnas: ["valor"], rotulos };
 };
 
+/** Indicador de Presión Humana (IPH) diario de Baleares (IBESTAT 000011A_000002): población presente estimada por isla y día. */
+const TERRITORIOS_IBESTAT = new Set(["ES53", "ES532", "ES533", "ES531", "ES531_072", "ES531_071"]);
+const ESTADO_IBESTAT = { P: "provisional", E: "estimado" };
+const ibestatIph = (b) => {
+  const m = mapa(), rotulos = new Map(), [cabecera, ...filas] = csv(utf8(b), ",");
+  const nombres = ["TIME_PERIOD_CODE", "TERRITORIO#es", "TERRITORIO_CODE", "MEDIDAS_CODE", "OBS_VALUE", "ESTADO_OBSERVACION_CODE"].map((n) => cabecera?.indexOf(n));
+  exige(nombres.every((i) => i >= 0), "la cabecera del cuadro del IBESTAT");
+  const [fecha, nombre, codigo, medida, valor, estado] = nombres;
+  const vistos = new Set();
+  for (const f of filas) {
+    const d = f[fecha], c = f[codigo];
+    if (!/^\d{4}-\d\d-\d\d$/.test(d) || !TERRITORIOS_IBESTAT.has(c) || f[medida] !== "IPH") {
+      throw new Error(`fila inesperada en IPH de Baleares: ${d}, ${c}, ${f[medida]}`);
+    }
+    const clave = `${c} · ${d}`;
+    m.pon(clave, [hueco(f[valor]) ? null : punto(f[valor])], d, ESTADO_IBESTAT[f[estado]] ?? null);
+    rotulos.set(clave, f[nombre]);
+    vistos.add(c);
+  }
+  exige(m.filas.size >= 10 && ["ES53", "ES532", "ES533", "ES531"].every((c) => vistos.has(c)), "el cuadro del IPH de Baleares");
+  return { filas: m.filas, columnas: ["personas"], rotulos };
+};
+
 /** Dosier mensual del Ingreso Mínimo Vital (INSS): prestaciones en vigor, por tipo y altas acumuladas. */
 const red2 = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : null);
 const imv = (b) => {
@@ -1048,7 +1071,7 @@ const icaaTaquilla = async (b) => {
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   ...Object.fromEntries(FUENTES_COMERCIO.map((id, i) => [id, (b, { fuente } = {}) => leerComercio(b, TRAMOS_COMERCIO[i], fuente?.match(/\d{4}-\d{2}$/)?.[0])])),
-  "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento, "navarra-trafico": navarraTrafico, "icaa-taquilla": icaaTaquilla,
+  "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento, "ibestat-iph": ibestatIph, "navarra-trafico": navarraTrafico, "icaa-taquilla": icaaTaquilla,
   "rcp-empleo-publico": rcpEmpleoPublico, "rcp-empleo-ccaa": rcpEmpleoCcaa,
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
   "ine-defunciones": serieIne(true), // un 0 es una semana sin publicar
