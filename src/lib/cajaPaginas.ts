@@ -449,8 +449,8 @@ export const TEXTOS: Record<string, TextoPagina> = {
     lema: "Cuántos vehículos pasan al día de media en cada tramo medido de la red de carreteras de Navarra, y cuántos son pesados.",
     notas: [
       ["Es la media de un año, no tráfico en directo.", "La intensidad media diaria (IMD) mide el promedio anual de vehículos al día en cada tramo (total, pesados y ligeros). No refleja atascos ni lecturas en tiempo real."],
-      ["Las estaciones cambian de un año a otro.", "En 2025 el fichero recoge 332 estaciones y en 2024 recogía 311, con 303 presentes en ambos años. Por eso la variación interanual se calcula solo sobre las estaciones comunes."],
-      ["Estaciones permanentes y de cobertura.", "El fichero distingue estaciones permanentes, semipermanentes, primarias y de cobertura. Las estaciones nuevas suelen incorporarse en carreteras secundarias o locales con menos tráfico."],
+      ["Las estaciones cambian de un año a otro.", "Por eso la variación de un año a otro se calcula solo con las estaciones medidas en los dos."],
+      ["Estaciones permanentes y de cobertura.", "El fichero distingue estaciones permanentes, semipermanentes, primarias y de cobertura."],
       ["Pequeños redondeos en origen.", "En algunos tramos, la suma de vehículos pesados y ligeros difiere en un vehículo de la IMD total publicada en el fichero oficial."],
     ],
     origen: "Información geográfica propiedad del Gobierno de Navarra (Departamento de Cohesión Territorial, Dirección General de Obras Públicas e Infraestructuras, publicado en IDENA bajo licencia CC BY 4.0). Hemos calculado los porcentajes de pesados, los resúmenes por carretera y las variaciones interanuales en estaciones comunes.",

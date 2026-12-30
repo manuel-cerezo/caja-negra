@@ -75,7 +75,7 @@ export function traficoNavarra(bytes, { modificado } = {}) {
           decimales: 1,
           unidad: "%",
           signo: true,
-          texto: `en las ${comunes.length} estaciones medidas en ${anterior} y ${hasta}`,
+          texto: `de tráfico en las ${comunes.length} estaciones medidas en ${anterior} y ${hasta}`,
         }
       : {
           valor: redondea(media(actuales.map((r) => r.total)), 0),
@@ -133,7 +133,7 @@ export function traficoNavarra(bytes, { modificado } = {}) {
   const tablaAnos = {
     titulo: "Año a año",
     nota: anterior
-      ? `En ${hasta} hay ${actuales.length} estaciones y en ${anterior} había ${previas.length} (${comunes.length} comunes a ambos años, ${actuales.length - comunes.length} nuevas en ${hasta} y ${previas.length - comunes.length} que solo figuran en ${anterior}). En las ${comunes.length} estaciones comunes la media pasa de ${nf0.format(Math.round(mediaComunesPrev))} a ${nf0.format(Math.round(mediaComunesActual))} veh./día (${cambioComunes > 0 ? "+" : ""}${String(cambioComunes).replace(".", ",")} %); la media general de ${hasta} baja al incorporar nuevas estaciones en carreteras con menos tráfico.`
+      ? `En ${hasta} hay ${actuales.length} estaciones y en ${anterior} había ${previas.length} (${comunes.length} comunes a ambos años, ${actuales.length - comunes.length} nuevas en ${hasta} y ${previas.length - comunes.length} que solo figuran en ${anterior}). En las ${comunes.length} estaciones comunes la media pasa de ${nf0.format(Math.round(mediaComunesPrev))} a ${nf0.format(Math.round(mediaComunesActual))} veh./día (${cambioComunes > 0 ? "+" : ""}${String(cambioComunes).replace(".", ",")} %). La media de todas no se puede comparar entre años, porque no son las mismas estaciones.`
       : `Resumen de las ${actuales.length} estaciones medidas en ${hasta}.`,
     columnas: [
       { id: "ano", nombre: "Año", texto: true },
