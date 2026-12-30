@@ -175,6 +175,7 @@ const FIJAS = [
   { ...EMAL, id: FUENTES_EMAL[0], nombre: "EMAL, alquiler por territorio", enlace: /href="(\/contenidos\/estadistica\/122417_emal_tablas_estad\/opendata\/EMAL-2016-\d{4}_es\.xlsx)"/ },
   { ...EMAL, id: FUENTES_EMAL[1], nombre: "EMAL, alquiler por municipio", enlace: /href="(\/contenidos\/estadistica\/122417_emal_tablas_estad\/opendata\/EMAL\.-Barrios-Municipios\.-2016-\d{4}_es\.xlsx)"/ },
   { id: "cat-delitos", nombre: "Delitos conocidos por los Mossos, desde 2025", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qnyt-emjc.csv", { $where: "`any` >= 2025", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
+  { id: "cat-fgc", nombre: "Demanda mensual de viajeros de FGC", ...GENCAT, usa: "/fgc-viajeros", url: conParametros("https://analisi.transparenciacatalunya.cat/resource/4z2p-zzwm.csv", { $order: ":id", $limit: "50000" }), filasMax: 50_001 },
   {
     id: "navarra-trafico", nombre: "Aforos de tráfico en carreteras de Navarra (intensidad media diaria por tramo)",
     organismo: "Gobierno de Navarra (IDENA)",

@@ -26,6 +26,7 @@ import { canariasAlojamiento } from "./caja-canarias.mjs";
 import { empleoPublico } from "./caja-empleo-publico.mjs";
 import { universidades } from "./caja-universidades.mjs";
 import { traficoNavarra } from "./caja-navarra.mjs";
+import { fgcViajeros } from "./caja-fgc.mjs";
 
 export { PROVINCIAS, comunidad, latin1, leerCsv, lineasDe, numero, utf8 };
 
@@ -475,6 +476,7 @@ export const PAGINAS = [
   { slug: "empleo-publico", fuentes: ["rcp-empleo-publico", "rcp-empleo-ccaa"], haz: ({ lee, modificado }) => empleoPublico(lee("rcp-empleo-publico"), lee("rcp-empleo-ccaa"), { modificado: [modificado?.("rcp-empleo-publico"), modificado?.("rcp-empleo-ccaa")] }) },
   { slug: "universidades", fuentes: ["siiu-matriculados", "siiu-egresados"], haz: ({ lee }) => universidades(lee("siiu-matriculados"), lee("siiu-egresados")) },
   { slug: "trafico-navarra", fuentes: ["navarra-trafico"], haz: ({ lee, modificado }) => traficoNavarra(lee("navarra-trafico"), { modificado: modificado?.("navarra-trafico") }) },
+  { slug: "fgc-viajeros", fuentes: ["cat-fgc"], haz: ({ lee }) => fgcViajeros(utf8(lee("cat-fgc"))) },
 ];
 
 /** Qué impide publicar una página nueva sobre la que había, o null: que falten cifras o que vaya hacia atrás. */

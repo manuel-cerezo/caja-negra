@@ -488,6 +488,26 @@ describe("los lectores", () => {
     const f = "\uFEFFa;Provincias;Periodo;Total\r\n;x;2026T1;1\r\n;x;2026T1;2\r\n";
     await expect(async () => lee("ine-paro-provincias", f)).rejects.toThrow(/clave repetida/);
   });
+  it("FGC (Generalitat): viajeros mensuales por línea y estación, detecta correcciones y meses nuevos", async () => {
+    const cab = "l_nia_fgc,any,mes,estaci,municipi_de_l_estaci,codi_municipi_idescat,comarca,codi_comarca_idescat,mbit_funcional,viatgers";
+    const antes = [
+      cab,
+      '"Barcelona-Vallès","2025","Novembre","Pl. Catalunya","Barcelona","080193","Barcelonès","13","Metropolità","1097012"',
+      '"Llobregat-Anoia","2025","Novembre","Abrera","Abrera","080018","Baix Llobregat","11","Metropolità","14000"',
+    ].join("\n");
+    const despues = [
+      cab,
+      '"Barcelona-Vallès","2025","Novembre","Pl. Catalunya","Barcelona","080193","Barcelonès","13","Metropolità","1098500"',
+      '"Llobregat-Anoia","2025","Novembre","Abrera","Abrera","080018","Baix Llobregat","11","Metropolità","14000"',
+      '"Barcelona-Vallès","2025","Desembre","Pl. Catalunya","Barcelona","080193","Barcelonès","13","Metropolità","1015434"',
+    ].join("\n");
+    const r = await uno("cat-fgc", antes, despues);
+    expect(r.recuentos).toEqual({ corregida: 1, nueva: 1 });
+    expect(r.cambios).toEqual([
+      { tipo: "corregida", clave: "Barcelona-Vallès · Pl. Catalunya · 2025-11", periodo: "2025-11", antes: 1097012, ahora: 1098500, avisada: null },
+      { tipo: "nueva", clave: "Barcelona-Vallès · Pl. Catalunya · 2025-12", periodo: "2025-12", ahora: 1015434 },
+    ]);
+  });
 });
 
 describe("una noche entera", () => {

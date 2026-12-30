@@ -199,6 +199,7 @@ const gencat = (clave, cifras, periodo) => (b) => {
 };
 const HORAS = Object.fromEntries(Array.from({ length: 24 }, (_, i) => [`h${dos(i + 1)}`, `${i + 1} h`]));
 const TRIMESTRES = { "gener-març": "T1", "abril-juny": "T2", "juliol-setembre": "T3", "octubre-desembre": "T4", "gener-juny": "T1-T2", "gener-setembre": "T1-T3", "gener-desembre": "T1-T4" };
+const MESES_CAT = { gener: "01", febrer: "02", "març": "03", abril: "04", maig: "05", juny: "06", juliol: "07", agost: "08", setembre: "09", octubre: "10", novembre: "11", desembre: "12" };
 /** El último día que trae cada fichero puede estar a medias. */
 const ultimoAbierto = (lector) => (b) => {
   const l = lector(b);
@@ -1064,6 +1065,11 @@ export const LECTORES = {
   [FUENTES_EMAL[1]]: emal(true),
   "cat-alquiler": gencat(["nom_territori", "codi_territorial"], { habitatges: "contratos", renda: "alquiler (€)" }, (c) => `${c("any")}-${TRIMESTRES[c("periode")] ?? c("periode")}`),
   "cat-delitos": gencat(["regi_policial_rp", "rea_b_sica_policial_abp", "t_tol_codi_penal", "tipus_de_fet"], { coneguts: "conocidos", resolts: "resueltos", detencions: "detenciones" }, (c) => `${c("any")}-${dos(c("mes"))}`),
+  "cat-fgc": gencat(["l_nia_fgc", "estaci"], { viatgers: "viajeros" }, (c) => {
+    const mes = MESES_CAT[c("mes").trim().toLowerCase()];
+    exige(mes && /^\d{4}$/.test(c("any").trim()), `periodo inesperado en FGC: ${c("any")} ${c("mes")}`);
+    return `${c("any").trim()}-${mes}`;
+  }),
   "cat-aire": ultimoAbierto(aireCat), "euskadi-aire": euskadi,
   "catalogo-organismos": catalogo("conjuntos"), "catalogo-estado": catalogo(null),
 };

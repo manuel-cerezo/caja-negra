@@ -41,6 +41,7 @@ const TAMBIEN: Record<string, string> = {
   embalses: "pantanos agua",
   trafico: "accidentes dgt",
   "trafico-navarra": "aforos imd carreteras navarra camiones pesados pamplona ap-15 a-15 pa-30 n-121 idena",
+  "fgc-viajeros": "ferrocarrils tren cataluña barcelona vallès llobregat anoia lleida pobla segur estaciones transporte",
   defunciones: "muertes fallecidos",
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",

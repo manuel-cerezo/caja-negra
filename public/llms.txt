@@ -40,6 +40,7 @@ Herramientas:
 - [Pensiones](https://cajanegra.manuelcerezo.com/pensiones): número y pensión media contributiva por provincia y clase, evolución desde 2006 y diferencia entre pensiones y pensionistas, con datos de la Seguridad Social
 - [Tráfico](https://cajanegra.manuelcerezo.com/trafico): los muertos en carretera
 - [Tráfico en Navarra](https://cajanegra.manuelcerezo.com/trafico-navarra): intensidad media diaria (total y pesados) por estación de aforo y carretera, con datos de IDENA (Gobierno de Navarra)
+- [Viajeros de FGC](https://cajanegra.manuelcerezo.com/fgc-viajeros): viajeros mensuales y anuales por línea y estación de Ferrocarrils de la Generalitat de Catalunya (actualización anual), con datos de la Generalitat
 - [Indicadores](https://cajanegra.manuelcerezo.com/indicadores): inflación, PIB, población, vivienda y turismo
 - [Defunciones](https://cajanegra.manuelcerezo.com/defunciones): las muertes de cada semana, en España y por comunidades
 - [Aceite de oliva](https://cajanegra.manuelcerezo.com/aceite): el precio en origen de cada semana, por categoría

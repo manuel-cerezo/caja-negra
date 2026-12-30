@@ -456,6 +456,20 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Información geográfica propiedad del Gobierno de Navarra (Departamento de Cohesión Territorial, Dirección General de Obras Públicas e Infraestructuras, publicado en IDENA bajo licencia CC BY 4.0). Hemos calculado los porcentajes de pesados, los resúmenes por carretera y las variaciones interanuales en estaciones comunes.",
     ficha: "https://datosabiertos.navarra.es/dataset/spasitnainfrae_sym_aforotrafico_dt-xml",
   },
+  "fgc-viajeros": {
+    h1: "Viajeros de FGC en Cataluña",
+    titulo: "Viajeros mensuales de FGC por línea y estación",
+    descripcion: "Demanda mensual de viajeros de Ferrocarrils de la Generalitat de Catalunya (FGC) por línea y estación, con evolución anual y mensual.",
+    lema: "Cuántos viajeros pasan cada mes y cada año por las líneas ferroviarias de Ferrocarrils de la Generalitat de Catalunya.",
+    notas: [
+      ["Qué cuenta el dato.", "La Generalitat publica el número de viajeros mensuales asignados a la estación de inicio del trayecto. La ficha oficial no especifica si la cifra procede de validaciones o de estimaciones."],
+      ["Qué líneas incluye.", "Cubre las tres líneas ferroviarias de FGC: Barcelona-Vallès, Llobregat-Anoia y Lleida-La Pobla de Segur. No incluye funiculares, cremalleras ni otros transportes turísticos."],
+      ["Se actualiza una vez al año.", "No es un dato mensual en curso ni al día: la Generalitat actualiza este conjunto con periodicidad anual. Si en una edición futura se revisan meses ya publicados, lo apuntamos."],
+      ["Solo son sumas.", "El fichero no contiene datos personales, únicamente el recuento mensual por estación."],
+    ],
+    origen: "Generalitat de Catalunya, Departament de Territori, Habitatge i Transició Ecològica (datos de Ferrocarrils de la Generalitat de Catalunya, FGC), bajo Llicència oberta d’ús d’informació – Catalunya. Hemos sumado las estaciones por mes, línea y año completo y calculado las variaciones interanuales.",
+    ficha: "https://analisi.transparenciacatalunya.cat/Transport/Demanda-mensual-de-viatgers-d-FGC/4z2p-zzwm",
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

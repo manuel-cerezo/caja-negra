@@ -76,7 +76,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "empleo-publico", "delitos-cataluna", "trafico-navarra", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "empleo-publico", "delitos-cataluna", "trafico-navarra", "fgc-viajeros", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -135,6 +135,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["ingreso-minimo-vital", "Ingreso mínimo vital", "Hogares con prestación en vigor en un mes", "Seguridad Social (INSS)", deCaja("ingreso-minimo-vital"), "", ["ss-imv"], "/ingreso-minimo-vital"],
       ["turistas", "Turistas extranjeros", "Los que entran en un mes", "INE", de(ind.FREG337, 0, 72), "", ["ine-turistas"], "/indicadores"],
       ["pasajeros", "Pasajeros de avión", "Los que embarcan en un mes", "Eurostat", { cifra: n(aer.total.passengers), hasta: aer.month }, "", ["eurostat-aeropuertos"], "/aviones"],
+      ["fgc-viajeros", "Viajeros de FGC", "Viajeros en el último mes publicado (actualización anual)", "Generalitat (FGC)", deCaja("fgc-viajeros", 0, 0, 48), "", ["cat-fgc"], "/fgc-viajeros"],
       ["internet", "Internet en casa", "Líneas de fibra", "CNMC", deListas(fib.months, fib.spain.fibre, 0, 120), "", ["cnmc-banda-ancha"], "/banda-ancha"],
     ]],
     ["Población y muertes", [
