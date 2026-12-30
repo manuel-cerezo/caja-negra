@@ -11,6 +11,7 @@ function capitalizarPalabra(palabra, esPrimera) {
   if (/^[dl]['’].+/.test(baja)) {
     const prefijo = esPrimera ? baja[0].toUpperCase() : baja[0];
     const resto = baja.slice(2);
+    if (resto === "en") return `${prefijo}'en`; // «Canet d'en Berenguer»
     return `${prefijo}'${resto[0].toUpperCase()}${resto.slice(1)}`;
   }
   if (!esPrimera && MINUSCULAS.has(baja)) return baja;
@@ -100,20 +101,20 @@ export function viviendasTuristicasValencia(bytes, { modificado, noche, historia
   if (Array.isArray(historial) && historial.length >= 2) {
     const porDia = new Map();
     for (const h of historial) {
-      if (!h?.fecha || !h?.bytes) continue;
+      if (!h?.bytes) continue;
       const diaFilas = leerViviendasTuristicasGva(h.bytes);
       const provs = new Map();
       for (const f of diaFilas) {
         const nom = nombreValenciano(f.provincia);
         provs.set(nom, (provs.get(nom) ?? 0) + f.viviendas);
       }
-      porDia.set(h.fecha, { total: suma(diaFilas.map((f) => f.viviendas)), provs });
+      porDia.set(fechaCorte(h.modificado, h.noche), { total: suma(diaFilas.map((f) => f.viviendas)), provs });
     }
     const periodos = [...porDia.keys()].sort();
     if (periodos.length >= 2) {
       graficos.push({
         titulo: "Evolución de viviendas inscritas",
-        nota: "Recuento diario guardado por la caja negra, total y por provincia.",
+        nota: "Total y por provincia. Un punto por cada recuento distinto que ha guardado la caja negra.",
         periodos,
         unidad: "",
         decimales: 0,
@@ -133,7 +134,7 @@ export function viviendasTuristicasValencia(bytes, { modificado, noche, historia
     hasta,
     cifras: [
       { valor: totalViviendas, decimales: 0, unidad: "", texto: "viviendas de uso turístico inscritas en la Comunitat Valenciana" },
-      { valor: totalPlazas, decimales: 0, unidad: "", texto: "plazas declaradas en el registro" },
+      { valor: totalPlazas, decimales: 0, unidad: "", texto: "plazas en total, según el registro" },
       { valor: municipios.length, decimales: 0, unidad: "", texto: "municipios con alguna vivienda inscrita" },
       { valor: top.viviendas, decimales: 0, unidad: "", texto: `en ${top.nombre}, el municipio con más viviendas` },
     ],
@@ -141,7 +142,7 @@ export function viviendasTuristicasValencia(bytes, { modificado, noche, historia
     tablas: [
       {
         titulo: "Por provincia",
-        nota: "Viviendas de uso turístico inscritas, peso sobre el total autonómico, plazas declaradas y municipios con al menos una vivienda.",
+        nota: "Viviendas de uso turístico inscritas, peso sobre el total autonómico, plazas y municipios con al menos una vivienda.",
         columnas: [
           { id: "provincia", nombre: "Provincia" },
           { id: "viviendas", nombre: "Viviendas" },

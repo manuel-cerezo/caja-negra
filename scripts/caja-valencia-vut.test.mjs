@@ -36,6 +36,7 @@ describe("nombreValenciano", () => {
     expect(nombreValenciano("ALFÀS DEL PI, L'")).toBe("L'Alfàs del Pi");
     expect(nombreValenciano("VILA JOIOSA, LA/VILLAJOYOSA")).toBe("La Vila Joiosa / Villajoyosa");
     expect(nombreValenciano("RÀFOL D'ALMÚNIA , EL")).toBe("El Ràfol d'Almúnia");
+    expect(nombreValenciano("CANET D'EN BERENGUER")).toBe("Canet d'en Berenguer");
     expect(nombreValenciano("ORPESA/OROPESA DEL MAR")).toBe("Orpesa / Oropesa del Mar");
   });
 });
@@ -84,8 +85,8 @@ describe("viviendasTuristicasValencia", () => {
     const pagina = viviendasTuristicasValencia(d2, {
       modificado: "2026-12-31T10:00:00Z",
       historial: [
-        { fecha: "2026-12-30", bytes: d1 },
-        { fecha: "2026-12-31", bytes: d2 },
+        { noche: "2026-12-30", bytes: d1 },
+        { noche: "2027-01-01", modificado: "2026-12-31T10:00:00Z", bytes: d2 },
       ],
     });
     expect(pagina.graficos).toHaveLength(1);

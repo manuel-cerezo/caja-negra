@@ -106,7 +106,8 @@ export function reducirViviendasTuristicasGva(bytes) {
     if (plazasTxt === "") {
       sinPlaza = 1;
     } else {
-      exige(/^\d+$/.test(plazasTxt), `plazas no válidas («${plazasTxt}») en la fila ${i + 1} del CSV de la GVA`);
+      // El valor no se copia al mensaje: si las columnas bailan, podría ser una dirección y acabar en el registro.
+      exige(/^\d+$/.test(plazasTxt), `plazas no válidas en la fila ${i + 1} del CSV de la GVA`);
       plazas = Number(plazasTxt);
     }
 

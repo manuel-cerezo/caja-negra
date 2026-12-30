@@ -497,10 +497,11 @@ export const PAGINAS = [
   {
     slug: "valencia-viviendas-turisticas",
     fuentes: ["gva-viviendas-turisticas"],
-    haz: ({ lee, cada, modificado }) =>
+    haz: ({ lee, cada, modificado, grabados }) =>
       viviendasTuristicasValencia(lee("gva-viviendas-turisticas"), {
         modificado: modificado?.("gva-viviendas-turisticas"),
         noche: cada("gva-viviendas-turisticas").at(-1)?.noche,
+        historial: grabados?.("gva-viviendas-turisticas"),
       }),
   },
 ];

@@ -33,9 +33,11 @@ function escribe(nombre, contenido, resumen) {
 for (const { slug, fuentes, haz } of PAGINAS) {
   try {
     const todos = (id) => todosDe(id).map((l) => leerGrabado(l));
+    /** Como «todos», pero cada versión con su fecha. */
+    const grabados = (id) => todosDe(id).map((l) => ({ noche: l.noche, modificado: l.modificado ?? null, bytes: leerGrabado(l) }));
     const fichero = new URL(`${slug}.json`, SALIDA);
     const publicada = existsSync(fichero) ? JSON.parse(readFileSync(fichero, "utf8")) : null;
-    const hecha = await haz({ lee, cada, todos, modificado, publicada, pdf: async (id) => readPdf(lee(id)), antes: PASADO[slug] });
+    const hecha = await haz({ lee, cada, todos, grabados, modificado, publicada, pdf: async (id) => readPdf(lee(id)), antes: PASADO[slug] });
     // En las de Sanidad el pasado son cifras sueltas y ya lo pone la propia página.
     const nueva = { slug, fuentes, ...(Object.values(PASADO[slug] ?? {})[0]?.series ? conPasado(hecha, PASADO[slug]) : hecha) };
     const problema = problemaPagina(nueva, publicada);
