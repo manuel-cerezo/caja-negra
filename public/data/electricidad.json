@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "years": 5,
   "lastYear": {"total":5179.5,"demand":4872.9,"renewable":50.7,"mix":{"eolica":1248.9,"solar":524.4,"hidraulica":766.1,"otrasRenovables":87.2,"nuclear":1195,"cicloCombinado":926.2,"cogeneracion":276.6,"otrasNoRenovables":155.2}},
   "normal": {"total":4626,"demand":4470.7,"renewable":49.8,"mix":{"eolica":1122.9,"solar":452.8,"hidraulica":640.6,"otrasRenovables":88.6,"nuclear":1143.4,"cicloCombinado":717.3,"cogeneracion":273.7,"otrasNoRenovables":186.5}},
@@ -54,7 +54,7 @@
     {"start":"2026-11-23","end":"2026-11-29","total":5663.3,"demand":5167.2,"renewable":52.9,"mix":{"eolica":1336.8,"solar":742.1,"hidraulica":818.8,"otrasRenovables":96.5,"nuclear":1014.5,"cicloCombinado":1200.4,"cogeneracion":282.2,"otrasNoRenovables":172},"lastYear":{"demand":5341.3,"renewable":54.5}},
     {"start":"2026-11-30","end":"2026-12-06","total":5728.5,"demand":5331,"renewable":36.7,"mix":{"eolica":422.2,"solar":685.8,"hidraulica":889.6,"otrasRenovables":106.4,"nuclear":1025.4,"cicloCombinado":2092.1,"cogeneracion":325.7,"otrasNoRenovables":181.4},"lastYear":{"demand":5386.3,"renewable":55.6}},
     {"start":"2026-12-07","end":"2026-12-13","total":5824.1,"demand":5216.7,"renewable":45.7,"mix":{"eolica":1120.1,"solar":965,"hidraulica":473.1,"otrasRenovables":103.3,"nuclear":1024.2,"cicloCombinado":1635.5,"cogeneracion":313,"otrasNoRenovables":189.9},"lastYear":{"demand":5148.3,"renewable":46.1}},
-    {"start":"2026-12-14","end":"2026-12-20","total":5996.4,"demand":5445.5,"renewable":48.5,"mix":{"eolica":1741.9,"solar":662,"hidraulica":402.6,"otrasRenovables":100.7,"nuclear":1022.1,"cicloCombinado":1603,"cogeneracion":278.3,"otrasNoRenovables":185.8},"lastYear":{"demand":5293.7,"renewable":45.4}},
+    {"start":"2026-12-14","end":"2026-12-20","total":6002.5,"demand":5451.6,"renewable":48.4,"mix":{"eolica":1741.9,"solar":662,"hidraulica":402.6,"otrasRenovables":100.7,"nuclear":1022.1,"cicloCombinado":1603,"cogeneracion":278.3,"otrasNoRenovables":191.9},"lastYear":{"demand":5293.7,"renewable":45.4}},
     {"start":"2026-12-21","end":"2026-12-27","total":5248.6,"demand":4831.1,"renewable":58.7,"mix":{"eolica":1627.3,"solar":810,"hidraulica":538.6,"otrasRenovables":102.8,"nuclear":1035.6,"cicloCombinado":763,"cogeneracion":228.7,"otrasNoRenovables":142.5},"lastYear":{"demand":4872.9,"renewable":50.7}}
   ]
 }
