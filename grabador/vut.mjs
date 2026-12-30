@@ -20,9 +20,11 @@ export function aTexto(bytes) {
   return texto.replace(/^\uFEFF/, "");
 }
 
-/** Parsea un CSV con el separador indicado respetando comillas dobles. Falla si queda una comilla sin cerrar. */
-export function parsearCsv(texto, sep = ";") {
-  const filas = [];
+/**
+ * Recorre un CSV fila a fila, sin tenerlas todas a la vez en memoria (OpenRTA pesa 70 MB).
+ * Respeta las comillas dobles y falla al final si queda una sin cerrar.
+ */
+export function* recorrerCsv(texto, sep = ";") {
   let fila = [];
   let campo = "";
   let enComillas = false;
@@ -47,7 +49,7 @@ export function parsearCsv(texto, sep = ";") {
     } else if (c === "\r" || c === "\n") {
       if (c === "\r" && texto[i + 1] === "\n") i++;
       fila.push(campo);
-      if (fila.length > 1 || fila[0] !== "") filas.push(fila);
+      if (fila.length > 1 || fila[0] !== "") yield fila;
       fila = [];
       campo = "";
     } else {
@@ -57,10 +59,12 @@ export function parsearCsv(texto, sep = ";") {
   exige(!enComillas, "el CSV de viviendas turísticas está cortado (comilla sin cerrar)");
   if (campo !== "" || fila.length > 0) {
     fila.push(campo);
-    if (fila.length > 1 || fila[0] !== "") filas.push(fila);
+    if (fila.length > 1 || fila[0] !== "") yield fila;
   }
-  return filas;
 }
+
+/** Todas las filas de un CSV pequeño. */
+export const parsearCsv = (texto, sep) => [...recorrerCsv(texto, sep)];
 
 export function escaparCsv(valor) {
   const texto = String(valor);

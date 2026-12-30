@@ -216,7 +216,8 @@ const FIJAS = [
     condiciones: "CC BY 4.0 (Reconocimiento 4.0 Internacional). https://www.juntadeandalucia.es/datosabiertos/portal/dataset/openrta",
     usa: "/andalucia-viviendas-turisticas", tipo: "csv", topeMB: 120, plazo: 240, pausa: 10, contiene: "active_tourism_activities|",
     url: "https://datos.juntadeandalucia.es/api/v0/openrta/all?format=csv",
-    reducir: (bytes) => reducirViviendasTuristicasAndalucia(bytes, { minimoViviendas: 1000 }),
+    // Sale en bloques de 10.000 filas: con muchas menos viviendas que hoy, la descarga ha llegado a medias.
+    reducir: (bytes) => reducirViviendasTuristicasAndalucia(bytes, { minimoViviendas: 100_000 }),
   },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
   { id: "catalogo-organismos", nombre: "Catálogo: cuántos conjuntos tiene cada organismo", ...CATALOGO, url: sparql("select ?p (count(distinct ?d) as ?n) where {?d a <http://www.w3.org/ns/dcat#Dataset> . ?d <http://purl.org/dc/terms/publisher> ?p} group by ?p order by ?p") },

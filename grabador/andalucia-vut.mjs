@@ -3,7 +3,7 @@
 // titular, referencia catastral, código de registro y coordenadas. Al descargarlo se filtra en memoria
 // por el tipo «Vivienda de uso turístico» (object_type_id = 46) y se reduce a recuentos por municipio;
 // ninguna columna identificativa llega nunca a disco.
-import { aTexto, exige, leerVutReducido, parsearCsv, serializarVutReducido } from "./vut.mjs";
+import { aTexto, exige, leerVutReducido, recorrerCsv, serializarVutReducido } from "./vut.mjs";
 
 const COLUMNAS_ORIGEN = [
   "ind_pub_open_rta",
@@ -37,10 +37,8 @@ function normalizarEntero(texto) {
 export function reducirViviendasTuristicasAndalucia(bytes, { minimoViviendas = 1 } = {}) {
   const texto = aTexto(bytes);
   exige(texto.trim().length > 0, "el CSV de OpenRTA está vacío");
-  const filas = parsearCsv(texto, "|");
-  exige(filas.length >= 2, "el CSV de OpenRTA no trae filas de datos");
-
-  const cabecera = filas[0].map((c) => c.trim());
+  const filas = recorrerCsv(texto, "|");
+  const cabecera = (filas.next().value ?? []).map((c) => c.trim());
   const idx = Object.fromEntries(COLUMNAS_ORIGEN.map((col) => [col, cabecera.indexOf(col)]));
   const faltan = COLUMNAS_ORIGEN.filter((col) => idx[col] === -1);
   exige(faltan.length === 0, `han cambiado las columnas del CSV de OpenRTA (faltan: ${faltan.join(", ")})`);
@@ -49,8 +47,9 @@ export function reducirViviendasTuristicasAndalucia(bytes, { minimoViviendas = 1
   const porMunicipio = new Map();
   let totalViviendas = 0;
 
-  for (let i = 1; i < filas.length; i++) {
-    const f = filas[i];
+  let i = 0;
+  for (const f of filas) {
+    i++;
     const desplazamiento = f.length - ancho;
     exige(
       desplazamiento === 0 || Math.abs(desplazamiento) === DESPLAZAMIENTO_BLOQUE,
@@ -114,6 +113,7 @@ export function reducirViviendasTuristicasAndalucia(bytes, { minimoViviendas = 1
     totalViviendas += 1;
   }
 
+  exige(i >= 1, "el CSV de OpenRTA no trae filas de datos");
   exige(porMunicipio.size >= 1, "no se encontró ningún municipio con viviendas de uso turístico en OpenRTA");
   exige(
     totalViviendas >= minimoViviendas,

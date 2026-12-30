@@ -46,7 +46,7 @@ function filaOpenRta({
   base[42] = "900000000";
   base[46] = codProv;
   base[47] = prov;
-  base[49] = "VUT/MA/00000";
+  base[49] = "VUT/XX/00000";
   base[50] = "2024-05-01";
   base[66] = plazas;
   if (extra20) {
@@ -89,7 +89,7 @@ describe("reducirViviendasTuristicasAndalucia", () => {
       "",
     ].join("\n"));
 
-    for (const prohibido of ["CALLE INVENTADA", "TITULAR FICTICIO", "VUT/MA/00000", "0000000XX0000X0000XX", "correo.invalid", "900000000", "330000.0"]) {
+    for (const prohibido of ["CALLE INVENTADA", "TITULAR FICTICIO", "VUT/XX/00000", "0000000XX0000X0000XX", "correo.invalid", "900000000", "330000.0"]) {
       expect(texto).not.toContain(prohibido);
     }
 

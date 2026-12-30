@@ -519,7 +519,7 @@ describe("un periodo nuevo", () => {
       a[3] = "0000001XX0000X0001XX"; a[6] = "330000.0"; a[12] = "privado@ejemplo.invalid";
       a[13] = "CALLE INVENTADA 1"; a[19] = "TITULAR PRUEBA"; a[22] = "S";
       a[31] = mun; a[32] = mId; a[33] = "NOMBRE PRUEBA"; a[39] = tipoId; a[40] = tipoNom;
-      a[42] = "900000000"; a[46] = pId; a[47] = prov; a[49] = "VUT/MA/00001"; a[66] = plazas;
+      a[42] = "900000000"; a[46] = pId; a[47] = prov; a[49] = "VUT/XX/00001"; a[66] = plazas;
       if (extra20) a.splice(20, 0, ...Array(20).fill(""));
       return a.join("|");
     };
@@ -540,7 +540,7 @@ describe("un periodo nuevo", () => {
       "11;SEVILLA;6372;SEVILLA;1;0;1",
       "",
     ].join("\n"));
-    for (const prohibido of ["CALLE INVENTADA", "TITULAR PRUEBA", "VUT/MA/00001", "0000001XX0000X0001XX", "privado@ejemplo.invalid", "900000000", "330000.0"]) {
+    for (const prohibido of ["CALLE INVENTADA", "TITULAR PRUEBA", "VUT/XX/00001", "0000001XX0000X0001XX", "privado@ejemplo.invalid", "900000000", "330000.0"]) {
       expect(guardado).not.toContain(prohibido);
     }
 

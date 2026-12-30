@@ -12,7 +12,7 @@ temporizador, y el que compara (`comparar.mjs`), que solo lee lo grabado. La web
 - **Fuentes con el mes o el año en la dirección:** cada periodo es una fuente aparte (`cat-aire-2027-01`, `sepe-paro-2027`), en `PERIODOS`. El
   nuevo se empieza a pedir solo, y el anterior sigue un tiempo, mientras se corrige. Así un año nuevo nunca se compara con el viejo. Mientras el
   nuevo esté en plazo y no haya salido se apunta «aún no», que no es un hueco; después, sí.
-- **Topes:** 160 MB por noche y 10 GB en total en disco; en R2, 3 GB (`TOPES_R2` en `r2.mjs`). Cortan también a mitad de una descarga.
+- **Topes:** 300 MB por noche y 10 GB en total en disco; en R2, 3 GB (`TOPES_R2` en `r2.mjs`). Cortan también a mitad de una descarga.
   Al pasar del 80 % del disco llega un Telegram, y otro cada 5 % más.
 
 Los resúmenes de comercio exterior de Aduanas (OD-117) tienen tres ZIP por mes. Cada ZIP se solicita una vez
