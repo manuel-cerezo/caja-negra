@@ -97,5 +97,9 @@ describe("ICAA cine español", () => {
     expect(out.cifras[2].texto).toContain("película española");
     expect(out.tablas[0].filas).toHaveLength(1);
     expect(out.tablas[1].filas[0][0]).toBe("2027 (acum.)");
+    // 2026 aún no está en el histórico: sale sin dato, ni a cero ni saltado.
+    expect(out.tablas[1].filas[1]).toEqual(["2026", null, null, null, null, ""]);
+    expect(out.graficos[0].periodos.slice(-3)).toEqual(["2025", "2026", "2027"]);
+    expect(out.graficos[0].series[0].valores.at(-2)).toBeNull();
   });
 });

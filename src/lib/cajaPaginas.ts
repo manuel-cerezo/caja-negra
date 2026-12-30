@@ -478,7 +478,7 @@ export const TEXTOS: Record<string, TextoPagina> = {
     notas: [
       ["Solo cubre cine español en España.", "Recoge únicamente películas con participación española en la producción exhibidas en territorio español. No incluye cine extranjero ni la taquilla internacional."],
       ["Son datos de Rentrak/Comscore, no oficiales del ICAA.", "El propio Ministerio avisa de que los acumulados semanales y anuales de esta página los elabora Rentrak (Comscore) y no son las cifras oficiales definitivas del ICAA, que publica aparte en su Anuario de cine español."],
-      ["El acumulado del año en curso crece cada semana.", "Los totales siguen el criterio de semanas cinematográficas y suman nuevas semanas conforme avanza el año, por lo que son provisionales mientras el ejercicio sigue abierto."],
+      ["El acumulado del año en curso crece cada semana.", "Los totales siguen el criterio de semanas cinematográficas y suman nuevas semanas conforme avanza el año: hasta que acaba no se pueden comparar con un año entero."],
       ["Sin desglose territorial.", "Los informes acumulados del ICAA publican los datos por película y el total nacional, sin reparto por comunidad autónoma ni provincia."],
     ],
     origen: "Ministerio de Cultura (ICAA), Taquilla y espectadores (datos elaborados por Rentrak/Comscore), bajo las condiciones generales del Real Decreto 1495/2011. Hemos extraído las tablas de los PDF acumulados y calculado el precio medio por entrada y el peso de cada película sobre el total.",

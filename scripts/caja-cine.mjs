@@ -92,7 +92,10 @@ export function cineEspanol(pages, opciones = {}) {
     primera: primeraActual,
     parcial,
   });
+  // Un año cerrado que aún no está en el histórico sale como «sin dato»: no se salta sin decirlo.
+  for (let a = Math.min(...porAno.keys()); a < ano; a++) if (!porAno.has(a)) porAno.set(a, { ano: a, recaudacion: null, espectadores: null, titulos: null, primera: "", parcial: false });
   const serieAnual = [...porAno.values()].sort((a, b) => a.ano - b.ano);
+  const millones = (v, d) => (v == null ? null : redondea(v / 1_000_000, d));
   const periodos = serieAnual.map((x) => String(x.ano));
   const avisoParcial = parcial ? ` El dato de ${ano} es el acumulado ${corte} y seguirá subiendo cada semana.` : "";
 
@@ -104,7 +107,7 @@ export function cineEspanol(pages, opciones = {}) {
       unidad: "mill. €",
       decimales: 1,
       desdeCero: true,
-      series: [{ nombre: "Recaudación", valores: serieAnual.map((x) => redondea(x.recaudacion / 1_000_000, 2)) }],
+      series: [{ nombre: "Recaudación", valores: serieAnual.map((x) => millones(x.recaudacion, 2)) }],
     },
     {
       titulo: "Espectadores anuales del cine español",
@@ -113,7 +116,7 @@ export function cineEspanol(pages, opciones = {}) {
       unidad: "mill.",
       decimales: 2,
       desdeCero: true,
-      series: [{ nombre: "Espectadores", valores: serieAnual.map((x) => redondea(x.espectadores / 1_000_000, 2)) }],
+      series: [{ nombre: "Espectadores", valores: serieAnual.map((x) => millones(x.espectadores, 2)) }],
     },
   ];
 
@@ -160,9 +163,9 @@ export function cineEspanol(pages, opciones = {}) {
     ],
     filas: [...serieAnual].reverse().map((x) => [
       x.parcial ? `${x.ano} (acum.)` : String(x.ano),
-      redondea(x.recaudacion / 1_000_000, 1),
+      millones(x.recaudacion, 1),
       x.espectadores,
-      redondea(x.recaudacion / x.espectadores, 2),
+      x.espectadores ? redondea(x.recaudacion / x.espectadores, 2) : null,
       x.titulos,
       x.primera,
     ]),
