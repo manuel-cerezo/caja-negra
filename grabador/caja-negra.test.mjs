@@ -469,7 +469,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(77);
+    expect(antes).toHaveLength(78);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");

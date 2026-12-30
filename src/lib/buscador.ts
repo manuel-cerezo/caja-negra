@@ -40,6 +40,7 @@ const TAMBIEN: Record<string, string> = {
   electricidad: "luz energía eólica solar nuclear",
   embalses: "pantanos agua",
   trafico: "accidentes dgt",
+  "trafico-navarra": "aforos imd carreteras navarra camiones pesados pamplona ap-15 a-15 pa-30 n-121 idena",
   defunciones: "muertes fallecidos",
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",

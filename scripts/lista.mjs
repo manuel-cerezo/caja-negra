@@ -76,7 +76,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "empleo-publico", "delitos-cataluna", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "canarias-alojamiento", "empleo-publico", "delitos-cataluna", "trafico-navarra", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -150,6 +150,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
     ]],
     ["Carretera y delitos", [
       ["trafico", "Muertos en carretera", "En lo que va de año", "DGT", { cifra: n(tra.spain.deaths.current), hasta: tra.until, serie: redondo(carretera, 60) }, "", ["dgt-24h", "dgt-24h-provincias", "dgt-anuario"], "/trafico"],
+      ["trafico-navarra", "Tráfico en carreteras de Navarra", "Intensidad media diaria en el tramo más transitado", "Gobierno de Navarra", deCaja("trafico-navarra"), "veh./día", ["navarra-trafico"], "/trafico-navarra"],
       ["delitos", "Delitos por provincia", `Los conocidos de enero a ${MESES[cri.until.slice(5, 7) - 1]}`, "Interior", deListas(cri.years.map(() => cri.until), cri.spain.total, 0), "", ["interior-delitos"], "/criminalidad"],
       ["delitos-cataluna", "Delitos en Cataluña", "Los que conocen los Mossos en un mes", "Generalitat", deCaja("delitos-cataluna"), "", ["cat-delitos"], "/delitos-cataluna"],
     ]],

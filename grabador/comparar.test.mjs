@@ -293,6 +293,49 @@ describe("los lectores", () => {
     expect(r.cambios.find((c) => c.tipo === "rellenada")).toMatchObject({ clave: "ES709B1 · PLAZAS · 2026-11", ahora: 42682 });
     expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "ES70 · ADR · 2026-12", periodo: "2026-12", ahora: 152.4 });
   });
+  it("Navarra tráfico (IDENA): usa IDESTACION y año como clave estable y detecta correcciones y años nuevos", async () => {
+    const campos = [
+      { nombre: "IDESTACION", tipo: "N", longitud: 6 },
+      { nombre: "ESTACION", tipo: "C", longitud: 10 },
+      { nombre: "CARRETERA", tipo: "C", longitud: 10 },
+      { nombre: "DENOMINACI", tipo: "C", longitud: 30 },
+      { nombre: "IMDTOTAL", tipo: "N", longitud: 8 },
+      { nombre: "IMDPESADOS", tipo: "N", longitud: 8 },
+      { nombre: "IMDLIGEROS", tipo: "N", longitud: 8 },
+      { nombre: "FECHADATE", tipo: "D", longitud: 8 },
+    ];
+    const creaDbf = (filas) => {
+      const tamCab = 32 + campos.length * 32 + 1, tamReg = 1 + campos.reduce((s, c) => s + c.longitud, 0);
+      const out = new Uint8Array(tamCab + filas.length * tamReg + 1), dv = new DataView(out.buffer);
+      out[0] = 0x03; out[1] = 126; out[2] = 6; out[3] = 26;
+      dv.setUint32(4, filas.length, true); dv.setUint16(8, tamCab, true); dv.setUint16(10, tamReg, true); out[29] = 0x03;
+      campos.forEach((c, i) => { const p = 32 + i * 32; for (let j = 0; j < c.nombre.length; j++) out[p + j] = c.nombre.charCodeAt(j); out[p + 11] = c.tipo.charCodeAt(0); out[p + 16] = c.longitud; });
+      out[tamCab - 1] = 0x0d;
+      filas.forEach((f, idx) => {
+        let p = tamCab + idx * tamReg; out[p++] = 0x20;
+        for (const c of campos) {
+          const t = c.tipo === "N" ? String(f[c.nombre] ?? "").padStart(c.longitud, " ") : String(f[c.nombre] ?? "").padEnd(c.longitud, " ");
+          for (let j = 0; j < c.longitud; j++) out[p + j] = t.charCodeAt(j) & 0xff;
+          p += c.longitud;
+        }
+      });
+      out[out.length - 1] = 0x1a;
+      return out;
+    };
+    const zip = (imd25, con26 = false) => zipSync({
+      "INFRAE_Sym_AforoTrafico_DT.dbf": creaDbf([
+        { IDESTACION: 83, ESTACION: "ETD-083", CARRETERA: "AP-15", DENOMINACI: "Noain N - Pamp. S", IMDTOTAL: imd25, IMDPESADOS: 7617, IMDLIGEROS: imd25 - 7617, FECHADATE: "20250601" },
+        ...(con26 ? [{ IDESTACION: 83, ESTACION: "ETD-083", CARRETERA: "AP-15", DENOMINACI: "Noain N - Pamp. S", IMDTOTAL: 66100, IMDPESADOS: 7700, IMDLIGEROS: 58400, FECHADATE: "20260601" }] : []),
+      ]),
+    });
+    const l1 = await lee("navarra-trafico", zip(65429, false));
+    expect(l1.filas.get("83 · 2025")).toEqual([[65429, 7617, 57812], "2025", null, false]);
+    expect(l1.rotulos.get("83 · 2025")).toBe("AP-15 · Noain N - Pamp. S (ETD-083)");
+    const r = await uno("navarra-trafico", zip(65429, false), zip(65500, true));
+    expect(r.recuentos).toEqual({ corregida: 2, nueva: 1 });
+    expect(r.cambios.find((c) => c.columna === "IMD total (veh./día)")).toMatchObject({ tipo: "corregida", clave: "83 · 2025", antes: 65429, ahora: 65500 });
+    expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "83 · 2026", periodo: "2026" });
+  });
   it("empleo público (RCP): deja huecos sin convertirlos en cero y detecta correcciones y ediciones nuevas", async () => {
     const cel = (ref, v) => (v == null ? `<c r="${ref}"/>` : typeof v === "string" ? `<c r="${ref}" t="str"><v>${v}</v></c>` : `<c r="${ref}"><v>${v}</v></c>`);
     const fila = (n, celdas) => `<row r="${n}">${celdas.map(([c, v]) => cel(`${c}${n}`, v)).join("")}</row>`;

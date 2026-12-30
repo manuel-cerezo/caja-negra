@@ -18,6 +18,7 @@ import { readPdf } from "./opendata/pdf.mjs";
 import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
 import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 import { leerComercio } from "./comercio.mjs";
+import { leerAforoNavarra } from "./dbf.mjs";
 import { leerXls } from "./xls.mjs";
 import { pdfLines, readDaily, readProvinces } from "./opendata/trafico.mjs";
 
@@ -1005,10 +1006,28 @@ const rcpEmpleoCcaa = (b) => {
   return { filas: m.filas, columnas: AREAS_CCAA.map(([nombre]) => nombre) };
 };
 
+/** Aforos de tráfico de Navarra (IDENA): intensidad media diaria por estación y año. */
+const navarraTrafico = (b) => {
+  const { filas } = leerAforoNavarra(b);
+  const m = mapa(), rotulos = new Map();
+  for (const f of filas) {
+    const id = f.IDESTACION == null ? "" : String(f.IDESTACION).trim();
+    const ano = String(f.FECHADATE ?? "").slice(0, 4);
+    exige(id && /^\d{4}$/.test(ano), "fila sin estación o año en los aforos de Navarra");
+    const clave = `${id} · ${ano}`;
+    m.pon(clave, [f.IMDTOTAL ?? null, f.IMDPESADOS ?? null, f.IMDLIGEROS ?? null], ano);
+    const tramo = String(f.DENOMINACI ?? "").replace(/\s+/g, " ").trim();
+    const estacion = String(f.ESTACION ?? "").trim() || `ID ${id}`;
+    rotulos.set(clave, `${f.CARRETERA} · ${tramo} (${estacion})`);
+  }
+  exige(m.filas.size >= 1, "los aforos de tráfico de Navarra");
+  return { filas: m.filas, columnas: ["IMD total (veh./día)", "IMD pesados (veh./día)", "IMD ligeros (veh./día)"], rotulos };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   ...Object.fromEntries(FUENTES_COMERCIO.map((id, i) => [id, (b, { fuente } = {}) => leerComercio(b, TRAMOS_COMERCIO[i], fuente?.match(/\d{4}-\d{2}$/)?.[0])])),
-  "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento,
+  "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento, "navarra-trafico": navarraTrafico,
   "rcp-empleo-publico": rcpEmpleoPublico, "rcp-empleo-ccaa": rcpEmpleoCcaa,
   "ine-ipc": serieIne(), "ine-pib": serieIne(), "ine-tasa-paro": serieIne(), "ine-poblacion": serieIne(), "ine-precio-vivienda": serieIne(), "ine-hipotecas": serieIne(), "ine-turistas": serieIne(),
   "ine-defunciones": serieIne(true), // un 0 es una semana sin publicar

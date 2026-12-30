@@ -175,6 +175,13 @@ const FIJAS = [
   { ...EMAL, id: FUENTES_EMAL[0], nombre: "EMAL, alquiler por territorio", enlace: /href="(\/contenidos\/estadistica\/122417_emal_tablas_estad\/opendata\/EMAL-2016-\d{4}_es\.xlsx)"/ },
   { ...EMAL, id: FUENTES_EMAL[1], nombre: "EMAL, alquiler por municipio", enlace: /href="(\/contenidos\/estadistica\/122417_emal_tablas_estad\/opendata\/EMAL\.-Barrios-Municipios\.-2016-\d{4}_es\.xlsx)"/ },
   { id: "cat-delitos", nombre: "Delitos conocidos por los Mossos, desde 2025", ...GENCAT, url: conParametros("https://analisi.transparenciacatalunya.cat/resource/qnyt-emjc.csv", { $where: "`any` >= 2025", $order: ":id", $limit: "50000" }), filasMax: 50_001 },
+  {
+    id: "navarra-trafico", nombre: "Aforos de tráfico en carreteras de Navarra (intensidad media diaria por tramo)",
+    organismo: "Gobierno de Navarra (IDENA)",
+    condiciones: "CC BY 4.0 (citar: Información geográfica propiedad del Gobierno de Navarra). https://gobiernoabierto.navarra.es/es/open-data/terminos-de-uso",
+    usa: "/trafico-navarra", tipo: "zip",
+    url: "https://idena.navarra.es/descargas/INFRAE_Sym_AforoTrafico_DT.zip",
+  },
   // El catálogo entero no se puede bajar de una vez: da 20.000 filas como mucho y hay unas 118.000 fichas.
   { id: "catalogo-organismos", nombre: "Catálogo: cuántos conjuntos tiene cada organismo", ...CATALOGO, url: sparql("select ?p (count(distinct ?d) as ?n) where {?d a <http://www.w3.org/ns/dcat#Dataset> . ?d <http://purl.org/dc/terms/publisher> ?p} group by ?p order by ?p") },
   { id: "catalogo-estado", nombre: "Catálogo: lista de conjuntos del Estado, sin los del INE", ...CATALOGO, url: sparql('select distinct ?d where {?d a <http://www.w3.org/ns/dcat#Dataset> . filter(regex(str(?d),"^https?://datos.gob.es/catalogo/e") && !regex(str(?d),"/catalogo/ea0042823-"))} order by ?d') },
