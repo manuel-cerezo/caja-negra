@@ -463,7 +463,7 @@ export const TEXTOS: Record<string, TextoPagina> = {
     lema: "Cuántos viajeros pasan cada mes y cada año por las líneas ferroviarias de Ferrocarrils de la Generalitat de Catalunya.",
     notas: [
       ["Qué cuenta el dato.", "La Generalitat publica el número de viajeros mensuales asignados a la estación de inicio del trayecto. La ficha oficial no especifica si la cifra procede de validaciones o de estimaciones."],
-      ["Qué líneas incluye.", "Cubre las tres líneas ferroviarias de FGC: Barcelona-Vallès, Llobregat-Anoia y Lleida-La Pobla de Segur. No incluye funiculares, cremalleras ni otros transportes turísticos."],
+      ["Qué líneas incluye.", "La ficha oficial nombra tres: Barcelona-Vallès, Llobregat-Anoia y Lleida-La Pobla de Segur."],
       ["Se actualiza una vez al año.", "No es un dato mensual en curso ni al día: la Generalitat actualiza este conjunto con periodicidad anual. Si en una edición futura se revisan meses ya publicados, lo apuntamos."],
       ["Solo son sumas.", "El fichero no contiene datos personales, únicamente el recuento mensual por estación."],
     ],
