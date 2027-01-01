@@ -12,9 +12,25 @@ export interface TextoPagina {
   origen: string;
   relacionada?: { ruta: string; texto: string };
   ficha?: string;
+  condiciones?: string;
 }
 
 export const TEXTOS: Record<string, TextoPagina> = {
+  "problemas-espana": {
+    h1: "Principales problemas de España",
+    titulo: "Principales problemas de España según el CIS",
+    descripcion: "Qué problemas mencionan las personas encuestadas por el CIS en cada barómetro mensual desde enero de 2024. Porcentajes y fechas de los estudios.",
+    lema: "Los problemas que mencionan las personas encuestadas en los barómetros del CIS, mes a mes desde enero de 2024.",
+    notas: [
+      ["Es una encuesta.", "El CIS pregunta cuál es el principal problema de España y cuáles son el segundo y el tercero. Cada persona puede mencionar hasta tres, así que los porcentajes pueden sumar más del 100 % y no son una medida directa de cada problema."],
+      ["El total lo publica el CIS.", "Usamos la columna TOTAL de los resultados nacionales. El redondeo puede hacer que difiera de sumar a mano las tres columnas de respuestas."],
+      ["Las etiquetas y la recodificación varían.", "El gráfico enlaza solo etiquetas idénticas con la misma indicación de recodificación. En algunos meses de 2024 el CIS marca las columnas como recodificadas. Desde diciembre de 2024 lo indica en la pregunta. La tabla mensual conserva las etiquetas de cada PDF."],
+      ["Un hueco indica que falta el dato.", "Puede faltar un barómetro, la pregunta o una etiqueta en ese mes. Un 0,0 % es una cifra publicada."],
+    ],
+    origen: "Origen de los datos: Centro de Investigaciones Sociológicas.",
+    ficha: "https://www.cis.es/es/estudios/catalogo?catalogo=estudio",
+    condiciones: "https://www.cis.es/es/aviso-legal",
+  },
   comida: {
     h1: "Cuánto ha subido la comida",
     titulo: "Cuánto ha subido la comida en España",

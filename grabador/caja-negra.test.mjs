@@ -128,6 +128,20 @@ describe("grabar", () => {
     expect(intentos()[1]).toMatchObject({ resultado: "aún no", error: "la página ya no trae el enlace" });
   });
 
+  it("deja de pedir barómetros de una web tras un 429, aunque el periodo esté en plazo", async () => {
+    rutas["/anterior"] = (_, res) => res.writeHead(429).end();
+    const fuente = (id) => ({
+      id, pagina: `${base}/${id}`, tipo: "pdf", sinRedirecciones: true, esperaHasta: "2027-01-02",
+      prepara: async (lee) => ({ pdf: await lee(`${base}/${id}`) }),
+    });
+    await noche(NOCHE_1, [fuente("anterior"), fuente("nuevo")]);
+    expect(pedidas.map((p) => p.url)).toEqual(["/anterior"]);
+    expect(intentos()).toMatchObject([
+      { fuente: "anterior", estado: 429, resultado: "fallo" },
+      { fuente: "nuevo", estado: null, resultado: "fallo" },
+    ]);
+  });
+
   it("sigue redirecciones y abre lo que llega comprimido sin pedirlo", async () => {
     rutas["/a"] = (_, res) => res.writeHead(302, { location: "/b" }).end();
     rutas["/b"] = (_, res) => res.writeHead(200, { "content-encoding": "gzip" }).end(gzipSync("hola"));
@@ -560,7 +574,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(84);
+    expect(antes).toHaveLength(86);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");
@@ -569,6 +583,15 @@ describe("la lista de fuentes", () => {
     expect(de("cat-aire-2027-02", "2027-02-01")).toContain("between '2027-02-01T00:00:00' and '2027-02-28T23:59:59'");
     expect(de("euskadi-aire-2027", "2027-01-01")).toContain("calidad_aire_2027");
     expect(de("effis-semanas-2027", "2027-01-01")).toContain("year=2027");
+  });
+  it("el barómetro mantiene el mes anterior mientras puede tardar el nuevo", () => {
+    const cis = (dia) => fuentesDe(dia).filter((f) => f.id.startsWith("cis-problemas-"));
+    expect(cis("2027-01-25")).toMatchObject([{ id: "cis-problemas-2026-12", pausa: 10, sinRedirecciones: true }]);
+    expect(cis("2027-01-26")).toMatchObject([
+      { id: "cis-problemas-2026-12" },
+      { id: "cis-problemas-2027-01", pagina: "https://www.cis.es/es/estudios/barometro-de-enero-2027" },
+    ]);
+    expect(cis("2027-02-20")).toMatchObject([{ id: "cis-problemas-2027-01" }]);
   });
   it("el paro, los contratos y las presas de 2027 se piden desde febrero, y lo demás cuando suele salir", () => {
     expect(ids("2027-01-31").filter((id) => /^sepe/.test(id))).toEqual(["sepe-paro-2025", "sepe-paro-2026", "sepe-contratos-2026"]);
@@ -646,7 +669,7 @@ describe("la lista de fuentes", () => {
         if (Array.isArray(f.enlace)) {
           expect(f.enlace.length, f.id).toBeGreaterThan(0);
           for (const e of f.enlace) expect(e, f.id).toBeInstanceOf(RegExp);
-        } else expect(f.enlace ?? f.formulario, f.id).toBeInstanceOf(f.enlace ? RegExp : Function);
+        } else expect(f.enlace ?? f.formulario ?? f.prepara, f.id).toBeInstanceOf(f.enlace ? RegExp : Function);
       }
     }
   });

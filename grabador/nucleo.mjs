@@ -118,7 +118,7 @@ export async function descargar(direccion, opciones) {
   try {
     for (let salto = 0; salto <= 5; salto++) {
       const { estado, cabeceras, cuerpo, recibidos } = await pedir(url, { ...opciones, tope: opciones.tope - gastado });
-      if (estado >= 300 && estado < 400 && cabeceras.location && !opciones.cookies) {
+      if (estado >= 300 && estado < 400 && cabeceras.location && !opciones.cookies && !opciones.sinRedirecciones) {
         gastado += recibidos;
         url = new URL(cabeceras.location, url);
         continue;
@@ -248,6 +248,7 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
   const enDiscoAntes = antes.findLast((l) => l.tipo === "fin")?.enDisco ?? 0;
   let ultimaPeticion = 0;
   const porWeb = new Map();
+  const websParadas = new Set();
 
   /** `gastado` es lo que lleva bajado la fuente: su tope cuenta todas sus peticiones. */
   async function bajar(direccion, fuente, gastado, sesion) {
@@ -257,7 +258,7 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
     const tope = Math.floor(Math.min((fuente.topeMB ? fuente.topeMB * MB : config.topeFuente) - gastado, config.topeNoche - bajado, config.topeTotal - enDisco));
     if (tope <= 0) throw new Corte(bajado >= config.topeNoche ? "ya no cabe nada más esta noche" : enDisco >= config.topeTotal ? "ya no cabe nada más en total" : "la fuente ha llegado a su tope");
     try {
-      const respuesta = await descargar(direccion, { tope, plazo: fuente.plazo ?? config.plazo, agente: config.agente, ...sesion });
+      const respuesta = await descargar(direccion, { tope, plazo: fuente.plazo ?? config.plazo, agente: config.agente, sinRedirecciones: fuente.sinRedirecciones, ...sesion });
       bajado += respuesta.bytes;
       return respuesta;
     } catch (error) {
@@ -276,16 +277,30 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
     const empieza = Date.now();
     const bajadoAntes = bajado;
     const linea = { tipo: "intento", noche, hora: ahora().toISOString(), fuente: fuente.id, direccion: fuente.pagina ?? urlDe(fuente), estado: null };
+    const sitio = fuente.prepara ? new URL(fuente.pagina).host : null;
     const cerrar = (resto) => {
+      if (sitio && resto.resultado === "fallo" && linea.estado !== 404) websParadas.add(sitio);
       // Un periodo recién empezado puede no estar publicado: mientras esté en plazo y la web conteste, no es un hueco.
-      const esperando = resto.resultado === "fallo" && linea.estado !== null && noche <= (fuente.esperaHasta ?? "") && !ultima.has(fuente.id);
+      const esperando = resto.resultado === "fallo" && (fuente.prepara ? linea.estado === 404 : linea.estado !== null) && noche <= (fuente.esperaHasta ?? "") && !ultima.has(fuente.id);
       return { ...linea, ...resto, ...(esperando && { resultado: "aún no" }), descargado: bajado - bajadoAntes, ms: Date.now() - empieza };
     };
+    if (sitio && websParadas.has(sitio)) return cerrar({ resultado: "fallo", error: "se detuvieron las peticiones a esta web durante la pasada" });
     const pide = (direccion, sesion) => bajar(direccion, fuente, bajado - bajadoAntes, sesion);
     // Las webs con formulario guardan lo elegido en la sesión, que va en una cookie.
     const cookies = fuente.formulario ? new Map() : undefined;
     try {
-      if (fuente.pagina) {
+      let contexto;
+      if (fuente.prepara) {
+        linea.pagina = fuente.pagina;
+        contexto = await fuente.prepara(async (direccion) => {
+          const pagina = await pide(direccion);
+          linea.estado = pagina.estado;
+          if (pagina.estado !== 200) throw new Error(`la página del enlace responde ${pagina.estado}`);
+          return pagina.cuerpo.toString("utf8");
+        });
+        linea.direccion = contexto.pdf;
+        linea.estado = null;
+      } else if (fuente.pagina) {
         const pasos = fuente.formulario ? [null] : Array.isArray(fuente.enlace) ? fuente.enlace : [fuente.enlace];
         linea.pagina = fuente.pagina;
         let siguiente = fuente.pagina;
@@ -319,7 +334,7 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
       // Si la fuente trae datos individuales (p. ej. direcciones), se reduce en memoria antes de guardar nada en disco.
       let aGuardar = cuerpo;
       if (fuente.reducir) {
-        aGuardar = fuente.reducir(cuerpo, { noche, modificado: cabeceras["last-modified"] });
+        aGuardar = await fuente.reducir(cuerpo, { noche, modificado: cabeceras["last-modified"], contexto });
         if (!Buffer.isBuffer(aGuardar)) aGuardar = Buffer.from(aGuardar, "utf8");
         linea.bytesOriginal = cuerpo.length;
         linea.bytes = aGuardar.length;

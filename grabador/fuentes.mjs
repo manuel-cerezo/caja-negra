@@ -13,6 +13,7 @@ import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 // Las que van por meses, trimestres o años están en PERIODOS: cada periodo es una fuente aparte (OD-109).
 
 import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
+import { AVISO_CIS, CITA_CIS, FUENTE_CIS, extraerBarometroCis, fichaBarometroCis, localizarBarometroCis, validarBarometroCis } from "./cis.mjs";
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
@@ -257,6 +258,17 @@ const COMERCIO_AEAT = "https://sede.agenciatributaria.gob.es/static_files/Sede/T
  *   sigue     cuántos días más se pide el anterior, desde que se empieza con el nuevo, porque aún se corrige
  */
 export const PERIODOS = [
+  {
+    // El anterior se sigue pidiendo durante el margen en que puede tardar la edición nueva.
+    familia: FUENTE_CIS, cada: 1, primero: "2026-11", empieza: 25, tarda: 50, sigue: 25,
+    haz: ({ clave }) => ({
+      nombre: `Principales problemas de España (barómetro del CIS, ${clave})`,
+      organismo: "Centro de Investigaciones Sociológicas", condiciones: `${CITA_CIS} Citar la fecha de actualización si consta. ${AVISO_CIS}`,
+      usa: "/problemas-espana", tipo: "pdf", pausa: 10, topeMB: 6, sinRedirecciones: true,
+      pagina: fichaBarometroCis(clave), prepara: (leePagina) => localizarBarometroCis(clave, leePagina),
+      reducir: async (bytes, { contexto }) => JSON.stringify(validarBarometroCis({ ...contexto, ...await extraerBarometroCis(bytes) })),
+    }),
+  },
   ...TRAMOS_COMERCIO.map((fin, i) => ({
     familia: FUENTES_COMERCIO[i], cada: 1, primero: "2026-10", empieza: 74, tarda: 92, sigue: 56,
     haz: ({ ano, mes }) => ({

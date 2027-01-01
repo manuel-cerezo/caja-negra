@@ -7,6 +7,7 @@ import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TOPES, compararLecturas, compararNoche } from "./comparar.mjs";
 import { fuentesDe } from "./fuentes.mjs";
+import { fichaBarometroCis } from "./cis.mjs";
 import { LECTORES } from "./lectores.mjs";
 import { familia, sha256 } from "./nucleo.mjs";
 
@@ -14,6 +15,23 @@ const lectura = (filas, resto = {}) => ({ columnas: ["valor"], ...resto, filas: 
 const tipos = (r) => r.cambios.map((c) => c.tipo);
 const lee = (id, texto, noche = "2026-12-28") => (LECTORES[id] ?? LECTORES[familia(id)])(typeof texto === "string" ? Buffer.from(texto) : texto, { noche });
 const uno = async (id, a, b) => compararLecturas(await lee(id, a, "2026-12-27"), await lee(id, b));
+
+describe("el barómetro del CIS", () => {
+  const muestra = (v, recodificada = true) => JSON.stringify({
+    mes: "2026-11", estudio: "1234", ficha: fichaBarometroCis("2026-11"),
+    pdf: "https://www.cis.es/documents/20117/10000/es1234mar.pdf", inicio: "2026-11-10",
+    recodificada, columnasRecodificadas: false, muestra: 4000,
+    filas: [["La vivienda", v], ...Array.from({ length: 19 }, (_, i) => [`Respuesta ${i + 2}`, 0])],
+  });
+  it("compara el total del mismo mes, etiqueta y recodificación", async () => {
+    const antes = await uno("cis-problemas-2026-11", muestra(20.3), muestra(21.3));
+    expect(antes.cambios).toMatchObject([{ tipo: "corregida", periodo: "2026-11", antes: 20.3, ahora: 21.3 }]);
+    expect((await uno("cis-problemas-2026-11", muestra(20.3), muestra(21.3, false))).recuentos.corregida).toBeUndefined();
+  });
+  it("avisa con un mensaje claro si la copia quedó a medias", () => {
+    expect(() => lee("cis-problemas-2026-11", muestra(20.3).slice(0, -2))).toThrow("CIS: grabación JSON incompleta");
+  });
+});
 
 describe("qué le ha pasado a cada cifra", () => {
   it("sin cambios no dice nada", () => {

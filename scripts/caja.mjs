@@ -7,6 +7,8 @@
 //   graficos  [{ titulo, nota, periodos, unidad, decimales, desdeCero, series: [{ nombre, valores }] }]
 //   tablas    [{ titulo, nota, columnas: [{ id, nombre, unidad, decimales }], filas: [[…]], orden, pie }]
 // Los periodos van como en el resto de la web: 2026-11, 2026-Q3, 2026, 2026-12-22.
+import { FUENTE_CIS, leerBarometroGrabado } from "../grabador/cis.mjs";
+import { problemasCis, SLUG_CIS } from "./caja-cis.mjs";
 import { FUENTES_EMAL } from "../grabador/emal.mjs";
 import { alquilerEuskadi } from "./caja-emal.mjs";
 import { unzipSync } from "fflate";
@@ -450,6 +452,7 @@ export function aireEuskadi(zips, dias = 90) {
 const gente = (lee) => poblacion(JSON.parse(utf8(lee("ine-poblacion-provincias"))));
 /** De dónde sale cada página: qué fuentes grabadas lee y cómo. `lee(id)` da los bytes; `cada(id)`, sus periodos; `pdf(id)`, sus páginas. */
 export const PAGINAS = [
+  { slug: SLUG_CIS, fuentes: [FUENTE_CIS], haz: ({ cada, publicada }) => problemasCis(cada(FUENTE_CIS).map((p) => leerBarometroGrabado(p.bytes())), { publicada }) },
   { slug: "comida", fuentes: ["ine-ipc-grupos"], haz: ({ lee }) => comida(utf8(lee("ine-ipc-grupos"))) },
   { slug: "vivienda-comunidades", fuentes: ["ine-vivienda-comunidades"], haz: ({ lee }) => viviendaComunidades(utf8(lee("ine-vivienda-comunidades"))) },
   { slug: "alquiler-cataluna", fuentes: ["cat-alquiler"], haz: ({ lee }) => alquilerCataluna(utf8(lee("cat-alquiler"))) },

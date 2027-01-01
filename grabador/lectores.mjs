@@ -18,6 +18,7 @@ import { readPdf } from "./opendata/pdf.mjs";
 import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
 import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 import { leerComercio } from "./comercio.mjs";
+import { FUENTE_CIS, leerBarometroGrabado } from "./cis.mjs";
 import { leerAforoNavarra } from "./dbf.mjs";
 import { leerViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { leerViviendasTuristicasGva } from "./gva-vut.mjs";
@@ -1113,6 +1114,16 @@ const andaluciaViviendasTuristicas = viviendasTuristicas(leerViviendasTuristicas
 
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
+  [FUENTE_CIS]: (b) => {
+    const { mes, filas, recodificada, columnasRecodificadas } = leerBarometroGrabado(b);
+    const m = mapa(), rotulos = new Map();
+    for (const [nombre, total] of filas) {
+      const clave = JSON.stringify([mes, recodificada, columnasRecodificadas, nombre]);
+      m.pon(clave, [total], mes);
+      rotulos.set(clave, nombre);
+    }
+    return { filas: m.filas, columnas: ["% de menciones"], rotulos };
+  },
   ...Object.fromEntries(FUENTES_COMERCIO.map((id, i) => [id, (b, { fuente } = {}) => leerComercio(b, TRAMOS_COMERCIO[i], fuente?.match(/\d{4}-\d{2}$/)?.[0])])),
   "aeat-recaudacion": aeatRecaudacion, "istac-alojamiento": istacAlojamiento, "ibestat-iph": ibestatIph, "navarra-trafico": navarraTrafico, "icaa-taquilla": icaaTaquilla, "mpt-traspasos": mptTraspasos, "gva-viviendas-turisticas": gvaViviendasTuristicas, "andalucia-viviendas-turisticas": andaluciaViviendasTuristicas,
   "rcp-empleo-publico": rcpEmpleoPublico, "rcp-empleo-ccaa": rcpEmpleoCcaa,

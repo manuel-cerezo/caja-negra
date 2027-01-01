@@ -95,6 +95,8 @@ export interface GraficoPagina {
   unidad: string;
   decimales: number;
   desdeCero?: boolean;
+  /** En una serie mensual, marca el principio de cada año y el final. */
+  ejeAnual?: boolean;
   series: { nombre: string; valores: (number | null)[] }[];
 }
 export interface ColumnaPagina {
@@ -133,6 +135,10 @@ export interface PaginaCaja {
   desgloses?: Record<string, TablaPagina[]>;
   /** Contratos: municipios con «<5», que no se pueden sumar. */
   tapados?: number;
+  /** Barómetro del CIS. Una serie por etiqueta y forma de recodificación del original. */
+  evoluciones?: { id: string; nombre: string; formato: string; valores: (number | null)[] }[];
+  evolucionInicial?: string;
+  barometros?: { mes: string; ficha: string; pdf: string; actualizado: string | null }[];
 }
 
 export const getLista = (signal?: AbortSignal): Promise<Lista> => getJson("/data/lista.json", signal);

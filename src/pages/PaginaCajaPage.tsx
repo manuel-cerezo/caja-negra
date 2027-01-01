@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { escribe, TablaCaja } from "@/components/caja/TablaCaja";
 import { Cifra, Cifras } from "@/components/ui/Cifra";
@@ -32,6 +32,12 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
   const textos = TEXTOS[datos.slug];
   const [mes, setMes] = useState("");
   const periodo = mes || datos.hasta;
+  const [evolucion, setEvolucion] = useState("");
+  const seleccion = datos.evoluciones?.find((serie) => serie.id === (evolucion || datos.evolucionInicial));
+  const graficos = useMemo(() => seleccion
+    ? [{ ...datos.graficos[0], series: [{ nombre: seleccion.nombre, valores: seleccion.valores }] }]
+    : datos.graficos, [datos.graficos, seleccion]);
+  const barometro = datos.barometros?.find((estudio) => estudio.mes === periodo);
   return (
     <div>
       <PageHeader title={textos.h1} description={textos.lema} />
@@ -45,10 +51,20 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
           <Cifra key={c.texto} valor={escribe(c.valor, { decimales: c.decimales, signo: c.signo })} unidad={c.unidad} texto={c.texto} />
         ))}
       </Cifras>
-      {datos.graficos.map((g) => (
+      {graficos.map((g) => (
         <section key={g.titulo} className="mt-12">
           <h2 className="text-2xl">{g.titulo}</h2>
           <p className="mb-4 mt-1 text-muted">{g.nota}</p>
+          {datos.evoluciones && (
+            <label className="mb-4 block">
+              <span className="mb-1 block">Problema</span>
+              <select className="sv-select w-full sm:max-w-xl" value={seleccion?.id ?? ""} onChange={(e) => setEvolucion(e.target.value)}>
+                {datos.evoluciones.map((serie) => (
+                  <option key={serie.id} value={serie.id}>{serie.nombre} · {serie.formato}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <Suspense fallback={<div className={g.periodos.length > 60 ? "h-[340px]" : "h-[300px]"} />}>
             <GraficoCaja grafico={g} />
           </Suspense>
@@ -62,7 +78,14 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
           </select>
         </label>
       )}
-      {[...datos.tablas, ...(datos.desgloses?.[periodo] ?? [])].map((t) => (
+      {barometro && (
+        <p className="mt-3 text-sm text-muted">
+          <a className="sv-link" href={barometro.ficha}>Ficha del estudio</a> · <a className="sv-link" href={barometro.pdf}>Resultados del CIS en PDF</a>
+          {barometro.actualizado && ` · Ficha actualizada el ${formatDate(barometro.actualizado.slice(0, 10))}`}.
+        </p>
+      )}
+      {datos.barometros && !barometro && <p className="mt-3 text-muted" role="status">Sin dato para {periodText(periodo)}.</p>}
+      {(datos.barometros ? [...(datos.desgloses?.[periodo] ?? []), ...datos.tablas] : [...datos.tablas, ...(datos.desgloses?.[periodo] ?? [])]).map((t) => (
         <section key={t.titulo} className="mt-12">
           <h2 className="mb-3 text-2xl">{t.titulo}</h2>
           <TablaCaja tabla={t} />
@@ -88,13 +111,14 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
         <p className="mt-4"><Link className="sv-link" to={textos.relacionada.ruta}>{textos.relacionada.texto}</Link></p>
       )}
       <p className="mt-10 max-w-2xl text-xs leading-relaxed text-muted">
-        Fuente: {textos.origen}{" "}
+        {datos.barometros ? textos.origen : `Fuente: ${textos.origen}`}{" "}
+        {textos.condiciones && <><a href={textos.condiciones} className="sv-link">Condiciones de reutilización</a>.{" "}</>}
         {textos.ficha && <><a href={textos.ficha} className="sv-link">Ficha oficial y descargas</a>.{" "}</>}
-        Quien publica los datos no participa en esta página ni la respalda. Salen de la copia que guardamos{" "}
-        <Link to={COMO_PATH} className="sv-link">
-          cada noche
-        </Link>
-        . Los datos de esta página, en{" "}
+        Quien publica los datos no participa en esta página ni la respalda.{" "}
+        {datos.barometros ? "Las cifras proceden de los resultados nacionales de cada barómetro." : <>
+          Salen de la copia que guardamos <Link to={COMO_PATH} className="sv-link">cada noche</Link>.
+        </>}{" "}
+        Los datos de esta página, en{" "}
         <a href={`/data/caja/${datos.slug}.json`} download className="sv-link">
           un fichero JSON
         </a>
