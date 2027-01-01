@@ -113,7 +113,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 ## La caja negra
 
 Un programa aparte graba cada noche en el servidor, tal como están, 85 fuentes públicas, y otro compara cada
-grabación con la anterior. Esos dos programas viven en otro repositorio; aquí solo se lee lo que dejan
+grabación con la anterior. Esos dos programas viven en `grabador/`; la web solo lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
 
