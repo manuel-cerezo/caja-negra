@@ -604,6 +604,33 @@ describe("los lectores", () => {
       { tipo: "rellenada", clave: "Hespérides · 2025-2026", periodo: "2025-2026", antes: null, ahora: 120 },
     ]);
   });
+  it("cuentas públicas: compara acumulados mensuales, detecta correcciones y meses nuevos (datos inventados)", async () => {
+    const meses = (extra = false) => {
+      const lista = [];
+      for (let i = 0; i < 24 + (extra ? 1 : 0); i++) {
+        const ano = 2025 + Math.floor(i / 12), mes = (i % 12) + 1;
+        const ingresos = mes * 1000 + (ano - 2025) * 200;
+        const gastos = mes * 1200 + (ano - 2025) * 200;
+        lista.push({ periodo: `${ano}-${String(mes).padStart(2, "0")}`, ingresos, gastos, saldo: ingresos - gastos });
+      }
+      if (extra) lista[23] = { ...lista[23], ingresos: lista[23].ingresos + 100, saldo: lista[23].saldo + 100 };
+      return lista;
+    };
+    const extracto = (extra) => JSON.stringify({
+      fuente: "hacienda-cuentas-publicas", materia: "Datos mensuales. Capacidad/Necesidad de Financiación",
+      materiaCodigo: "CNFRE2024", sector: "S.1311", sectorNombre: "Administración Central",
+      unidad: "millones de euros", acumuladoDesdeEnero: true, meses: meses(extra),
+    });
+    const leido = await lee("hacienda-cuentas-publicas", extracto(false));
+    expect(leido.filas.get("2025-01")).toEqual([[1000, 1200, -200], "2025-01", null, false]);
+    expect(leido.columnas).toEqual(["ingresos acumulados (mill. €)", "gastos acumulados (mill. €)", "saldo acumulado (mill. €)"]);
+    const r = await uno("hacienda-cuentas-publicas", extracto(false), extracto(true));
+    expect(r.recuentos).toEqual({ corregida: 2, nueva: 1 });
+    expect(r.cambios.find((c) => c.tipo === "corregida" && c.columna === "ingresos acumulados (mill. €)")).toMatchObject({
+      clave: "2026-12", periodo: "2026-12", antes: 12200, ahora: 12300, avisada: null,
+    });
+    expect(r.cambios.find((c) => c.tipo === "nueva")).toMatchObject({ clave: "2027-01", periodo: "2027-01", ahora: { "ingresos acumulados (mill. €)": 1400, "gastos acumulados (mill. €)": 1600, "saldo acumulado (mill. €)": -200 } });
+  });
   it("una clave repetida es un fallo, no se pisa en silencio", async () => {
     const f = "\uFEFFa;Provincias;Periodo;Total\r\n;x;2026T1;1\r\n;x;2026T1;2\r\n";
     await expect(async () => lee("ine-paro-provincias", f)).rejects.toThrow(/clave repetida/);

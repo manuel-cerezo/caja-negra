@@ -9,6 +9,8 @@
 // Los periodos van como en el resto de la web: 2026-11, 2026-Q3, 2026, 2026-12-22.
 import { FUENTE_AGUAS_BANO } from "../grabador/aguas-bano.mjs";
 import { aguasDeBano, SLUG_AGUAS_BANO } from "./caja-aguas-bano.mjs";
+import { FUENTE_CUENTAS_PUBLICAS } from "../grabador/cuentas-publicas.mjs";
+import { cuentasPublicas, SLUG_CUENTAS_PUBLICAS } from "./caja-cuentas-publicas.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "../grabador/cis.mjs";
 import { FUENTE_IGUALDAD, leerResumenIgualdadGrabado } from "../grabador/igualdad.mjs";
 import { problemasCis, SLUG_CIS } from "./caja-cis.mjs";
@@ -524,6 +526,7 @@ export const PAGINAS = [
   { slug: "pensiones", fuentes: ["ss-pensiones-provincias", "ss-pensiones-mensual", "ss-pensionistas"], haz: ({ lee }) => pensiones(lee("ss-pensiones-provincias"), lee("ss-pensiones-mensual"), lee("ss-pensionistas")) },
   { slug: "comercio-exterior", fuentes: FUENTES_COMERCIO, haz: ({ cada, publicada }) => comercioExterior(cada, publicada) },
   { slug: "impuestos", fuentes: ["aeat-recaudacion"], haz: ({ lee, modificado }) => impuestos(lee("aeat-recaudacion"), { modificado: modificado?.("aeat-recaudacion") }) },
+  { slug: SLUG_CUENTAS_PUBLICAS, fuentes: [FUENTE_CUENTAS_PUBLICAS], haz: ({ lee }) => cuentasPublicas(lee(FUENTE_CUENTAS_PUBLICAS)) },
   { slug: "canarias-alojamiento", fuentes: ["istac-alojamiento"], haz: ({ lee, modificado }) => canariasAlojamiento(lee("istac-alojamiento"), { modificado: modificado?.("istac-alojamiento") }) },
   { slug: "ingreso-minimo-vital", fuentes: ["ss-imv"], haz: ({ cada, antes }) => imv(cada("ss-imv").map((p) => p.bytes()), antes) },
   { slug: "empleo-publico", fuentes: ["rcp-empleo-publico", "rcp-empleo-ccaa"], haz: ({ lee, modificado }) => empleoPublico(lee("rcp-empleo-publico"), lee("rcp-empleo-ccaa"), { modificado: [modificado?.("rcp-empleo-publico"), modificado?.("rcp-empleo-ccaa")] }) },

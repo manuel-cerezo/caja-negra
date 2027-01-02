@@ -20,8 +20,8 @@ const noche: Noche = {
 };
 
 describe("las fuentes", () => {
-  it("son noventa y dos, cada una en un solo tema y con sus condiciones", () => {
-    expect(fuentes).toHaveLength(92);
+  it("son noventa y tres, cada una en un solo tema y con sus condiciones", () => {
+    expect(fuentes).toHaveLength(93);
     expect(TEMAS.flatMap(([, ids]) => ids).sort()).toEqual(fuentes.map((f) => f.id).sort());
     for (const f of fuentes) for (const url of [f.condiciones, f.enlace]) expect(url, f.id).toMatch(/^https?:\/\//);
   });

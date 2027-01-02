@@ -12,6 +12,7 @@ import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 // Las fechas de las direcciones son fijas a propósito: así, si cambia la respuesta, es que ha cambiado la fuente.
 // Las que van por meses, trimestres o años están en PERIODOS: cada periodo es una fuente aparte (OD-109).
 
+import { AVISO_CUENTAS_PUBLICAS, CITA_CUENTAS_PUBLICAS, FUENTE_CUENTAS_PUBLICAS, URL_CUENTAS_PUBLICAS, reducirCuentasPublicas } from "./cuentas-publicas.mjs";
 import { AVISO_SANIDAD, ENLACE_AGUAS_BANO, FUENTE_AGUAS_BANO, PAGINA_AGUAS_BANO, reducirAguasBano } from "./aguas-bano.mjs";
 import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { CITA_EMISIONES, FUENTE_EMISIONES, FUENTE_EMISIONES_AVANCE, PAGINA_EMISIONES, prepararAvanceGei, prepararEmisionesGei, reducirAvanceGei, reducirEmisionesGei } from "./emisiones-gei.mjs";
@@ -211,6 +212,14 @@ const FIJAS = [
   { id: "ine-vivienda-comunidades", nombre: "Índice de precios de vivienda por comunidades (tabla 80270)", ...INE, usa: null, tipo: "csv", url: "https://www.ine.es/jaxiT3/files/t/csv_bdsc/80270.csv" },
   { id: "ine-tablas-ipc", nombre: "Tablas del IPC y cuándo se cambiaron", ...INE, usa: null, tipo: "json", url: "https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/IPC" },
   { id: "eurostat-deficit-deuda", nombre: "Déficit y deuda pública", ...EUROSTAT, usa: null, url: eurostat("gov_10dd_edpt1", [...ESPANA_Y_UE, ["unit", "PC_GDP"], ["sector", "S13"]]) },
+  {
+    id: FUENTE_CUENTAS_PUBLICAS, nombre: "Cuentas públicas de la Administración Central (extracto en memoria)",
+    organismo: "Ministerio de Hacienda (Central de Información Económico-Financiera, Portal ARES)",
+    condiciones: `${CITA_CUENTAS_PUBLICAS} Aviso legal: reutilización permitida citando la fuente y la fecha. Se guarda un extracto agregado en memoria, no la respuesta original. ${AVISO_CUENTAS_PUBLICAS}`,
+    usa: "/cuentas-publicas", tipo: "json", topeMB: 150, pausa: 5, plazo: 240,
+    url: URL_CUENTAS_PUBLICAS,
+    reducir: reducirCuentasPublicas,
+  },
   {
     id: "aeat-recaudacion", nombre: "Recaudación tributaria mensual (IVA, IRPF y Sociedades)", organismo: "Agencia Tributaria",
     condiciones: "Condiciones generales del Real Decreto 1495/2011: citar la fuente y la fecha. https://sede.agenciatributaria.gob.es/Sede/gobierno-abierto/reutilizacion-informacion/condiciones-reutilizacion.html",

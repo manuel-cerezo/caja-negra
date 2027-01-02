@@ -19,6 +19,7 @@ import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
 import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 import { leerComercio } from "./comercio.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "./cis.mjs";
+import { FUENTE_CUENTAS_PUBLICAS, leerCuentasPublicasGrabado } from "./cuentas-publicas.mjs";
 import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "./mapa-cosechas.mjs";
 import { FUENTE_IGUALDAD, leerResumenIgualdadGrabado } from "./igualdad.mjs";
 import { compararEstacionesAire, compararEvaluacionAire, FUENTE_AIRE_ESTACIONES, FUENTE_AIRE_EVAL } from "./miteco-aire.mjs";
@@ -1199,6 +1200,15 @@ const avanceGei = (b) => {
   }
   return { filas: m.filas, columnas: ["kt CO2-eq"], rotulos, foto: true, bajas: true };
 };
+
+/** Cuentas públicas de la Administración Central (contabilidad nacional): cifras acumuladas desde enero. */
+const cuentasPublicas = (b) => {
+  const d = leerCuentasPublicasGrabado(b);
+  const m = mapa();
+  for (const x of d.meses) m.pon(x.periodo, [x.ingresos, x.gastos, x.saldo], x.periodo);
+  return { filas: m.filas, columnas: ["ingresos acumulados (mill. €)", "gastos acumulados (mill. €)", "saldo acumulado (mill. €)"] };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 
 /** Resumen mensual de Igualdad (extracto agregado): una foto por mes, con las tres series y sus acumulados. */
@@ -1225,6 +1235,7 @@ function igualdad(b) {
 
 export const LECTORES = {
   [FUENTE_IGUALDAD]: igualdad,
+  [FUENTE_CUENTAS_PUBLICAS]: cuentasPublicas,
   [FUENTE_CIS]: (b) => {
     const { mes, filas, recodificada, columnasRecodificadas } = leerBarometroGrabado(b);
     const m = mapa(), rotulos = new Map();

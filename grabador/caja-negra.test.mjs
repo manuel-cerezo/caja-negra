@@ -590,7 +590,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(93);
+    expect(antes).toHaveLength(94);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");
@@ -675,6 +675,15 @@ describe("la lista de fuentes", () => {
     expect(de("ss-pensiones-provincias").enlace.exec('<a href="/wps/wcm/connect/wss/id/202612_Avance+provincial.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("202612_Avance+provincial.xlsx");
     expect(de("ss-pensiones-mensual").enlace.exec('<a href="/wps/wcm/connect/wss/id/202612_Avance%20mensual.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("202612_Avance%20mensual.xlsx");
     expect(de("ss-pensionistas").enlace.exec('<a href="/wps/wcm/connect/wss/id/PTAS202611.xlsx?MOD=AJPERES">(XLS)</a>')?.[1]).toContain("PTAS202611.xlsx");
+  });
+  it("configura las cuentas públicas de la Administración Central con reducción en memoria", () => {
+    const cuentas = fuentesDe("2027-01-02").find((f) => f.id === "hacienda-cuentas-publicas");
+    expect(cuentas).toMatchObject({
+      tipo: "json", usa: "/cuentas-publicas", topeMB: 150, pausa: 5, plazo: 240,
+      url: "https://serviciostelematicos.hacienda.gob.es/AresPortal.Api.Service/api/ResultadosMaterias/ObtenerDatosResultadoMateria?idResultado=47",
+    });
+    expect(cuentas.reducir).toBeTypeOf("function");
+    expect(cuentas.condiciones).toContain("https://buscadorcdi.gob.es/AresPortal/AvisoLegal");
   });
   it("reconoce el enlace al Excel de recaudación tributaria de la AEAT", () => {
     const aeat = fuentesDe("2026-12-29").find((f) => f.id === "aeat-recaudacion");
