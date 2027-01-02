@@ -5,7 +5,7 @@ Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
-(«Antes 8.069, ahora 8.297») en las 85 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+(«Antes 8.069, ahora 8.297») en las 87 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
 [`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
@@ -112,7 +112,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 
 ## La caja negra
 
-Un programa aparte graba cada noche en el servidor, tal como están, 85 fuentes públicas, y otro compara cada
+Un programa aparte graba cada noche en el servidor, tal como están, 87 fuentes públicas, y otro compara cada
 grabación con la anterior. Esos dos programas viven en `grabador/`; la web solo lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
@@ -162,7 +162,8 @@ grabado, y se usan los ficheros ya publicados.
 - **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.
-- **Aire**: medias propias de cada estación y día con 18 horas o más de medidas.
+- **Aire (Cataluña y Euskadi)**: medias propias de cada estación y día con 18 horas o más de medidas sin revisar (`/aire-cataluna`, `/aire-euskadi`).
+- **Calidad del aire en España (evaluación anual validada, OD-57)** (`scripts/caja-calidad-aire.mjs`, `grabador/miteco-aire.mjs`): lee en memoria el libro anual de evaluación por estación (`evaluacion_calidad_aire_españa_<año>.xlsx`) y la metainformación de estaciones (`Metainformación_<año>.xlsx`) del [MITECO](https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/atmosfera-y-calidad-del-aire/evaluacion-y-datos-de-calidad-del-aire/datos.html), bajo su [aviso legal](https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html) y respetando `Crawl-delay: 10`. Como los `.xlsx` originales llevan propiedades de autoría, el grabador reduce ambos ficheros en memoria (sin leer `docProps/*` ni direcciones postales) y guarda solo los extractos tabulares. La página `/calidad-aire` deja claro que son datos validados de un año cerrado (2018–2025), muestra cada uno de los 19 criterios legales del RD 102/2011 con su unidad, su estadístico y su valor legal oficial, separa las estaciones sin datos suficientes de las que cumplen, distingue en PM10 las estaciones que cumplen tras descuento de intrusiones africanas, y prerenderiza el mapa de estaciones con sus coordenadas oficiales.
 - **Comercio exterior** (`scripts/caja-comercio.mjs`, OD-117): reúne los tres ZIP mensuales de
   [Aduanas (AEAT)](https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-comercio-exterior.html).
   La serie arranca en enero de 2026 y publica solo meses con los tres tramos. Suma las posiciones numéricas por

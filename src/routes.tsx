@@ -10,7 +10,7 @@ import { CAMBIOS_PATH, COMO_PATH, DATOS_PATH } from "@/lib/caja";
 import { PAGINAS_CAJA } from "@/lib/cajaPaginas";
 import { historiaSlug, type Historia } from "@/lib/historia";
 import { provinceOf } from "@/lib/padron";
-import { affiliatesQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, canaryWaterQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery, airportsQuery, cambiosQuery, earthquakesQuery, listaQuery, nocheQuery, paginaCajaQuery, riverFlowQuery } from "@/lib/queries";
+import { affiliatesQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, calidadAireQuery, canaryWaterQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery, airportsQuery, cambiosQuery, earthquakesQuery, listaQuery, nocheQuery, paginaCajaQuery, riverFlowQuery } from "@/lib/queries";
 
 /** What main.tsx needs before replacing a prerendered page. */
 export interface PageHandle {
@@ -135,6 +135,7 @@ export const routes: RouteObject[] = [
       { path: "rios", ...page(() => import("@/pages/RiosPage"), (client) => client.prefetchQuery(riverFlowQuery)) },
       { path: "aviones", ...page(() => import("@/pages/AvionesPage"), (client) => client.prefetchQuery(airportsQuery)) },
       { path: "terremotos", ...page(() => import("@/pages/TerremotosPage"), (client) => Promise.all([client.prefetchQuery(earthquakesQuery), historia(client, "terremotos")])) },
+      { path: "calidad-aire", ...page(() => import("@/pages/CalidadAirePage"), (client) => client.prefetchQuery(calidadAireQuery)) },
       // Las que salen enteras de lo que graba la caja negra.
       ...PAGINAS_CAJA.map((slug) => ({ path: slug, ...page(() => import("@/pages/PaginaCajaPage"), (client) => client.prefetchQuery(paginaCajaQuery(slug))) })),
       // Las páginas de cada provincia están aparcadas: sus direcciones llevan a la de toda España (y public/_redirects, antes).

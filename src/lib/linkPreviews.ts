@@ -17,6 +17,7 @@ import { PARO_PATH, paroProvinceDescription, paroProvincePath, paroProvinceTitle
 import { PADRON_PATH, padronDescription, padronProvinceDescription, padronProvincePath, padronProvinces, padronProvinceTitle, padronTitle } from "./padron";
 import { cajaPreviews } from "./cajaSeo";
 import type { Cambios } from "./api/caja";
+import { AIRE_PATH, aireDescription, aireTitle, type CalidadAire } from "./api/calidadAire";
 import { PROVINCE_PAGES } from "./provincePages";
 import { groupByProvince, provincePath } from "./provincias";
 import { TRAFFIC_PATH, trafficDescription, trafficTitle } from "./trafico";
@@ -323,6 +324,14 @@ const crimePreview = (data: KnownCrime): LinkPreview => ({
   image: "criminalidad.png",
 });
 
+/** Validated annual air quality by station (MITECO, OD-57). */
+const airePreview = (data: CalidadAire): LinkPreview => ({
+  path: AIRE_PATH.slice(1),
+  title: aireTitle(data.ano),
+  description: aireDescription(data),
+  image: "portada.png",
+});
+
 export interface Unemployment {
   registered: RegisteredUnemployment;
   rates?: UnemploymentMap;
@@ -346,6 +355,7 @@ export function linkPreviews(
   padron?: Padron,
   knownCrime?: KnownCrime,
   cambios?: Cambios,
+  calidadAire?: CalidadAire,
 ): LinkPreview[] {
   return [
     ...reservoirPreviews(snapshot),
@@ -362,6 +372,7 @@ export function linkPreviews(
     ...(burnedArea ? [firesPreview(burnedArea)] : []),
     ...(padron ? padronPreviews(padron) : []),
     ...(knownCrime ? [crimePreview(knownCrime)] : []),
+    ...(calidadAire ? [airePreview(calidadAire)] : []),
     ...(cambios ? cajaPreviews(cambios) : []),
     ...SECTIONS,
   ];

@@ -16,6 +16,7 @@ import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { AVISO_CIS, CITA_CIS, FUENTE_CIS, extraerBarometroCis, fichaBarometroCis, localizarBarometroCis, validarBarometroCis } from "./cis.mjs";
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
+import { AVISO_MITECO, ENLACE_EVALUACION, ENLACES_ESTACIONES, FUENTE_AIRE_ESTACIONES, FUENTE_AIRE_EVAL, PAGINA_DATOS_AIRE, reducirEstacionesAire, reducirEvaluacionAire } from "./miteco-aire.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
@@ -120,6 +121,32 @@ const FIJAS = [
   {
     id: "miteco-escasez", nombre: "Escasez de agua, anexo 3 del último informe", ...MITECO, usa: "/", tipo: "pdf", pausa: 10,
     pagina: "https://www.miteco.gob.es/es/agua/temas/observatorio-nacional-de-la-sequia/informes-mapas-seguimiento.html", enlace: /href="([^"]*Anexo(?:%20|\s)*3[^"]*\.pdf)"/i,
+  },
+  {
+    id: FUENTE_AIRE_EVAL,
+    nombre: "Calidad del aire en España: evaluación anual validada por estación (extracto tabular)",
+    ...MITECO,
+    condiciones: `Aviso legal: citar la fuente y la fecha. Se guarda un extracto tabular leído en memoria, no la copia exacta del original. ${AVISO_MITECO}`,
+    usa: "/calidad-aire",
+    tipo: "zip",
+    pausa: 10,
+    topeMB: 10,
+    pagina: PAGINA_DATOS_AIRE,
+    enlace: ENLACE_EVALUACION,
+    reducir: (bytes) => reducirEvaluacionAire(bytes),
+  },
+  {
+    id: FUENTE_AIRE_ESTACIONES,
+    nombre: "Calidad del aire en España: metainformación de estaciones y coordenadas (extracto tabular)",
+    ...MITECO,
+    condiciones: `Aviso legal: citar la fuente y la fecha. Se guarda un extracto tabular leído en memoria, no la copia exacta del original. ${AVISO_MITECO}`,
+    usa: "/calidad-aire",
+    tipo: "zip",
+    pausa: 10,
+    topeMB: 10,
+    pagina: PAGINA_DATOS_AIRE,
+    enlace: ENLACES_ESTACIONES,
+    reducir: (bytes) => reducirEstacionesAire(bytes),
   },
   {
     id: "baleares-reservas", nombre: "Reservas de agua de Baleares", organismo: "Govern de les Illes Balears", condiciones: "CC BY-SA. https://www.caib.es/webgoib/av%C3%ADs-legal", usa: "/embalses", tipo: "zip",

@@ -35,12 +35,13 @@ import { FEED_PATH, FEED_TITLE, embalsesFeed } from "@/lib/embalsesFeed";
 import { islandBySlug } from "@/lib/islands";
 import { linkPreviews, type LinkPreview } from "@/lib/linkPreviews";
 import type { Cambios } from "@/lib/api/caja";
+import { AIRE_PATH, type CalidadAire } from "@/lib/api/calidadAire";
 import { cambioPath, CAMBIOS_PATH, DATOS_PATH } from "@/lib/caja";
 import { PAGINAS_CAJA } from "@/lib/cajaPaginas";
 import { HISTORIAS, historiaSlug } from "@/lib/historia";
 import { PAGINAS_MAPA } from "@/lib/cajaSeo";
 import { CAMBIOS_FEED_PATH, CAMBIOS_FEED_TITLE, cambiosFeed } from "@/lib/cambiosFeed";
-import { affiliatesQuery, airportsQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, cambiosQuery, listaQuery, nocheQuery, paginaCajaQuery, canaryWaterQuery, cheapestStationsQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, earthquakesQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, riverFlowQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery } from "@/lib/queries";
+import { affiliatesQuery, airportsQuery, balearicReservesQuery, broadbandQuery, burnedAreaQuery, calidadAireQuery, cambiosQuery, listaQuery, nocheQuery, paginaCajaQuery, canaryWaterQuery, cheapestStationsQuery, cityReservoirsQuery, cipajQuery, granCanariaDamsQuery, earthquakesQuery, electricityQuery, fuelPricesQuery, groundwaterQuery, housingValuesQuery, hydroQuery, ineQuery, knownCrimeQuery, mortgageQuery, oliveOilQuery, padronProvinceQuery, padronQuery, rainYearQuery, registeredUnemploymentQuery, reservoirArchiveQuery, reservoirShapesQuery, reservoirsQuery, riverFlowQuery, roadDeathsQuery, scarcityQuery, tenerifeWorksQuery, unemploymentMapQuery, weeklyDeathsQuery, weeklyRainQuery, weeklyTemperatureQuery } from "@/lib/queries";
 import { SITE_URL, sitemap, structuredData, type PageData } from "@/lib/seo";
 import { DocumentMetaContext, fullTitle, type DocumentMeta } from "@/lib/useDocumentMeta";
 import { routes } from "@/routes";
@@ -79,6 +80,7 @@ const pageData: PageData = {
   padron: readJson("public/data/padron.json") as Padron,
   knownCrime: readJson("public/data/criminalidad.json") as KnownCrime,
   cambios: readJson("public/data/cambios.json") as Cambios,
+  calidadAire: readJson("public/data/caja/calidad-aire.json") as CalidadAire,
 };
 
 const queryClient = new QueryClient();
@@ -144,6 +146,7 @@ for (const noche of new Set(cambios.correcciones.map((c) => c.noche))) {
   queryClient.setQueryData(nocheQuery(noche).queryKey, readJson(`public/data/cambios/${noche}.json`));
 }
 for (const slug of [...PAGINAS_CAJA, ...HISTORIAS.map(historiaSlug)]) queryClient.setQueryData(paginaCajaQuery(slug).queryKey, readJson(`public/data/caja/${slug}.json`));
+queryClient.setQueryData(calidadAireQuery.queryKey, pageData.calidadAire);
 
 const handler = createStaticHandler(routes);
 
@@ -209,6 +212,7 @@ function dataFile(path: string): string | null {
   if (path === FIRES_PATH.slice(1)) return "incendios";
   if (isPadron(path)) return "padron";
   if (path === CRIME_PATH.slice(1)) return "criminalidad";
+  if (path === AIRE_PATH.slice(1)) return "caja/calidad-aire";
   return path === "indicadores" ? "indicadores" : null;
 }
 
@@ -306,7 +310,7 @@ function write(file: string, text: string) {
 // Not at the top level: the chunks of the pages import this file, so they would
 // wait for it while it waits for them.
 async function main() {
-  const previews = linkPreviews(snapshot, pageData.fuel, pageData.mortgage, pageData.electricity, pageData.unemployment, pageData.roadDeaths, pageData.housing, pageData.deaths, pageData.oliveOil, pageData.broadband, pageData.burnedArea, pageData.padron, pageData.knownCrime, cambios);
+  const previews = linkPreviews(snapshot, pageData.fuel, pageData.mortgage, pageData.electricity, pageData.unemployment, pageData.roadDeaths, pageData.housing, pageData.deaths, pageData.oliveOil, pageData.broadband, pageData.burnedArea, pageData.padron, pageData.knownCrime, cambios, pageData.calidadAire);
   write("index.html", await pageHtml({ path: "" }));
   for (const preview of previews) write(`${fileOf(preview.path)}.html`, await pageHtml({ path: preview.path, preview }));
   write("404.html", template);
