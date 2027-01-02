@@ -9,6 +9,8 @@
 // Los periodos van como en el resto de la web: 2026-11, 2026-Q3, 2026, 2026-12-22.
 import { FUENTE_CIS, leerBarometroGrabado } from "../grabador/cis.mjs";
 import { problemasCis, SLUG_CIS } from "./caja-cis.mjs";
+import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "../grabador/mapa-cosechas.mjs";
+import { cosechasMapa, SLUG_COSECHAS } from "./caja-cosechas.mjs";
 import { FUENTES_EMAL } from "../grabador/emal.mjs";
 import { alquilerEuskadi } from "./caja-emal.mjs";
 import { unzipSync } from "fflate";
@@ -472,6 +474,15 @@ export const PAGINAS = [
   { slug: "precio-suelo", fuentes: ["mivau-precio-suelo"], haz: ({ lee }) => precioSuelo(utf8(lee("mivau-precio-suelo"))) },
   { slug: "construccion-vivienda", fuentes: ["mivau-construccion"], haz: ({ lee }) => construccionVivienda(utf8(lee("mivau-construccion"))) },
   { slug: "precios-alimentos", fuentes: ["mapa-precios-alimentos"], haz: ({ lee }) => preciosAlimentos(lee("mapa-precios-alimentos")) },
+  {
+    slug: SLUG_COSECHAS,
+    fuentes: [FUENTE_MAPA_COSECHAS],
+    haz: ({ todos, publicada, modificado }) =>
+      cosechasMapa(todos(FUENTE_MAPA_COSECHAS).map(leerAvanceMapaGrabado), {
+        publicada,
+        modificado: modificado?.(FUENTE_MAPA_COSECHAS),
+      }),
+  },
   { slug: "nacimientos", fuentes: ["justicia-nacimientos"], haz: ({ cada }) => nacimientos(...cada("justicia-nacimientos").map((p) => utf8(p.bytes()))) },
   { slug: "matrimonios", fuentes: ["justicia-matrimonios"], haz: ({ cada }) => matrimonios(...cada("justicia-matrimonios").map((p) => utf8(p.bytes()))) },
   { slug: "nacionalidades", fuentes: ["justicia-nacionalidades"], haz: ({ cada }) => nacionalidades(...cada("justicia-nacionalidades").map((p) => utf8(p.bytes()))) },

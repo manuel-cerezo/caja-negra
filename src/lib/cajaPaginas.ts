@@ -13,6 +13,8 @@ export interface TextoPagina {
   relacionada?: { ruta: string; texto: string };
   ficha?: string;
   condiciones?: string;
+  /** True cuando el grabador guarda solo un extracto agregado en memoria y no la copia exacta. */
+  extracto?: boolean;
 }
 
 export const TEXTOS: Record<string, TextoPagina> = {
@@ -30,6 +32,25 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Origen de los datos: Centro de Investigaciones Sociológicas.",
     ficha: "https://www.cis.es/es/estudios/catalogo?catalogo=estudio",
     condiciones: "https://www.cis.es/es/aviso-legal",
+  },
+  "cosechas": {
+    h1: "Avances mensuales de cosechas",
+    titulo: "Avances de cosechas en España por cultivo y comunidad",
+    descripcion: "Cómo cambian mes a mes las estimaciones de superficie y producción de cereales, olivar, viñedo y otros cultivos en España, con datos del Ministerio de Agricultura.",
+    lema: "Cómo evoluciona mes a mes la estimación de cada campaña agrícola en España, por cultivo y por comunidad autónoma.",
+    notas: [
+      ["Edición y campaña no son lo mismo.", "Cada mes el Ministerio publica una edición nueva con estimaciones de varias campañas a la vez (avance de la campaña en curso y datos provisionales o definitivos de las dos anteriores). En los gráficos el eje horizontal muestra la edición en que se publicó cada cifra y cada línea sigue una campaña distinta."],
+      ["Serie comparable desde junio de 2025.", "En junio de 2025 el Ministerio sustituyó el antiguo cuaderno (.xls) por el formato actual (.xlsm) con una clasificación distinta de cultivos (separando cereales de invierno y primavera o destino en fresco y transformación). Por eso comparamos las ediciones homogéneas desde junio de 2025."],
+      ["Unidades y huecos.", "La superficie aparece en miles de hectáreas en el resumen nacional y en hectáreas en las tablas por comunidad; la producción, en miles de toneladas salvo vino y mosto, que van en miles de hectolitros. Una celda vacía en origen sale como «sin dato», nunca como cero, y los productos transformados (aceite de oliva, vino y mosto) no tienen superficie asociada."],
+      ["Cultivos con varias cosechas y tipo de superficie.", "En los cereales de invierno el avance empieza midiendo superficie sembrada y pasa a superficie cosechada en primavera y verano. En cultivos con varias recolecciones al año (patata o tomate), las primeras ediciones suman solo las cosechas ya estimadas."],
+      ["Cuadre por comunidad autónoma.", "En 10.666 de 10.704 celdas comprobadas (99,6 %) la suma de las 17 comunidades coincide con la fila ESPAÑA del cuaderno oficial. En los pocos casos con diferencia menor en origen (por ejemplo, maíz grano o vino y mosto en septiembre de 2026) se conserva el total oficial y se indica en la nota de la tabla."],
+      ["Extracto agregado en memoria.", "El cuaderno oficial se lee en memoria y solo se guarda un extracto agregado con las tablas nacionales y por comunidad, sin conservar el archivo original ni sus propiedades."],
+    ],
+    origen: "Ministerio de Agricultura, Pesca y Alimentación (MAPA), Avances mensuales de superficies y producciones agrícolas. Hemos extraído las tablas en memoria, comprobado el cuadre por comunidades y calculado las variaciones interanuales.",
+    relacionada: { ruta: "/precios-alimentos", texto: "Precios semanales de alimentos frescos" },
+    ficha: "https://www.mapa.gob.es/es/estadistica/temas/estadisticas-agrarias/agricultura/avances-superficies-producciones-agricolas/",
+    condiciones: "https://www.mapa.gob.es/es/atencion-al-ciudadano/aviso-legal",
+    extracto: true,
   },
   comida: {
     h1: "Cuánto ha subido la comida",

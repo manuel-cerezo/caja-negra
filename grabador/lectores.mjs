@@ -19,6 +19,7 @@ import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
 import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 import { leerComercio } from "./comercio.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "./cis.mjs";
+import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "./mapa-cosechas.mjs";
 import { leerAforoNavarra } from "./dbf.mjs";
 import { leerViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { leerViviendasTuristicasGva } from "./gva-vut.mjs";
@@ -1112,6 +1113,24 @@ const viviendasTuristicas = (leer, claveDe) => (b, { noche } = {}) => {
 const gvaViviendasTuristicas = viviendasTuristicas(leerViviendasTuristicasGva, (f) => `${f.codProvincia}${f.codMunicipio}`);
 const andaluciaViviendasTuristicas = viviendasTuristicas(leerViviendasTuristicasAndalucia, (f) => `${f.codProvincia}-${f.codMunicipio}`);
 
+/** Avances mensuales de superficies y producciones agrícolas (MAPA, extracto agregado en memoria). */
+const mapaCosechas = (b) => {
+  const d = leerAvanceMapaGrabado(b);
+  const m = mapa(), rotulos = new Map();
+  const est = { D: "definitivo", P: "provisional", A: "estimado" };
+  for (const r of d.resumen) {
+    for (let k = 0; k < 3; k++) {
+      const ano = r.anos[k];
+      const clave = `${r.clave} · campaña ${ano}`;
+      if (m.filas.has(clave)) continue;
+      const marca = est[r.estProd[k] ?? r.estSup[k]] ?? "provisional";
+      m.pon(clave, [r.sup[k], r.prod[k]], d.edicion, marca);
+      rotulos.set(clave, `${r.nombre} · campaña ${ano} (${r.uSup ? `${r.uSup} / ` : ""}${r.uProd})`);
+    }
+  }
+  return { filas: m.filas, columnas: ["superficie", "producción"], rotulos, foto: true, bajas: true };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   [FUENTE_CIS]: (b) => {
@@ -1140,6 +1159,7 @@ export const LECTORES = {
   "mivau-precio-suelo": tablaMivau({ periodo: "TRIMESTRE", claves: ["NIVEL_TERRITORIAL", "TRAMO_POBLACION"], campo: "PRECIO_MEDIO_SUELO_EUR_M2", unidad: "€/m²" }),
   "mivau-construccion": tablaMivau({ periodo: "MES", claves: ["REGIMEN_VIVIENDA", "ESTADO_CONSTRUCCION"], campo: "NUM_VIVIENDAS", unidad: "viviendas" }),
   "mapa-precios-alimentos": mapaAlimentos,
+  [FUENTE_MAPA_COSECHAS]: mapaCosechas,
   "justicia-nacimientos": registroCivil({ claves: ["Sexo"], campo: "Inscripciones", unidad: "nacimientos" }),
   "justicia-matrimonios": registroCivil({ claves: ["Tipo de matrimonio", "Tipo pareja"], campo: "Matrimonios", unidad: "matrimonios" }),
   "justicia-nacionalidades": registroCivil({ claves: ["Sexo"], campo: "Adquisición de nacionalidad", unidad: "nacionalidades" }),

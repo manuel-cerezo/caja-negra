@@ -133,11 +133,22 @@ export interface PaginaCaja {
   graficos: GraficoPagina[];
   tablas: TablaPagina[];
   desgloses?: Record<string, TablaPagina[]>;
+  desgloseInicial?: string;
+  desgloseEtiqueta?: string;
   /** Contratos: municipios con «<5», que no se pueden sumar. */
   tapados?: number;
-  /** Barómetro del CIS. Una serie por etiqueta y forma de recodificación del original. */
-  evoluciones?: { id: string; nombre: string; formato: string; valores: (number | null)[] }[];
+  /** Series seleccionables para el primer gráfico (p. ej. barómetros del CIS o cultivos de cosechas). */
+  evoluciones?: {
+    id: string;
+    nombre: string;
+    formato: string;
+    valores?: (number | null)[];
+    series?: { nombre: string; valores: (number | null)[] }[];
+    unidad?: string;
+    decimales?: number;
+  }[];
   evolucionInicial?: string;
+  evolucionEtiqueta?: string;
   barometros?: { mes: string; ficha: string; pdf: string; actualizado: string | null }[];
 }
 

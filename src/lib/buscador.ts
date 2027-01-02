@@ -41,6 +41,7 @@ const TAMBIEN: Record<string, string> = {
   embalses: "pantanos agua",
   trafico: "accidentes dgt",
   "problemas-espana": "cis barómetro encuesta opinión pública principales problemas preocupaciones tres respuestas",
+  cosechas: "agricultura mapa avances superficies producciones cereales trigo cebada maíz avena arroz olivar aceituna aceite de oliva viñedo uva vino girasol patata tomate naranja almendra campaña",
   "trafico-navarra": "aforos imd carreteras navarra camiones pesados pamplona ap-15 a-15 pa-30 n-121 idena",
   "fgc-viajeros": "ferrocarrils tren cataluña barcelona vallès llobregat anoia lleida pobla segur estaciones transporte",
   "cine-espanol": "taquilla películas entradas espectadores recaudación cultura icaa comscore rentrak salas",

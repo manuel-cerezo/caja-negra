@@ -16,6 +16,7 @@ import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { AVISO_CIS, CITA_CIS, FUENTE_CIS, extraerBarometroCis, fichaBarometroCis, localizarBarometroCis, validarBarometroCis } from "./cis.mjs";
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
+import { CITA_MAPA, FUENTE_MAPA_COSECHAS, MAPA_AVANCES_PAGINA, MAPA_AVISO_LEGAL, prepararAvanceMapa, reducirAvanceMapa } from "./mapa-cosechas.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
@@ -99,6 +100,20 @@ const FIJAS = [
   { id: "mivau-precio-suelo", nombre: "Precio medio del suelo urbano", ...MIVAU, usa: "/precio-suelo", url: mivauCsv("004"), contiene: "PRECIO_MEDIO_SUELO_EUR_M2" },
   { id: "mivau-construccion", nombre: "Viviendas iniciadas y terminadas por provincia", ...MIVAU, usa: "/construccion-vivienda", url: mivauCsv("005"), contiene: "NUM_VIVIENDAS" },
   { id: "mapa-precios-alimentos", nombre: "Precios semanales de alimentos frescos (origen y Mercasa)", ...MAPA, usa: "/precios-alimentos", tipo: "zip", url: MAPA_PRECIOS },
+  {
+    id: FUENTE_MAPA_COSECHAS,
+    nombre: "Avances mensuales de superficies y producciones agrícolas (extracto agregado)",
+    organismo: "Ministerio de Agricultura, Pesca y Alimentación",
+    condiciones: `${CITA_MAPA} Aviso legal: reutilización sin autorización expresa citando la fuente y conservando la fecha de actualización. ${MAPA_AVISO_LEGAL}`,
+    usa: "/cosechas",
+    tipo: "zip",
+    pausa: 10,
+    topeMB: 15,
+    sinRedirecciones: true,
+    pagina: MAPA_AVANCES_PAGINA,
+    prepara: prepararAvanceMapa,
+    reducir: reducirAvanceMapa,
+  },
   { id: "dgt-24h", nombre: "Muertos en carretera, informe diario", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-CC.pdf` },
   { id: "dgt-24h-provincias", nombre: "Muertos en carretera, informe diario por provincias", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-PROV.pdf` },
   { id: "eurostat-paro", nombre: "Paro en España y la UE", ...EUROSTAT, usa: "/europa", url: eurostat("une_rt_m", [...ESPANA_Y_UE, ["sex", "T"], ["unit", "PC_ACT"], ["s_adj", "SA"]]) },

@@ -574,7 +574,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(86);
+    expect(antes).toHaveLength(87);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");
@@ -583,6 +583,18 @@ describe("la lista de fuentes", () => {
     expect(de("cat-aire-2027-02", "2027-02-01")).toContain("between '2027-02-01T00:00:00' and '2027-02-28T23:59:59'");
     expect(de("euskadi-aire-2027", "2027-01-01")).toContain("calidad_aire_2027");
     expect(de("effis-semanas-2027", "2027-01-01")).toContain("year=2027");
+  });
+  it("configura los avances de cosechas del MAPA con índice, reducción en memoria y sin redirecciones", () => {
+    const mapa = fuentesDe("2027-01-02").find((f) => f.id === "mapa-cosechas");
+    expect(mapa).toMatchObject({
+      tipo: "zip",
+      usa: "/cosechas",
+      pausa: 10,
+      sinRedirecciones: true,
+      pagina: "https://www.mapa.gob.es/es/estadistica/temas/estadisticas-agrarias/agricultura/avances-superficies-producciones-agricolas/",
+    });
+    expect(mapa.prepara).toBeTypeOf("function");
+    expect(mapa.reducir).toBeTypeOf("function");
   });
   it("el barómetro mantiene el mes anterior mientras puede tardar el nuevo", () => {
     const cis = (dia) => fuentesDe(dia).filter((f) => f.id.startsWith("cis-problemas-"));

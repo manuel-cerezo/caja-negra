@@ -820,4 +820,42 @@ describe("una noche entera", () => {
       expect(foto()).toBe(antes);
     } finally { rmSync(salida, { recursive: true, force: true }); }
   });
+  it("en avances de cosechas del MAPA distingue una edición nueva de una corrección en la misma edición", () => {
+    const extracto = (edicion, trigoProd2026) => Buffer.from(JSON.stringify({
+      version: 1,
+      edicion,
+      resumen: Array.from({ length: 20 }, (_, i) => ({
+        clave: i === 0 ? "trigo. resumen general" : `cultivo ficticio ${i}`,
+        nombre: i === 0 ? "trigo. resumen general" : `cultivo ficticio ${i}`,
+        grupo: "CEREALES",
+        campana: 2026,
+        anos: [2024, 2025, 2026],
+        estSup: ["P", "P", "A"],
+        estProd: ["P", "P", "A"],
+        asteriscos: [false, false, false],
+        tipoSup: "cosechada",
+        mesSup: 9,
+        mesProd: 9,
+        uSup: "miles de ha",
+        uProd: "miles de t",
+        sup: [100 + i, 110 + i, 95 + i],
+        prod: [300 + i, 350 + i, i === 0 ? trigoProd2026 : 280 + i],
+      })),
+      territorios: [],
+      comprobacion: { celdasComprobadas: 0, celdasCuadran: 0, ajustesMapa: [] },
+    }));
+    const l1 = LECTORES["mapa-cosechas"](extracto("2026-08", 6000));
+    const l2MismaEdicion = LECTORES["mapa-cosechas"](extracto("2026-08", 5950));
+    const l3NuevaEdicion = LECTORES["mapa-cosechas"](extracto("2026-09", 5998));
+
+    const revision = compararLecturas(l1, l2MismaEdicion);
+    expect(revision.aviso).toBeNull();
+    expect(revision.recuentos).toEqual({ corregida: 1 });
+    expect(revision.cambios[0]).toMatchObject({ tipo: "corregida", periodo: "2026-08", antes: 6000, ahora: 5950, avisada: true });
+
+    const mesNuevo = compararLecturas(l1, l3NuevaEdicion);
+    expect(mesNuevo.aviso).toBeNull();
+    expect(mesNuevo.recuentos).toEqual({ actualizada: 1 });
+    expect(mesNuevo.cambios[0]).toMatchObject({ tipo: "actualizada", periodoAntes: "2026-08", periodo: "2026-09", antes: 6000, ahora: 5998 });
+  });
 });

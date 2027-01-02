@@ -298,7 +298,7 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
           if (pagina.estado !== 200) throw new Error(`la página del enlace responde ${pagina.estado}`);
           return pagina.cuerpo.toString("utf8");
         });
-        linea.direccion = contexto.pdf;
+        linea.direccion = contexto.url ?? contexto.pdf;
         linea.estado = null;
       } else if (fuente.pagina) {
         const pasos = fuente.formulario ? [null] : Array.isArray(fuente.enlace) ? fuente.enlace : [fuente.enlace];
