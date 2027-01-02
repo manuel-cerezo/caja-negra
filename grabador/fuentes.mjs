@@ -12,6 +12,7 @@ import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 // Las fechas de las direcciones son fijas a propósito: así, si cambia la respuesta, es que ha cambiado la fuente.
 // Las que van por meses, trimestres o años están en PERIODOS: cada periodo es una fuente aparte (OD-109).
 
+import { AVISO_SANIDAD, ENLACE_AGUAS_BANO, FUENTE_AGUAS_BANO, PAGINA_AGUAS_BANO, reducirAguasBano } from "./aguas-bano.mjs";
 import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { AVISO_CIS, CITA_CIS, FUENTE_CIS, extraerBarometroCis, fichaBarometroCis, localizarBarometroCis, validarBarometroCis } from "./cis.mjs";
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
@@ -187,6 +188,15 @@ const FIJAS = [
     enlace: /href="([^"]*Evolucion_efectivos_CCAA[^"]*\.xlsx)"/i,
   },
   { id: "sanidad-abortos", nombre: "Abortos: total, edad, comunidad y motivo", ...SANIDAD, tipo: "html", contiene: "Total I.V.E.", url: "https://www.sanidad.gob.es/areas/promocionPrevencion/embarazo/datosEstadisticos.htm" },
+  {
+    id: FUENTE_AGUAS_BANO,
+    nombre: "Calidad sanitaria de las aguas de baño (extracto en memoria del informe nacional)",
+    organismo: "Ministerio de Sanidad",
+    condiciones: `Reutilización con cita de la fuente y la fecha. Se guarda un extracto en memoria sin metadatos del PDF ni nombres personales. ${AVISO_SANIDAD}`,
+    usa: "/aguas-de-bano", tipo: "pdf", pausa: 5, topeMB: 20,
+    pagina: PAGINA_AGUAS_BANO, enlace: ENLACE_AGUAS_BANO,
+    reducir: reducirAguasBano,
+  },
   // Los dos puntos de «Real..xls» están así en la web.
   { id: "sanidad-gasto", nombre: "Gasto sanitario público, 2002-2024", ...SANIDAD, tipo: "xls", url: "https://www.sanidad.gob.es/estadEstudios/estadisticas/inforRecopilaciones/gastoSanitario2005/tablasEstEGSP/egspGastoReal..xls" },
   {

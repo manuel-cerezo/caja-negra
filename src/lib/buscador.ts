@@ -49,6 +49,7 @@ const TAMBIEN: Record<string, string> = {
   "valencia-viviendas-turisticas": "vut pisos turísticos apartamentos vacacionales alquiler turístico comunitat valenciana alicante alacant castellón castelló valencia valència torrevieja benidorm gva",
   "andalucia-viviendas-turisticas": "vut vft pisos turísticos apartamentos vacacionales alquiler turístico andalucía openrta rta málaga marbella mijas cádiz sevilla granada almería huelva córdoba jaén junta de andalucía",
   "traspasos-comunidades": "transferencias competencias autonomías comunidades autónomas ceuta melilla estado política territorial mptmd comisiones mixtas",
+  "aguas-de-bano": "playas ríos lagos embalses baño calidad sanitaria náyade sanidad excelente buena suficiente insuficiente sin calificar puntos de muestreo zonas de baño marítimas continentales",
   defunciones: "muertes fallecidos",
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",

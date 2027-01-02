@@ -577,6 +577,22 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Ministerio de Política Territorial y Memoria Democrática, Estadísticas de traspasos (PDF «Traspasos aprobados para las Comunidades Autónomas y las Ciudades de Ceuta y Melilla»), bajo las condiciones generales del Real Decreto 1495/2011 (datos.gob.es). Hemos pasado la tabla del PDF a datos, comprobado que cuadran todas sus sumas y calculado los porcentajes y los acumulados.",
     ficha: "https://mptmd.gob.es/portal/politica-territorial/autonomica/traspasos/est_traspasos",
   },
+  "aguas-de-bano": {
+    h1: "Calidad de las aguas de baño",
+    titulo: "Calidad de las aguas de baño: playas, ríos y lagos",
+    descripcion: "Calificación sanitaria oficial de los 2.296 puntos de muestreo en playas, ríos y lagos de España (2025), evolución histórica y buscador por municipio.",
+    lema: "La calificación sanitaria de cada punto de muestreo en playas, ríos, embalses y lagos de España, con el censo oficial y su evolución.",
+    notas: [
+      ["Punto de muestreo no es lo mismo que zona de baño.", "Una zona de baño extensa (por ejemplo, una playa larga) puede tener varios puntos de muestreo. En 2025 el censo oficial suma 2.034 zonas de baño y 2.296 puntos de muestreo, y la calificación sanitaria anual se asigna a cada punto de muestreo."],
+      ["Se calcula con cuatro temporadas.", "Siguiendo el Real Decreto 1341/2007 y la Directiva 2006/7/CE, la calificación anual de 2025 combina los controles microbiológicos (Escherichia coli y enterococos intestinales) de las temporadas 2022, 2023, 2024 y 2025."],
+      ["Conservamos todas las categorías oficiales, incluida «Sin Calificar».", "Un punto queda sin calificar cuando no reúne el número mínimo de muestras exigido, no se muestrea por causas como sequía o tiene prohibido el baño durante toda la temporada."],
+      ["Se guarda un extracto, no el PDF original.", "El informe oficial en PDF se lee en memoria sin extraer sus propiedades ni nombres personales y solo se guardan las tablas sanitarias verificadas frente a los totales oficiales del propio informe."],
+    ],
+    origen: "Ministerio de Sanidad, Informe Nacional de Calidad de Aguas de Baño (temporada 2025, fechado el 31 de julio de 2026). Hemos extraído en memoria las tablas oficiales, comprobado que todos los totales coinciden con el informe y calculado los porcentajes.",
+    ficha: "https://www.sanidad.gob.es/areas/sanidadAmbiental/calidadAguas/aguasBanno/publicaciones/home.htm",
+    condiciones: "https://www.sanidad.gob.es/avisoLegal/home.htm",
+    extracto: true,
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

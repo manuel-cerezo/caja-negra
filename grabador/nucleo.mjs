@@ -327,7 +327,7 @@ export async function grabar({ datos, fuentes: lista, ahora = () => new Date(), 
       const { estado, cabeceras, cuerpo, final } = await pide(linea.direccion, { cookies });
       linea.estado = estado;
       if (final !== new URL(linea.direccion).href) linea.final = final;
-      Object.assign(linea, { bytes: cuerpo.length, sha256: sha256(cuerpo), modificado: cabeceras["last-modified"], formato: cabeceras["content-type"] });
+      Object.assign(linea, { bytes: cuerpo.length, ...(!fuente.reducir && { sha256: sha256(cuerpo) }), modificado: cabeceras["last-modified"], formato: cabeceras["content-type"] });
       const mal = estado === 200 ? problema(cuerpo, fuente) : `responde ${estado}`;
       if (mal) return cerrar({ resultado: "fallo", error: mal });
 

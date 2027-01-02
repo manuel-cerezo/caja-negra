@@ -739,6 +739,33 @@ describe("los lectores", () => {
     expect(r.cambios.find((c) => c.clave === "Cataluña · 2025")).toMatchObject({ tipo: "corregida", antes: 3, ahora: 4 });
     expect(r.cambios.find((c) => c.clave === "Cataluña · 2026")).toMatchObject({ tipo: "completada", antes: 2, ahora: 3 });
   });
+  it("aguas de baño: detecta cambios de calificación y bajas en el extracto reducido (datos inventados)", async () => {
+    const base = {
+      temporada: 2025,
+      fechaInforme: "2026-07-31",
+      zonasPorProvincia: [{ ccaa: "Andalucía", provCodigo: "04", maritimas: 2, continentales: 1 }],
+      evolucionCenso: [{ ano: 2025, zonasMaritimas: 2, zonasContinentales: 1, zonasTotal: 3, puntosMaritimos: 2, puntosContinentales: 1, puntosTotal: 3 }],
+      evolucionClasificacion: [{ ano: 2025, total: [2, 0, 0, 0, 1], maritimas: [2, 0, 0, 0, 0], continentales: [0, 0, 0, 0, 1] }],
+      puntos: [
+        { codigo: "ES61100001M04001A1", ccaa: "Andalucía", provCodigo: "04", tipo: "M", municipio: "Prueba Uno", nombre: "PLAYA UNO PM1", calidad: "Excelente" },
+        { codigo: "ES61100002M04002A1", ccaa: "Andalucía", provCodigo: "04", tipo: "M", municipio: "Prueba Dos", nombre: "PLAYA DOS PM1", calidad: "Excelente" },
+        { codigo: "ES61100003C04003A1", ccaa: "Andalucía", provCodigo: "04", tipo: "C", municipio: "Prueba Tres", nombre: "RIO TRES PM1", calidad: "Sin Calificar" },
+      ],
+    };
+    const despues = {
+      ...base,
+      evolucionCenso: [{ ano: 2025, zonasMaritimas: 1, zonasContinentales: 1, zonasTotal: 2, puntosMaritimos: 1, puntosContinentales: 1, puntosTotal: 2 }],
+      evolucionClasificacion: [{ ano: 2025, total: [0, 1, 0, 0, 1], maritimas: [0, 1, 0, 0, 0], continentales: [0, 0, 0, 0, 1] }],
+      puntos: [
+        { ...base.puntos[0], calidad: "Buena" },
+        base.puntos[2],
+      ],
+    };
+    const r = await uno("sanidad-aguas-bano", JSON.stringify(base), JSON.stringify(despues));
+    expect(r.aviso).toBeNull();
+    expect(r.cambios.find((c) => c.clave === "ES61100001M04001A1")).toMatchObject({ tipo: "corregida", columna: "calificación", antes: "Excelente", ahora: "Buena" });
+    expect(r.cambios.find((c) => c.clave === "ES61100002M04002A1")).toMatchObject({ tipo: "baja" });
+  });
 });
 
 describe("una noche entera", () => {

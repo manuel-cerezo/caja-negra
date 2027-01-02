@@ -21,6 +21,7 @@ import { leerComercio } from "./comercio.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "./cis.mjs";
 import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "./mapa-cosechas.mjs";
 import { leerAforoNavarra } from "./dbf.mjs";
+import { CATEGORIAS_CALIDAD, FUENTE_AGUAS_BANO, leerAguasBanoGrabado, nombreProvinciaDe } from "./aguas-bano.mjs";
 import { leerViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { leerViviendasTuristicasGva } from "./gva-vut.mjs";
 import { leerAcumuladoIcaa } from "./icaa.mjs";
@@ -1131,6 +1132,38 @@ const mapaCosechas = (b) => {
   return { filas: m.filas, columnas: ["superficie", "producción"], rotulos, foto: true, bajas: true };
 };
 
+/** Extracto en memoria del informe anual de calidad de las aguas de baño (Ministerio de Sanidad, OD-63). */
+const sanidadAguasBano = (b) => {
+  const d = leerAguasBanoGrabado(b);
+  const periodo = String(d.temporada);
+  const m = mapa(), rotulos = new Map();
+  for (const p of d.puntos) {
+    m.pon(p.codigo, [p.calidad, p.tipo === "M" ? "Marítima" : "Continental"], periodo);
+    rotulos.set(p.codigo, `${p.nombre} (${p.municipio}, ${nombreProvinciaDe(p.provCodigo)})`);
+  }
+  for (const e of d.evolucionClasificacion) {
+    const ano = String(e.ano);
+    m.pon(`evolución · total · ${ano}`, e.total, ano);
+    m.pon(`evolución · marítimas · ${ano}`, e.maritimas, ano);
+    m.pon(`evolución · continentales · ${ano}`, e.continentales, ano);
+  }
+  for (const c of d.evolucionCenso) {
+    const ano = String(c.ano);
+    m.pon(`censo · ${ano}`, [c.zonasMaritimas, c.zonasContinentales, c.puntosMaritimos, c.puntosContinentales], ano);
+  }
+  return {
+    filas: m.filas,
+    rotulos,
+    columnas: (clave) =>
+      clave.startsWith("evolución · ")
+        ? CATEGORIAS_CALIDAD
+        : clave.startsWith("censo · ")
+          ? ["zonas marítimas", "zonas continentales", "puntos marítimos", "puntos continentales"]
+          : ["calificación", "tipo"],
+    bajas: true,
+  };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   [FUENTE_CIS]: (b) => {
@@ -1175,7 +1208,7 @@ export const LECTORES = {
   "ign-terremotos": terremotos, "effis-totales": incendiosAnos, "effis-semanas": incendiosSemanas,
   "cnmc-banda-ancha": cnmc, carburantes,
   "sanidad-espera": renglones, "sanidad-espera-comunidades": renglones,
-  "sanidad-recetas": recetas, "sanidad-abortos": abortos, "sanidad-hospitales": hospitales, "sanidad-gasto": gastoSanitario,
+  "sanidad-recetas": recetas, "sanidad-abortos": abortos, "sanidad-hospitales": hospitales, "sanidad-gasto": gastoSanitario, [FUENTE_AGUAS_BANO]: sanidadAguasBano,
   "imserso-dependencia": dependencia,
   "siiu-matriculados": pcAxis, "siiu-egresados": pcAxis,
   [FUENTES_EMAL[0]]: emal(false),

@@ -566,6 +566,22 @@ describe("un periodo nuevo", () => {
     await noche(NOCHE_3, [fuente]);
     expect(intentos()[2]).toMatchObject({ resultado: "fallo" });
     expect(intentos()[2].archivo).toBeUndefined();
+    expect(intentos()[2].sha256).toBeUndefined();
+  });
+  it("reconoce el enlace del informe de aguas de baño y nunca guarda la huella del PDF bruto al fallar", async () => {
+    const html = '<a href="/docs/informeAguasBanno2025.pdf">Año 2025</a>';
+    rutas["/bano"] = html;
+    rutas["/docs/informeAguasBanno2025.pdf"] = "%PDF-1.4\ncontenido roto\n%%EOF";
+    const fuente = {
+      id: "sanidad-aguas-bano", tipo: "pdf", pagina: `${base}/bano`,
+      enlace: /href="([^"]*informeAguasBanno(20\d\d)\.pdf)"/i,
+      reducir: async () => { throw new Error("Aguas de baño: fallo simulado"); },
+    };
+    await noche(NOCHE_1, [fuente]);
+    const [linea] = intentos();
+    expect(linea).toMatchObject({ resultado: "fallo", error: "Aguas de baño: fallo simulado" });
+    expect(linea.archivo).toBeUndefined();
+    expect(linea.sha256).toBeUndefined();
   });
 });
 
@@ -574,7 +590,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(87);
+    expect(antes).toHaveLength(88);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");

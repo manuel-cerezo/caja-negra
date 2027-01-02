@@ -7,6 +7,8 @@
 //   graficos  [{ titulo, nota, periodos, unidad, decimales, desdeCero, series: [{ nombre, valores }] }]
 //   tablas    [{ titulo, nota, columnas: [{ id, nombre, unidad, decimales }], filas: [[…]], orden, pie }]
 // Los periodos van como en el resto de la web: 2026-11, 2026-Q3, 2026, 2026-12-22.
+import { FUENTE_AGUAS_BANO } from "../grabador/aguas-bano.mjs";
+import { aguasDeBano, SLUG_AGUAS_BANO } from "./caja-aguas-bano.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "../grabador/cis.mjs";
 import { problemasCis, SLUG_CIS } from "./caja-cis.mjs";
 import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "../grabador/mapa-cosechas.mjs";
@@ -534,6 +536,11 @@ export const PAGINAS = [
         noche: cada("andalucia-viviendas-turisticas").at(-1)?.noche,
         historial: grabados?.("andalucia-viviendas-turisticas"),
       }),
+  },
+  {
+    slug: SLUG_AGUAS_BANO,
+    fuentes: [FUENTE_AGUAS_BANO],
+    haz: ({ lee }) => aguasDeBano(lee(FUENTE_AGUAS_BANO)),
   },
 ];
 

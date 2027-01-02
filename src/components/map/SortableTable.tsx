@@ -19,6 +19,8 @@ interface Props<T> {
   rows: readonly T[];
   rowKey: (row: T) => string | number;
   initialSort?: SortState;
+  /** Recorta las filas pintadas tras ordenar, para no cargar el DOM antes de expandir o filtrar. */
+  limit?: number;
   /** A row of totals, outside the sorting. */
   footer?: ReactNode;
 }
@@ -28,7 +30,7 @@ interface Props<T> {
  * names each row and stays in place when narrow screens scroll it sideways,
  * inside its own box.
  */
-export function SortableTable<T>({ caption, columns, rows, rowKey, initialSort, footer }: Props<T>) {
+export function SortableTable<T>({ caption, columns, rows, rowKey, initialSort, limit, footer }: Props<T>) {
   const [sort, setSort] = useState<SortState | null>(initialSort ?? null);
   // Only after a click: aria-sort already tells the first one.
   const [announcement, setAnnouncement] = useState("");
@@ -36,6 +38,7 @@ export function SortableTable<T>({ caption, columns, rows, rowKey, initialSort, 
     const column = columns.find((c) => c.key === sort?.column);
     return column && sort ? sortRows(rows, column.value, sort.direction) : rows;
   }, [columns, rows, sort]);
+  const visible = limit ? sorted.slice(0, limit) : sorted;
 
   function sortBy(column: Column<T>) {
     const next = nextSort(sort, column.key, column.numeric ? "descending" : "ascending");
@@ -78,7 +81,7 @@ export function SortableTable<T>({ caption, columns, rows, rowKey, initialSort, 
             </tr>
           </thead>
           <tbody>
-            {sorted.map((row) => (
+            {visible.map((row) => (
               <tr key={rowKey(row)}>
                 {columns.map((column, i) => {
                   const content = column.render ? column.render(row) : column.value(row);

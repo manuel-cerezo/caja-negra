@@ -118,6 +118,10 @@ export interface TablaPagina {
   pie?: (string | number | null)[];
   /** La columna por la que sale ordenada, de más a menos. */
   orden?: string;
+  /** Índices de columnas donde busca el cuadro de búsqueda (por defecto, solo la primera). */
+  buscarEn?: number[];
+  /** Índices de columnas que ofrecen un selector de filtro encima de la tabla. */
+  filtros?: number[];
 }
 /** Los datos de una página que sale entera de lo que graba la caja negra (scripts/caja.mjs). */
 export interface PaginaCaja {
