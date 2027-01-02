@@ -3,6 +3,8 @@ import { project, projectCanary, roundDot } from "../spainMap";
 
 export type EstadoMedida = "c" | "d" | "s" | "n";
 export type TipoEvalCodigo = "f" | "i" | "a" | "c" | "m";
+/** Marca oficial del Ministerio (SITUACION/SUPERACION) en una medición parcial. */
+export type MarcaParcial = "b" | "a" | "nc";
 
 export interface CriterioAire {
   id: string;
@@ -34,7 +36,7 @@ export interface EstacionAire {
   area: string | null;
 }
 
-/** Tupla compacta de public/data/caja/calidad-aire.json: [estIdx, valor, pDatos, evalCod, estado, valorDesc?]. */
+/** Tupla compacta de public/data/caja/calidad-aire.json: [estIdx, valor, pDatos, evalCod, estado, valorDesc?, marcaParcial?]. */
 export type MedidaTupla = [
   estIdx: number,
   valor: number | null,
@@ -42,6 +44,7 @@ export type MedidaTupla = [
   evalCod: TipoEvalCodigo,
   estado: EstadoMedida,
   valorDesc?: number | null,
+  marcaParcial?: MarcaParcial | null,
 ];
 
 export interface ResumenAnoAire {
@@ -50,7 +53,10 @@ export interface ResumenAnoAire {
   cumplen: number;
   descuento: number;
   superan: number;
-  insuficientes: number;
+  parciales: number;
+  parcialesAbajo: number;
+  parcialesArriba: number;
+  parcialesSinCalificar: number;
   media: number | null;
   mediana: number | null;
   max: number | null;
@@ -91,6 +97,7 @@ export interface EstacionMedida {
   evalCod: TipoEvalCodigo;
   estado: EstadoMedida;
   valorDesc: number | null;
+  marcaParcial: MarcaParcial | null;
 }
 
 export interface EstacionDot {
@@ -108,8 +115,20 @@ export const ETIQUETA_ESTADO: Record<EstadoMedida, string> = {
   c: "Cumple el valor legal",
   d: "Cumple tras descuento natural",
   s: "Supera el valor legal",
-  n: "Sin datos suficientes",
+  n: "Medición parcial",
 };
+
+export const ETIQUETA_PARCIAL: Record<MarcaParcial, string> = {
+  b: "Medición parcial: por debajo del valor legal",
+  a: "Medición parcial: por encima del valor legal",
+  nc: "Medición parcial: el Ministerio no la califica",
+};
+
+/** Texto de situación legal: en las parciales conserva la marca oficial del Ministerio. */
+export function etiquetaEstado(item: Pick<EstacionMedida, "estado" | "marcaParcial">): string {
+  if (item.estado !== "n") return ETIQUETA_ESTADO[item.estado];
+  return ETIQUETA_PARCIAL[item.marcaParcial ?? "nc"];
+}
 
 export const ETIQUETA_EVAL: Record<TipoEvalCodigo, string> = {
   f: "Mediciones fijas",
@@ -139,19 +158,20 @@ export function formatValorAire(valor: number | null, criterio: Pick<CriterioAir
 
 export function filasDeCriterio(datos: CalidadAire, criterioId: string): EstacionMedida[] {
   const tuplas = datos.medidas[criterioId] ?? [];
-  return tuplas.map(([estIdx, valor, pDatos, evalCod, estado, valorDesc = null]) => ({
+  return tuplas.map(([estIdx, valor, pDatos, evalCod, estado, valorDesc = null, marcaParcial = null]) => ({
     estacion: datos.estaciones[estIdx],
     valor,
     pDatos,
     evalCod,
     estado,
     valorDesc,
+    marcaParcial: estado === "n" ? (marcaParcial ?? "nc") : null,
   }));
 }
 
 /**
  * Color del punto en el mapa usando solo tokens de Savia (sin inventar categorías «bueno»/«malo»).
- * Las estaciones sin datos suficientes se dibujan huecas y con borde discontinuo.
+ * Las mediciones parciales se dibujan huecas y con borde discontinuo.
  */
 export function colorMedida(item: Pick<EstacionMedida, "estado" | "valor">, limite: number): string {
   if (item.estado === "s") return "var(--sv-diverging-5)";
@@ -182,7 +202,7 @@ export function puntosEstaciones(
     const radius = item.estado === "s" ? 4.4 : item.estado === "d" ? 4.1 : item.estado === "n" ? 2.6 : 3.2;
     puntos.push(roundDot({ item, x, y, radius }, 1));
   }
-  // Insuficientes debajo; superaciones encima para que nunca queden tapadas.
+  // Parciales debajo; superaciones encima para que nunca queden tapadas.
   return puntos.sort(
     (a, b) =>
       ORDEN_PINTADO[a.item.estado] - ORDEN_PINTADO[b.item.estado] ||

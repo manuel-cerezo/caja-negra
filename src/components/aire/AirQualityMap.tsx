@@ -4,7 +4,7 @@ import { SpainMap } from "@/components/map/MapPanel";
 import { MapTooltip, TooltipTitle, hoverHandlers, type Hover } from "@/components/map/MapTooltip";
 import {
   colorMedida,
-  ETIQUETA_ESTADO,
+  etiquetaEstado,
   ETIQUETA_EVAL,
   formatNumero,
   formatValorAire,
@@ -53,14 +53,14 @@ export function AirQualityMap({ criterio, filas, ano, selected, onSelect }: Prop
     let cumplen = 0;
     let descuento = 0;
     let superan = 0;
-    let insuficientes = 0;
+    let parciales = 0;
     for (const f of filas) {
       if (f.estado === "c") cumplen++;
       else if (f.estado === "d") descuento++;
       else if (f.estado === "s") superan++;
-      else insuficientes++;
+      else parciales++;
     }
-    return { cumplen, descuento, superan, insuficientes };
+    return { cumplen, descuento, superan, parciales };
   }, [filas]);
 
   const circles = useMemo(
@@ -68,7 +68,7 @@ export function AirQualityMap({ criterio, filas, ano, selected, onSelect }: Prop
       <g className="cursor-pointer">
         {dots.map(({ item, x, y, radius }) => {
           const isSelected = item.estacion.id === selected;
-          const sinDatos = item.estado === "n";
+          const parcial = item.estado === "n";
           return (
             <circle
               key={item.estacion.id}
@@ -76,11 +76,11 @@ export function AirQualityMap({ criterio, filas, ano, selected, onSelect }: Prop
               cy={y}
               r={isSelected ? radius + 1.4 : radius}
               fill={colorMedida(item, criterio.limite)}
-              fillOpacity={sinDatos ? 0.85 : 0.92}
-              stroke={isSelected ? "var(--sv-foreground)" : sinDatos ? "var(--sv-muted)" : "var(--sv-foreground)"}
-              strokeOpacity={isSelected ? 1 : sinDatos ? 0.9 : 0.65}
+              fillOpacity={parcial ? 0.85 : 0.92}
+              stroke={isSelected ? "var(--sv-foreground)" : parcial ? "var(--sv-muted)" : "var(--sv-foreground)"}
+              strokeOpacity={isSelected ? 1 : parcial ? 0.9 : 0.65}
               strokeWidth={isSelected ? 2 : item.estado === "s" ? 1 : 0.6}
-              strokeDasharray={sinDatos && !isSelected ? "1.6 1.2" : undefined}
+              strokeDasharray={parcial && !isSelected ? "1.6 1.2" : undefined}
             />
           );
         })}
@@ -131,7 +131,7 @@ export function AirQualityMap({ criterio, filas, ano, selected, onSelect }: Prop
                     <strong className="font-semibold">{formatValorAire(elegida.valorDesc, criterio)}</strong>)
                   </>
                 )}{" "}
-                · {ETIQUETA_ESTADO[elegida.estado]}
+                · {etiquetaEstado(elegida)}
               </p>
               <p className="text-xs text-muted">
                 {ETIQUETA_EVAL[elegida.evalCod]}
@@ -178,7 +178,7 @@ export function AirQualityMap({ criterio, filas, ano, selected, onSelect }: Prop
               </li>
               <li className="flex items-center gap-1.5">
                 <LeyendaPunto fill="var(--sv-background)" dashed />
-                <span>Sin datos suficientes ({counts.insuficientes})</span>
+                <span>Medición parcial ({counts.parciales})</span>
               </li>
             </ul>
             <p className="text-xs text-muted">
@@ -202,7 +202,7 @@ export function AirQualityMap({ criterio, filas, ano, selected, onSelect }: Prop
             )}
           </p>
           <p className="sv-datatip__note">
-            {ETIQUETA_ESTADO[hover.item.estado]} · {ETIQUETA_EVAL[hover.item.evalCod]}
+            {etiquetaEstado(hover.item)} · {ETIQUETA_EVAL[hover.item.evalCod]}
             {hover.item.pDatos !== null ? ` (${formatNumero(hover.item.pDatos, 1)} % datos)` : ""}
           </p>
         </MapTooltip>

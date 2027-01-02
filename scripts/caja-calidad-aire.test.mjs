@@ -1,12 +1,12 @@
 // Pruebas de la transformación de calidad del aire (OD-57).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { calidadAire, clasificarMedicion, CRITERIOS_AIRE } from "./caja-calidad-aire.mjs";
+import { calidadAire, clasificarMedicion, CRITERIOS_AIRE, marcaOficialParcial } from "./caja-calidad-aire.mjs";
 
 const criterioDe = (id) => CRITERIOS_AIRE.find((c) => c.id === id);
 
 describe("clasificación de estaciones según el MITECO y RD 102/2011", () => {
-  it("distingue estación sin datos suficientes de estación que cumple", () => {
+  it("distingue medición parcial de medición fija que cumple", () => {
     const no2 = criterioDe("NO2_VLA");
     expect(clasificarMedicion(no2, { valor: 18, pDatos: 95, evalCod: "f", sit: "1", situacion: "<VLA", superacion: "", valorDesc: null })).toBe("c");
     expect(clasificarMedicion(no2, { valor: 18, pDatos: 72, evalCod: "f", sit: "1", situacion: "<VLA", superacion: "", valorDesc: null })).toBe("n");
@@ -32,7 +32,7 @@ describe("clasificación de estaciones según el MITECO y RD 102/2011", () => {
     expect(clasificarMedicion(o3v, { valor: 22000, pDatos: 95, evalCod: "f", sit: "5", situacion: ">VOV", superacion: "sup", valorDesc: null })).toBe("s");
   });
 
-  it("marca como insuficientes las muestras de plomo por debajo del mínimo de captura fija", () => {
+  it("marca como parciales las muestras de plomo por debajo del mínimo de captura fija", () => {
     const pb = criterioDe("Pb_VLA");
     expect(clasificarMedicion(pb, { valor: 0.82, pDatos: 2.74, evalCod: "i", sit: "5", situacion: ">VLA", superacion: "sup", valorDesc: null })).toBe("n");
     expect(clasificarMedicion(pb, { valor: 0.02, pDatos: 60, evalCod: "f", sit: "1", situacion: "<VLA", superacion: "", valorDesc: null })).toBe("c");
@@ -67,8 +67,10 @@ describe("clasificación de estaciones según el MITECO y RD 102/2011", () => {
     const p24 = calidadAire([ev24], meta);
     const p25 = calidadAire([ev25], meta, { publicada: p24 });
     expect(p25.anos).toEqual([2024, 2025]);
-    expect(p25.historico.NO2_VLA[0]).toMatchObject({ validas: 1, cumplen: 1, insuficientes: 1, media: 25 });
-    expect(p25.historico.NO2_VLA[1]).toMatchObject({ validas: 2, cumplen: 2, insuficientes: 0, media: 15 });
+    expect(p25.historico.NO2_VLA[0]).toMatchObject({
+      validas: 1, cumplen: 1, parciales: 1, parcialesAbajo: 1, parcialesArriba: 0, parcialesSinCalificar: 0, media: 25,
+    });
+    expect(p25.historico.NO2_VLA[1]).toMatchObject({ validas: 2, cumplen: 2, parciales: 0, media: 15 });
   });
 
   it("el fichero publicado es coherente con los 8 años y las estaciones de 2025", () => {
@@ -87,7 +89,7 @@ describe("clasificación de estaciones según el MITECO y RD 102/2011", () => {
       }
     }
     const no2 = datos.historico.NO2_VLA.at(-1);
-    expect(no2.validas + no2.insuficientes).toBe(no2.est);
+    expect(no2.validas + no2.parciales).toBe(no2.est);
     expect(no2.superan).toBe(0);
     const pm10 = datos.historico.PM10_VLD.at(-1);
     expect(pm10.superan).toBe(1);
@@ -95,5 +97,53 @@ describe("clasificación de estaciones según el MITECO y RD 102/2011", () => {
     // Años históricos: NOx con otra caja en la hoja y PM10 con «deja de superar» sin «sup».
     expect(datos.historico.NOx_NC[0].validas).toBeGreaterThan(40);
     expect(datos.historico.PM10_VLD[6].descuento).toBeGreaterThan(30);
+
+    // Las 7 mediciones parciales que el Ministerio marca por encima del valor legal en 2025.
+    const arriba = [];
+    for (const c of datos.criterios) {
+      const h = datos.historico[c.id].at(-1);
+      expect(h.parciales).toBe(h.parcialesAbajo + h.parcialesArriba + h.parcialesSinCalificar);
+      if (h.parcialesArriba) arriba.push([c.id, h.parcialesArriba]);
+    }
+    expect(Object.fromEntries(arriba)).toEqual({ Pb_VLA: 3, O3_VOS: 2, O3_VOV: 2 });
+    expect(arriba.reduce((s, [, n]) => s + n, 0)).toBe(7);
+    for (const c of datos.criterios) {
+      const marcadas = datos.medidas[c.id].filter((t) => t[4] === "n" && t[6] === "a").length;
+      expect(marcadas).toBe(datos.historico[c.id].at(-1).parcialesArriba);
+    }
+    const idsArriba = (criterio) =>
+      datos.medidas[criterio]
+        .filter((t) => t[4] === "n" && t[6] === "a")
+        .map((t) => datos.estaciones[t[0]].id)
+        .sort();
+    expect(idsArriba("Pb_VLA")).toEqual(["ES0001R", "ES0007R", "ES0008R"]);
+    expect(idsArriba("O3_VOS")).toEqual(["ES1898A", "ES1924A"]);
+    expect(idsArriba("O3_VOV")).toEqual(["ES1616A", "ES1898A"]);
+    const pbArriba = datos.medidas.Pb_VLA.filter((t) => t[4] === "n" && t[6] === "a");
+    expect(pbArriba).toHaveLength(3);
+    expect(pbArriba.every((t) => t[2] === 2.74)).toBe(true);
+    const pbZona = datos.resumenZonas.filas.find(([cont, per]) => cont === "Pb" && per === "Anual");
+    expect(pbZona?.[4]).toBe("0");
+  });
+
+  it("guarda la marca oficial de cada medición parcial, también cuando viene vacía", () => {
+    expect(marcaOficialParcial({ situacion: "<VLA", superacion: "" })).toBe("b");
+    expect(marcaOficialParcial({ situacion: ">VLA", superacion: "sup" })).toBe("a");
+    expect(marcaOficialParcial({ situacion: "", superacion: "" })).toBe("nc");
+    const meta = {
+      version: 1, ano: 2025,
+      estaciones: [["ES9001A", "ESTACION A", "MADRID", "MADRID", "MADRID", 40.4, -3.7, 650, "TRAFICO", "URBANA", "UT", "Red"]],
+    };
+    const ev = {
+      version: 1, ano: 2025, resumenZonas: { filas: [], notas: [] },
+      mediciones: [
+        ["ES9001A", "ESTACION A", "MADRID", "ES1301", "MADRID", "UT", "NO2", "VLA", "media", "mediciones indicativas", "1", 25, 50, "1", "<VLA", ""],
+      ],
+      descuentos: [],
+    };
+    const pagina = calidadAire([ev], meta);
+    const fila = pagina.medidas.NO2_VLA[0];
+    expect(fila.slice(4)).toEqual(["n", null, "b"]);
+    expect(pagina.historico.NO2_VLA[0]).toMatchObject({ parciales: 1, parcialesAbajo: 1 });
   });
 });

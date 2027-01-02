@@ -11,7 +11,7 @@ import {
   aireTitle,
   CRITERIO_INICIAL,
   CRITERIOS_DESTACADOS,
-  ETIQUETA_ESTADO,
+  etiquetaEstado,
   ETIQUETA_EVAL,
   filasDeCriterio,
   formatNumero,
@@ -96,7 +96,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
   const graficoMedia = useMemo<GraficoPagina>(
     () => ({
       titulo: `Evolución anual de ${criterio.corto} (${datos.anos[0]}–${datos.ano})`,
-      nota: `Media de las estaciones con medición fija y al menos ${criterio.capturaMin} % de datos válidos${criterio.conDescuento ? ", antes del descuento de fuentes naturales" : ""}. ${criterio.tipoLimite}: ${criterio.limiteTexto}.`,
+      nota: `Media de las estaciones con medición fija y al menos ${criterio.capturaMin} % de datos válidos (criterio de esta página a partir del RD 102/2011, no una calificación del Ministerio${criterio.conDescuento ? "; antes del descuento de fuentes naturales" : ""}). ${criterio.tipoLimite}: ${criterio.limiteTexto}.`,
       periodos,
       unidad: criterio.unidad,
       decimales: criterio.decimales,
@@ -119,8 +119,8 @@ function Contenido({ datos }: { datos: CalidadAire }) {
     () => ({
       titulo: `Estaciones que superan el valor legal de ${criterio.corto}`,
       nota: criterio.conDescuento
-        ? "Solo estaciones con medición fija y captura válida. Se separan las que superan tras descuento oficial de intrusiones africanas de las que cumplen al descontarlas."
-        : "Solo estaciones con medición fija y captura válida. Las estaciones sin datos suficientes no se cuentan aquí.",
+        ? "Solo estaciones con medición fija y captura válida según el criterio de esta página (RD 102/2011). Se separan las que superan tras descuento oficial de intrusiones africanas de las que cumplen al descontarlas; las mediciones parciales no se cuentan aquí."
+        : "Solo estaciones con medición fija y captura válida según el criterio de esta página (RD 102/2011). Las mediciones parciales no se cuentan aquí.",
       periodos,
       unidad: "estaciones",
       decimales: 0,
@@ -151,6 +151,17 @@ function Contenido({ datos }: { datos: CalidadAire }) {
   const no2Resumen = datos.historico.NO2_VLA?.at(-1);
   const no2Primero = datos.historico.NO2_VLA?.[0];
 
+  const notaPb = useMemo(() => {
+    const arriba = filasDeCriterio(datos, "Pb_VLA").filter((f) => f.estado === "n" && f.marcaParcial === "a");
+    if (!arriba.length) return null;
+    const pcts = [...new Set(arriba.map((f) => f.pDatos).filter((v): v is number => v !== null).map((v) => formatNumero(v, 2)))];
+    const datosPct = pcts.length === 1 ? `un ${pcts[0]} % de datos` : "distintos porcentajes de datos";
+    const zonasPb = datos.resumenZonas.filas.find(([cont, per]) => cont === "Pb" && per === "Anual");
+    const zonas = zonasPb ? zonasPb[4] : "—";
+    const sujeto = arriba.length === 1 ? "La medición parcial de plomo por encima del valor legal tiene" : `Las ${formatNumero(arriba.length)} mediciones parciales de plomo por encima del valor legal tienen`;
+    return `${sujeto} ${datosPct}; el resumen oficial por zonas del Ministerio da ${zonas} zonas con superación de plomo.`;
+  }, [datos]);
+
   const columnasEstaciones = useMemo<Column<EstacionMedida>[]>(() => {
     const cols: Column<EstacionMedida>[] = [
       {
@@ -170,28 +181,17 @@ function Contenido({ datos }: { datos: CalidadAire }) {
               {f.estacion.nombre}
             </button>
             <div className="text-xs text-muted">
-              <span className="font-mono">{f.estacion.id}</span>
+              <span className="font-mono">{f.estacion.id}</span> · {f.estacion.ccaa}
               {f.estacion.mun ? ` · ${f.estacion.mun}` : ""}
               {f.estacion.prov && f.estacion.prov !== f.estacion.mun ? ` (${f.estacion.prov})` : ""}
             </div>
+            <div className="text-xs text-muted">{[f.estacion.tipo, f.estacion.area].filter(Boolean).join(" · ") || "—"}</div>
           </div>
         ),
       },
       {
-        key: "ccaa",
-        label: "Comunidad",
-        value: (f) => f.estacion.ccaa,
-        render: (f) => f.estacion.ccaa,
-      },
-      {
-        key: "tipo",
-        label: "Tipo",
-        value: (f) => `${f.estacion.tipo ?? ""} ${f.estacion.area ?? ""}`.trim(),
-        render: (f) => [f.estacion.tipo, f.estacion.area].filter(Boolean).join(" · ") || "—",
-      },
-      {
         key: "valor",
-        label: `${criterio.estadisticoTexto} (${criterio.unidad})`,
+        label: `Valor (${criterio.unidad})`,
         numeric: true,
         value: (f) => f.valor ?? -1,
         render: (f) =>
@@ -222,19 +222,22 @@ function Contenido({ datos }: { datos: CalidadAire }) {
         label: "Datos válidos",
         numeric: true,
         value: (f) => f.pDatos ?? -1,
-        render: (f) => (f.pDatos === null ? <span className="text-muted">sin dato</span> : `${formatNumero(f.pDatos, 1)} %`),
-      },
-      {
-        key: "eval",
-        label: "Evaluación",
-        value: (f) => ETIQUETA_EVAL[f.evalCod],
-        render: (f) => <span className="text-xs text-muted">{ETIQUETA_EVAL[f.evalCod]}</span>,
+        render: (f) => (
+          <div>
+            {f.pDatos === null ? <span className="text-muted">sin dato</span> : `${formatNumero(f.pDatos, 1)} %`}
+            <div className="text-xs font-normal text-muted">{ETIQUETA_EVAL[f.evalCod]}</div>
+          </div>
+        ),
       },
       {
         key: "estado",
         label: "Situación legal",
         value: (f) => ({ s: 3, d: 2, n: 1, c: 0 })[f.estado],
-        render: (f) => <span className={BADGE_ESTADO[f.estado]}>{ETIQUETA_ESTADO[f.estado]}</span>,
+        render: (f) => (
+          <span className={`${BADGE_ESTADO[f.estado]} max-w-44 whitespace-normal text-left`}>
+            <span>{etiquetaEstado(f)}</span>
+          </span>
+        ),
       },
     );
     return cols;
@@ -256,30 +259,21 @@ function Contenido({ datos }: { datos: CalidadAire }) {
         label: "Contaminante y criterio",
         value: (r) => r.criterio.nombre,
         render: (r) => (
-          <button
-            type="button"
-            className="sv-link text-left font-medium"
-            onClick={() => {
-              setCriterioId(r.criterio.id);
-              setEstacionId(null);
-              document.getElementById("selector-contaminante")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}
-          >
-            {r.criterio.nombre} ({r.criterio.valorLegislado})
-          </button>
+          <>
+            <button
+              type="button"
+              className="sv-link text-left font-medium"
+              onClick={() => {
+                setCriterioId(r.criterio.id);
+                setEstacionId(null);
+                document.getElementById("selector-contaminante")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            >
+              {r.criterio.nombre} ({r.criterio.valorLegislado})
+            </button>
+            <div className="text-xs text-muted">{r.criterio.estadisticoTexto}</div>
+          </>
         ),
-      },
-      {
-        key: "estadistico",
-        label: "Estadístico",
-        value: (r) => r.criterio.estadisticoTexto,
-        render: (r) => r.criterio.estadisticoTexto,
-      },
-      {
-        key: "unidad",
-        label: "Unidad",
-        value: (r) => r.criterio.unidad,
-        render: (r) => r.criterio.unidad,
       },
       {
         key: "limite",
@@ -317,15 +311,23 @@ function Contenido({ datos }: { datos: CalidadAire }) {
         render: (r) => (r.resumen ? formatNumero(r.resumen.superan) : "—"),
       },
       {
-        key: "insuf",
-        label: "Sin datos suficientes",
+        key: "parciales",
+        label: "Medición parcial",
         numeric: true,
-        value: (r) => r.resumen?.insuficientes ?? 0,
-        render: (r) => (r.resumen ? formatNumero(r.resumen.insuficientes) : "—"),
+        value: (r) => r.resumen?.parciales ?? 0,
+        render: (r) =>
+          r.resumen ? (
+            <>
+              {formatNumero(r.resumen.parciales)}
+              <span className="block text-xs font-normal text-muted">{formatNumero(r.resumen.parcialesArriba)} por encima</span>
+            </>
+          ) : (
+            "—"
+          ),
       },
       {
         key: "media",
-        label: "Media fijas",
+        label: "Media fija",
         numeric: true,
         value: (r) => r.resumen?.media ?? -1,
         render: (r) =>
@@ -383,7 +385,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
           valor={formatNumero(o3Resumen?.superan ?? 0)}
           unidad={`de ${formatNumero(o3Resumen?.validas ?? 0)}`}
           texto={`estaciones fijas sobre el valor objetivo de ozono para la salud`}
-          nota={`${formatNumero(o3Resumen?.insuficientes ?? 0)} estaciones sin datos suficientes`}
+          nota={`${formatNumero(o3Resumen?.parciales ?? 0)} mediciones parciales`}
         />
         <Cifra
           valor={formatNumero(pm10Resumen?.superan ?? 0)}
@@ -456,10 +458,13 @@ function Contenido({ datos }: { datos: CalidadAire }) {
           <div>
             <div className="text-xs text-muted">{criterio.tipoLimite}</div>
             <div className="font-semibold text-foreground">{criterio.limiteTexto}</div>
-            <div className="text-muted">Captura mínima fija: {criterio.capturaMin} % de datos válidos</div>
+            <div className="text-muted">
+              Criterio de esta página a partir del RD 102/2011 (no es una calificación del Ministerio): medición fija
+              con al menos {criterio.capturaMin} % de datos válidos
+            </div>
           </div>
           <div>
-            <div className="text-xs text-muted">Estaciones con datos suficientes ({datos.ano})</div>
+            <div className="text-xs text-muted">Mediciones fijas con el mínimo de esta página ({datos.ano})</div>
             <div className="font-semibold text-foreground">
               {resumenActual ? formatNumero(resumenActual.validas) : "0"} de{" "}
               {resumenActual ? formatNumero(resumenActual.est) : "0"}
@@ -473,12 +478,13 @@ function Contenido({ datos }: { datos: CalidadAire }) {
             </div>
           </div>
           <div>
-            <div className="text-xs text-muted">Sin datos suficientes ({datos.ano})</div>
+            <div className="text-xs text-muted">Medición parcial ({datos.ano})</div>
             <div className="font-semibold text-foreground">
-              {resumenActual ? formatNumero(resumenActual.insuficientes) : "0"} estaciones
+              {resumenActual ? formatNumero(resumenActual.parciales) : "0"} estaciones
             </div>
             <div className="text-muted">
-              Mediciones indicativas, aleatorias, campañas o cobertura &lt; {criterio.capturaMin} %
+              El Ministerio también las evalúa; aquí van aparte y no entran en las medias. Por encima del valor legal
+              según el Ministerio: {formatNumero(resumenActual?.parcialesArriba ?? 0)}.
             </div>
           </div>
         </div>
@@ -523,8 +529,8 @@ function Contenido({ datos }: { datos: CalidadAire }) {
           Tabla de estaciones ({datos.ano}): {criterio.nombre} ({criterio.valorLegislado})
         </h2>
         <p className="mt-1 max-w-3xl text-muted">
-          Pulsa en el nombre de una estación para localizarla en el mapa. Las estaciones sin datos suficientes muestran
-          su valor medido y su porcentaje de captura, pero no se agrupan con las que cumplen.
+          Pulsa en el nombre de una estación para localizarla en el mapa. Las mediciones parciales muestran su valor
+          medido, su porcentaje de captura y la marca oficial del Ministerio, pero van aparte y no entran en las medias.
         </p>
 
         <div className="mt-4 flex flex-wrap gap-3">
@@ -570,7 +576,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
             <option value="s">Supera el valor legal</option>
             {criterio.conDescuento && <option value="d">Cumple tras descuento natural</option>}
             <option value="c">Cumple el valor legal</option>
-            <option value="n">Sin datos suficientes</option>
+            <option value="n">Medición parcial</option>
           </select>
         </div>
 
@@ -620,8 +626,9 @@ function Contenido({ datos }: { datos: CalidadAire }) {
           <SortableTable
             caption={
               <span className="block text-sm leading-relaxed text-muted">
-                Recuento de estaciones en {datos.ano} separando las que cumplen con medición fija válida, las que
-                superan el valor legal y las que no alcanzan datos suficientes.
+                Recuento de estaciones en {datos.ano}: mediciones fijas con el mínimo de datos de esta página
+                (criterio propio a partir del RD 102/2011, no una calificación del Ministerio) y mediciones parciales
+                aparte, con la marca oficial del Ministerio.
               </span>
             }
             columns={columnasCriterios}
@@ -629,6 +636,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
             rowKey={(r) => r.criterio.id}
           />
         </div>
+        {notaPb && <p className="mt-2 max-w-3xl text-xs text-muted">{notaPb}</p>}
       </section>
 
       {datos.resumenZonas.filas.length > 0 && (
@@ -698,11 +706,18 @@ function Contenido({ datos }: { datos: CalidadAire }) {
             equivale necesariamente a cumplir las recomendaciones sanitarias más estrictas de la OMS.
           </li>
           <li>
-            <strong className="font-semibold text-foreground">Sin datos suficientes no es cumplir.</strong> Solo
-            entran como «cumple» o «supera» las estaciones con medición fija y cobertura válida según el RD 102/2011
-            (85 % tras descontar un 5 % de calibración y mantenimiento en gases y partículas en continuo; 50 % en
-            metales pesados; 33 % en benzo(a)pireno) y con estadístico completo (por ejemplo, media de 3 o 5 años en
-            ozono). El resto se muestra aparte con su porcentaje real de datos.
+            <strong className="font-semibold text-foreground">Medición parcial no es «sin datos» ni «cumple».</strong>{" "}
+            Una medición parcial no es una medición fija con el mínimo de datos que usamos en esta página para
+            comparar años y calcular medias. El Ministerio también la evalúa y la califica en SITUACION/SUPERACION;
+            aquí se muestra aparte con esa marca oficial (por debajo, por encima o sin calificar) y no entra en las
+            medias ni en el histórico comparable.
+          </li>
+          <li>
+            <strong className="font-semibold text-foreground">El mínimo de datos lo ponemos nosotros.</strong> El
+            criterio de esta página para considerar una medición fija comparable sale del Real Decreto 102/2011: 85 %
+            de datos válidos tras descontar un 5 % de calibración y mantenimiento en gases y partículas en continuo,
+            50 % en metales pesados y 33 % en benzo(a)pireno, con estadístico completo (por ejemplo, media de 3 o 5
+            años en ozono). No es una calificación del Ministerio.
           </li>
           <li>
             <strong className="font-semibold text-foreground">Descuento de fuentes naturales en PM10.</strong> Cuando

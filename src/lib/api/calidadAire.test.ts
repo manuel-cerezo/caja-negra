@@ -5,6 +5,7 @@ import {
   aireTitle,
   colorMedida,
   CRITERIO_INICIAL,
+  etiquetaEstado,
   filasDeCriterio,
   formatValorAire,
   puntosEstaciones,
@@ -30,12 +31,24 @@ describe("calidad del aire (evaluación anual MITECO)", () => {
     }
   });
 
-  it("usa solo tokens de Savia para colorear estados y nunca mezcla insuficiente con cumple", () => {
+  it("usa solo tokens de Savia para colorear estados y nunca mezcla parcial con cumple", () => {
     expect(colorMedida({ estado: "s", valor: 57 }, 35)).toBe("var(--sv-diverging-5)");
     expect(colorMedida({ estado: "d", valor: 41 }, 35)).toBe("var(--sv-diverging-4)");
     expect(colorMedida({ estado: "n", valor: 10 }, 40)).toBe("var(--sv-background)");
     expect(colorMedida({ estado: "c", valor: 5 }, 40)).toBe("var(--sv-ramp-1)");
     expect(colorMedida({ estado: "c", valor: 35 }, 40)).toBe("var(--sv-ramp-4)");
+  });
+
+  it("nombra la medición parcial con la marca oficial del Ministerio, sin esconderla", () => {
+    expect(etiquetaEstado({ estado: "n", marcaParcial: "b" })).toBe("Medición parcial: por debajo del valor legal");
+    expect(etiquetaEstado({ estado: "n", marcaParcial: "a" })).toBe("Medición parcial: por encima del valor legal");
+    expect(etiquetaEstado({ estado: "n", marcaParcial: "nc" })).toBe("Medición parcial: el Ministerio no la califica");
+    expect(etiquetaEstado({ estado: "n", marcaParcial: null })).toBe("Medición parcial: el Ministerio no la califica");
+    expect(etiquetaEstado({ estado: "c", marcaParcial: null })).toBe("Cumple el valor legal");
+    const filas = filasDeCriterio(datos, "Pb_VLA");
+    const arriba = filas.filter((f) => f.estado === "n" && f.marcaParcial === "a");
+    expect(arriba).toHaveLength(3);
+    expect(arriba.every((f) => etiquetaEstado(f) === "Medición parcial: por encima del valor legal")).toBe(true);
   });
 
   it("formatea valores con unidad y escribe títulos y descripciones que aclaran que es año cerrado", () => {

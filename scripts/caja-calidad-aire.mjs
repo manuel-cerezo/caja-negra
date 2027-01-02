@@ -172,6 +172,19 @@ function codigoEval(tipoEval) {
   return "m";
 }
 
+/**
+ * Marca oficial que el Ministerio da a una medición parcial en SITUACION/SUPERACION.
+ * «a» = por encima del valor legal, «b» = por debajo, «nc» = no la califica (viene vacía).
+ */
+export function marcaOficialParcial({ situacion, superacion }) {
+  const sit = String(situacion ?? "").trim();
+  const sup = String(superacion ?? "").trim();
+  if (!sit && !sup) return "nc";
+  if (/^sup/i.test(sup) || /deja de superar/i.test(sup) || sit.startsWith(">")) return "a";
+  if (sit.startsWith("<") || /olp/i.test(sit)) return "b";
+  return "nc";
+}
+
 function mediana(valores) {
   if (!valores.length) return null;
   const ord = [...valores].sort((a, b) => a - b);
@@ -180,9 +193,9 @@ function mediana(valores) {
 }
 
 /**
- * Clasifica una medición de estación según el propio criterio del MITECO y el mínimo de captura
- * para evaluación fija del RD 102/2011:
- *   "n" = sin datos suficientes para evaluación fija
+ * Clasifica una medición de estación según el mínimo de captura fija que usa esta página, a partir
+ * del RD 102/2011 (no es una calificación del Ministerio):
+ *   "n" = medición parcial: no es una medición fija con el mínimo de datos de esta página
  *   "s" = supera el valor legal (tras descuento natural si es PM10)
  *   "d" = supera antes del descuento de fuentes naturales, pero cumple tras el descuento oficial
  *   "c" = cumple el valor legal
@@ -232,12 +245,13 @@ function resumirAno(evaluacion) {
     const desc = criterio.conDescuento ? (descPorPunto.get(`${eoi}|${punto}`) ?? descPorEoi.get(eoi) ?? null) : null;
     const valorDesc = desc ? (vl === "VLD" ? desc.sup50Desc : vl === "VLA" ? desc.mediaDesc : null) : null;
     const estado = clasificarMedicion(criterio, { valor, pDatos, evalCod, sit, situacion, superacion, valorDesc });
+    const marcaParcial = estado === "n" ? marcaOficialParcial({ situacion, superacion }) : null;
     // Prioridad para elegir entre dos captadores en la misma estación: medición fija con datos suficientes, luego mayor captura.
     const prioridad = (estado !== "n" ? 4 : 0) + (evalCod === "f" ? 2 : 0) + (pDatos ?? -1) / 1000;
     const mapa = mejoresPorCriterio.get(criterio.id);
     const previa = mapa.get(eoi);
     if (!previa || prioridad > previa.prioridad) {
-      mapa.set(eoi, { eoi, valor, pDatos, evalCod, estado, valorDesc, prioridad });
+      mapa.set(eoi, { eoi, valor, pDatos, evalCod, estado, valorDesc, marcaParcial, prioridad });
     }
   }
 
@@ -248,10 +262,16 @@ function resumirAno(evaluacion) {
     let cumplen = 0;
     let descuento = 0;
     let superan = 0;
-    let insuficientes = 0;
+    let parciales = 0;
+    let parcialesAbajo = 0;
+    let parcialesArriba = 0;
+    let parcialesSinCalificar = 0;
     for (const m of lista) {
       if (m.estado === "n") {
-        insuficientes++;
+        parciales++;
+        if (m.marcaParcial === "a") parcialesArriba++;
+        else if (m.marcaParcial === "b") parcialesAbajo++;
+        else parcialesSinCalificar++;
       } else {
         if (m.estado === "c") cumplen++;
         else if (m.estado === "d") descuento++;
@@ -265,7 +285,10 @@ function resumirAno(evaluacion) {
       cumplen,
       descuento,
       superan,
-      insuficientes,
+      parciales,
+      parcialesAbajo,
+      parcialesArriba,
+      parcialesSinCalificar,
       media: validos.length ? redondea(validos.reduce((a, b) => a + b, 0) / validos.length, c.decimales) : null,
       mediana: validos.length ? redondea(mediana(validos), c.decimales) : null,
       max: validos.length ? redondea(Math.max(...validos), c.decimales) : null,
@@ -340,7 +363,9 @@ export function calidadAire(evaluaciones, metaEstaciones, { publicada, actualiza
       .sort((a, b) => a.eoi.localeCompare(b.eoi))
       .map((m) => {
         const fila = [idxPorEoi.get(m.eoi), m.valor, m.pDatos, m.evalCod, m.estado];
-        if (m.valorDesc !== null) fila.push(m.valorDesc);
+        // En las parciales la marca oficial va después de valorDesc (aunque valorDesc sea null).
+        if (m.valorDesc !== null || m.marcaParcial !== null) fila.push(m.valorDesc ?? null);
+        if (m.marcaParcial !== null) fila.push(m.marcaParcial);
         return fila;
       });
     medidas[c.id] = lista;
@@ -388,7 +413,7 @@ export function calidadAire(evaluaciones, metaEstaciones, { publicada, actualiza
     tablas: [
       {
         titulo: `Resumen de contaminantes legislados (${ultimo.ano})`,
-        nota: "Estaciones con datos suficientes para evaluación fija (RD 102/2011) separadas de las estaciones sin datos suficientes.",
+        nota: "Criterio de esta página, a partir del RD 102/2011: mediciones fijas con la captura mínima indicada. No es una calificación del Ministerio. Las mediciones parciales (indicativas, aleatorias, campañas, modelos o con captura menor) van aparte y no entran en las medias.",
         columnas: [
           { id: "criterio", nombre: "Contaminante y criterio", texto: true },
           { id: "unidad", nombre: "Unidad", texto: true },
@@ -396,11 +421,25 @@ export function calidadAire(evaluaciones, metaEstaciones, { publicada, actualiza
           { id: "cumplen", nombre: "Cumplen", decimales: 0 },
           { id: "descuento", nombre: "Tras descuento", decimales: 0 },
           { id: "superan", nombre: "Superan", decimales: 0 },
-          { id: "insuficientes", nombre: "Sin datos suficientes", decimales: 0 },
+          { id: "parciales", nombre: "Medición parcial", decimales: 0 },
+          { id: "parcialesArriba", nombre: "Parciales por encima", decimales: 0 },
+          { id: "parcialesAbajo", nombre: "Parciales por debajo", decimales: 0 },
+          { id: "parcialesSinCalificar", nombre: "Parciales sin calificar", decimales: 0 },
         ],
         filas: CRITERIOS_AIRE.map((c) => {
           const st = ultimo.estadisticas[c.id];
-          return [`${c.nombre} (${c.valorLegislado})`, c.unidad, c.limiteTexto, st.cumplen, st.descuento, st.superan, st.insuficientes];
+          return [
+            `${c.nombre} (${c.valorLegislado})`,
+            c.unidad,
+            c.limiteTexto,
+            st.cumplen,
+            st.descuento,
+            st.superan,
+            st.parciales,
+            st.parcialesArriba,
+            st.parcialesAbajo,
+            st.parcialesSinCalificar,
+          ];
         }),
       },
     ],
