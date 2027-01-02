@@ -1,4 +1,6 @@
 import { strToU8, zipSync } from "fflate";
+import { compararLecturas } from "./comparar.mjs";
+import { LECTORES } from "./lectores.mjs";
 import { describe, expect, it } from "vitest";
 import {
   extraerEmisionesGei,
@@ -214,5 +216,26 @@ describe("Inventario Nacional de GEI del MITECO (OD-122)", () => {
     const mal = paginasAvance(lineas.map((l) => l.replace("220.285", "220.999")));
     expect(() => leerAvanceGei(mal)).toThrow(/no cuadra/);
     expect(() => validarAvanceGei({ version: 1, anio: 2025, unidad: "kt CO2-eq", brutas: { "2024": 1 } })).toThrow(/faltan cifras/);
+  });
+});
+
+describe("lector para el comparador", () => {
+  it("distingue una corrección en la misma edición de una edición nueva con la serie reestimada", () => {
+    const lee = (opciones) => Buffer.from(reducirEmisionesGei(libroFicticio(opciones), {}), "utf8");
+    const base = LECTORES["miteco-emisiones-gei"](lee({ edicion: 2026 }));
+    const corregido = JSON.parse(lee({ edicion: 2026 }));
+    corregido.sectores[0].co2eq[0] += 100;
+    corregido.gases.CO2[0] += 100;
+    const corregida = LECTORES["miteco-emisiones-gei"](Buffer.from(JSON.stringify(corregido), "utf8"));
+    const revision = compararLecturas(base, corregida);
+    expect(revision.recuentos.corregida).toBeGreaterThan(0);
+
+    const nuevo = JSON.parse(lee({ edicion: 2027 }));
+    nuevo.sectores[0].co2eq[0] += 100;
+    nuevo.gases.CO2[0] += 100;
+    const nuevaEdicion = LECTORES["miteco-emisiones-gei"](Buffer.from(JSON.stringify(nuevo), "utf8"));
+    const cambioEdicion = compararLecturas(base, nuevaEdicion);
+    expect(cambioEdicion.recuentos.corregida ?? 0).toBe(0);
+    expect(cambioEdicion.recuentos.actualizada).toBeGreaterThan(0);
   });
 });

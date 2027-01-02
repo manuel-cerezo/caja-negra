@@ -14,6 +14,7 @@ import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 
 import { AVISO_SANIDAD, ENLACE_AGUAS_BANO, FUENTE_AGUAS_BANO, PAGINA_AGUAS_BANO, reducirAguasBano } from "./aguas-bano.mjs";
 import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
+import { CITA_EMISIONES, FUENTE_EMISIONES, FUENTE_EMISIONES_AVANCE, PAGINA_EMISIONES, prepararAvanceGei, prepararEmisionesGei, reducirAvanceGei, reducirEmisionesGei } from "./emisiones-gei.mjs";
 import { AVISO_CIS, CITA_CIS, FUENTE_CIS, extraerBarometroCis, fichaBarometroCis, localizarBarometroCis, validarBarometroCis } from "./cis.mjs";
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
@@ -150,6 +151,18 @@ const FIJAS = [
     pagina: "https://catalogodatos.cnmc.es/api/3/action/package_show?id=8d81269f-6806-4f94-9b6f-9e4bb9f077b4", enlace: /"url":\s*"([^"]+\.csv)"/,
   },
   { id: "carburantes", nombre: "Precio de los carburantes, todas las gasolineras", ...MITECO, condiciones: "CC BY 4.0, según el Geoportal en la IDEE", usa: "/carburantes", tipo: "json", topeMB: 25, contiene: "ListaEESSPrecio", url: "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/" },
+  {
+    id: FUENTE_EMISIONES, nombre: "Emisiones de gases de efecto invernadero por año y sector (extracto agregado)",
+    organismo: MITECO.organismo, condiciones: `${CITA_EMISIONES} ${MITECO.condiciones}`,
+    usa: "/emisiones", tipo: "zip", pausa: 10, topeMB: 25, sinRedirecciones: true,
+    pagina: PAGINA_EMISIONES, prepara: prepararEmisionesGei, reducir: reducirEmisionesGei,
+  },
+  {
+    id: FUENTE_EMISIONES_AVANCE, nombre: "Avance anual de emisiones de gases de efecto invernadero (extracto agregado)",
+    organismo: MITECO.organismo, condiciones: `${CITA_EMISIONES} ${MITECO.condiciones}`,
+    usa: "/emisiones", tipo: "pdf", pausa: 10, topeMB: 10, sinRedirecciones: true,
+    pagina: PAGINA_EMISIONES, prepara: prepararAvanceGei, reducir: reducirAvanceGei,
+  },
 
   // Lo que la web aún no usa.
   { id: "ine-ipc-grupos", nombre: "IPC por grupos (tabla 76125)", ...INE, usa: null, tipo: "csv", url: "https://www.ine.es/jaxiT3/files/t/csv_bdsc/76125.csv" },

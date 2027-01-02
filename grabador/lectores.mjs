@@ -26,6 +26,7 @@ import { leerViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { leerViviendasTuristicasGva } from "./gva-vut.mjs";
 import { leerAcumuladoIcaa } from "./icaa.mjs";
 import { leerTraspasos } from "./traspasos.mjs";
+import { FUENTE_EMISIONES, FUENTE_EMISIONES_AVANCE, leerAvanceGeiGrabado, leerEmisionesGeiGrabado } from "./emisiones-gei.mjs";
 import { leerXls } from "./xls.mjs";
 import { pdfLines, readDaily, readProvinces } from "./opendata/trafico.mjs";
 
@@ -1164,6 +1165,38 @@ const sanidadAguasBano = (b) => {
   };
 };
 
+const emisionesGei = (b) => {
+  const d = leerEmisionesGeiGrabado(b);
+  const m = mapa(), rotulos = new Map(), n = d.anios.length;
+  const sinLulu = Array.from({ length: n }, (_, i) => d.sectores.filter((s) => s.seccion === "INV").reduce((a, s) => a + s.co2eq[i], 0));
+  const lulu = d.sectores.find((s) => s.seccion === "LULUCF").co2eq;
+  for (const s of d.sectores) {
+    d.anios.forEach((ano, i) => {
+      const clave = `${s.nombre} · ${ano}`;
+      m.pon(clave, [s.co2eq[i]], String(d.edicion));
+      rotulos.set(clave, `${s.nombre}, ${ano} (edición ${d.edicion})`);
+    });
+  }
+  d.anios.forEach((ano, i) => {
+    for (const [nombre, valores] of [["Sin LULUCF", sinLulu], ["Con LULUCF", sinLulu.map((v, j) => v + lulu[j])]]) {
+      const clave = `${nombre} · ${ano}`;
+      m.pon(clave, [valores[i]], String(d.edicion));
+      rotulos.set(clave, `${nombre}, ${ano} (edición ${d.edicion})`);
+    }
+  });
+  return { filas: m.filas, columnas: ["kt CO2-eq"], rotulos, foto: true, bajas: true };
+};
+const avanceGei = (b) => {
+  const d = leerAvanceGeiGrabado(b), m = mapa(), rotulos = new Map();
+  for (const [campo, nombre] of [["brutas", "Sin LULUCF"], ["lulu", "LULUCF"], ["netas", "Con LULUCF"]]) {
+    for (const ano of Object.keys(d[campo]).map(Number).sort()) {
+      const clave = `${nombre} · ${ano}`;
+      m.pon(clave, [d[campo][String(ano)]], String(d.anio));
+      rotulos.set(clave, `${nombre}, ${ano} (avance)`);
+    }
+  }
+  return { filas: m.filas, columnas: ["kt CO2-eq"], rotulos, foto: true, bajas: true };
+};
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
   [FUENTE_CIS]: (b) => {
@@ -1204,6 +1237,7 @@ export const LECTORES = {
   "miteco-rios": arcgis("cod_estaci", { caudal: "caudal (m³/s)" }, "fecha", { nombre: (a) => `${a.Rio} en ${a.Nombre}` }),
   "miteco-subterraneas": arcgis("Código_Europeo", { Situacion: "situación", "Evolución": "evolución" }, null, { nombre: (a) => `${a["Nombre_piezómetro"] ?? a["Código_piezómetro_DH"] ?? "sin nombre"} (${a.Provincia})` }),
   "miteco-escasez": escasez,
+  [FUENTE_EMISIONES]: emisionesGei, [FUENTE_EMISIONES_AVANCE]: avanceGei,
   "baleares-reservas": baleares, "chg-ceuta-melilla": ceutaMelilla, "gran-canaria-presas": presasGranCanaria,
   "ign-terremotos": terremotos, "effis-totales": incendiosAnos, "effis-semanas": incendiosSemanas,
   "cnmc-banda-ancha": cnmc, carburantes,

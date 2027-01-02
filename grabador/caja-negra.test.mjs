@@ -590,7 +590,7 @@ describe("la lista de fuentes", () => {
   const dias = Array.from({ length: 800 }, (_, i) => new Date(Date.UTC(2026, 11, 29 + i)).toISOString().slice(0, 10));
   it("el 1 de enero se suma lo de 2027 sin soltar lo de 2026", () => {
     const antes = ids("2026-12-31"), ahora = ids("2027-01-01");
-    expect(antes).toHaveLength(88);
+    expect(antes).toHaveLength(90);
     expect(ahora.filter((id) => !antes.includes(id))).toEqual(["effis-semanas-2027", "cat-aire-2027-01", "euskadi-aire-2027"]);
     expect(antes.filter((id) => !ahora.includes(id))).toEqual([]);
     expect(ids("2027-01-05")).toContain("ss-imv-2026-12");
@@ -611,6 +611,19 @@ describe("la lista de fuentes", () => {
     });
     expect(mapa.prepara).toBeTypeOf("function");
     expect(mapa.reducir).toBeTypeOf("function");
+  });
+  it("configura el inventario de GEI y su avance anual con extracto en memoria", () => {
+    const emisiones = fuentesDe("2027-01-02").find((f) => f.id === "miteco-emisiones-gei");
+    expect(emisiones).toMatchObject({
+      tipo: "zip", usa: "/emisiones", pausa: 10, sinRedirecciones: true,
+      pagina: "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/sistema-espanol-de-inventario-sei-/inventario-gases-efecto-invernadero.html",
+    });
+    expect(emisiones.prepara).toBeTypeOf("function");
+    expect(emisiones.reducir).toBeTypeOf("function");
+    const avance = fuentesDe("2027-01-02").find((f) => f.id === "miteco-emisiones-gei-avance");
+    expect(avance).toMatchObject({ tipo: "pdf", usa: "/emisiones", pausa: 10, sinRedirecciones: true });
+    expect(avance.prepara).toBeTypeOf("function");
+    expect(avance.reducir).toBeTypeOf("function");
   });
   it("el barómetro mantiene el mes anterior mientras puede tardar el nuevo", () => {
     const cis = (dia) => fuentesDe(dia).filter((f) => f.id.startsWith("cis-problemas-"));
