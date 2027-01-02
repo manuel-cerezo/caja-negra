@@ -19,6 +19,7 @@ import { FUENTES_EMAL, tablasEmal } from "./emal.mjs";
 import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 import { leerComercio } from "./comercio.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "./cis.mjs";
+import { FUENTE_CUENTAS_PUBLICAS, leerCuentasPublicasGrabado } from "./cuentas-publicas.mjs";
 import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "./mapa-cosechas.mjs";
 import { leerAforoNavarra } from "./dbf.mjs";
 import { CATEGORIAS_CALIDAD, FUENTE_AGUAS_BANO, leerAguasBanoGrabado, nombreProvinciaDe } from "./aguas-bano.mjs";
@@ -1164,8 +1165,17 @@ const sanidadAguasBano = (b) => {
   };
 };
 
+/** Cuentas públicas de la Administración Central (contabilidad nacional): cifras acumuladas desde enero. */
+const cuentasPublicas = (b) => {
+  const d = leerCuentasPublicasGrabado(b);
+  const m = mapa();
+  for (const x of d.meses) m.pon(x.periodo, [x.ingresos, x.gastos, x.saldo], x.periodo);
+  return { filas: m.filas, columnas: ["ingresos acumulados (mill. €)", "gastos acumulados (mill. €)", "saldo acumulado (mill. €)"] };
+};
+
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
 export const LECTORES = {
+  [FUENTE_CUENTAS_PUBLICAS]: cuentasPublicas,
   [FUENTE_CIS]: (b) => {
     const { mes, filas, recodificada, columnasRecodificadas } = leerBarometroGrabado(b);
     const m = mapa(), rotulos = new Map();
