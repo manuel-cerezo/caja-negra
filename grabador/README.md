@@ -19,6 +19,10 @@ Los resúmenes de comercio exterior de Aduanas (OD-117) tienen tres ZIP por mes.
 por noche y se compara con su versión anterior del mismo mes. El comparador cuenta cambios en el valor de
 exportación e importación por país y posición numérica de producto. El saldo se calcula al preparar la página.
 
+Los resúmenes mensuales de violencia contra las mujeres del Ministerio de Igualdad (OD-126) se leen en memoria
+y se reducen a un extracto JSON agregado (llamadas al 016, víctimas mortales y ATENPRO), sin guardar el PDF original
+ni leer sus propiedades, que llevan el nombre de una persona.
+
 ## Usarla
 
 Para grabar hace falta Node 22 o posterior y nada más. `./instalar.sh` copia el programa a `~/.local/share/caja-negra`, así que no

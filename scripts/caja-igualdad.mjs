@@ -88,7 +88,7 @@ export function violenciaGenero(extractos, { publicada, modificado } = {}) {
     },
     {
       titulo: "ATENPRO, mes a mes",
-      nota: "Usuarias activas el último día del mes, altas y bajas registradas en el mes y total de altas desde 2005. Desde el 16 de enero de 2024 el servicio atiende a víctimas de todas las formas de violencia contra las mujeres y, según la nota del boletín, desde febrero de 2024 los datos estadísticos incluyen todas esas formas.",
+      nota: "Usuarias activas el último día del mes, altas y bajas registradas en el mes y total de altas desde 2005. El total de altas desde 2005 es el que publica cada boletín y puede no coincidir con la suma de las altas mensuales si el Ministerio actualiza su serie histórica. Desde el 16 de enero de 2024 el servicio atiende a víctimas de todas las formas de violencia contra las mujeres y, según la nota del boletín, desde febrero de 2024 los datos estadísticos incluyen todas esas formas.",
       columnas: [
         { id: "periodo", nombre: "Mes", texto: true },
         { id: "activas", nombre: "Usuarias activas", decimales: 0 },
