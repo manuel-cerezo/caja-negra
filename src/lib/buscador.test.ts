@@ -31,7 +31,7 @@ describe("lo que se puede buscar con Ctrl K", () => {
     const con = (q: string) => opciones.filter((o) => o.claves.includes(q)).map((o) => o.id);
     expect(con("sepe")).toEqual(["dato-apuntados"]);
     expect(con("pantanos")).toEqual(["dato-embalses"]);
-    expect(con("contaminación")).toEqual(["dato-aire-cataluna", "dato-aire-euskadi"]);
+    expect(con("contaminación")).toEqual(["dato-calidad-aire", "dato-aire-cataluna", "dato-aire-euskadi"]);
   });
 
   it("cada opción lleva a una página que existe", () => {

@@ -80,6 +80,7 @@ Estas instrucciones se aplican a todo el repositorio. Lee `README.md` antes de m
   | `public/data/terremotos.json` | `npm run terremotos`, y cada mañana `npm run caja` |
   | `public/data/caja/*.json` | `npm run caja` (solo donde está lo grabado por la caja negra) |
   | `public/data/caja/emisiones.json` | `npm run caja` (extracto agregado del Inventario Nacional de GEI y su avance) |
+  | `public/data/caja/calidad-aire.json` | `npm run caja` (o `node scripts/caja-calidad-aire.mjs` desde extractos limpios) |
   | `public/data/caja/comercio-exterior.json` | `npm run caja` con los tres tramos mensuales de Aduanas |
   | `public/data/cambios.json`, `public/data/cambios/*.json` | `npm run cambios` (igual) |
   | `/data/lista.json` | No se guarda: la calcula `scripts/lista.mjs` al compilar |

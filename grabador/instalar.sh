@@ -11,7 +11,7 @@ mkdir -p "$destino/datos" "$unidades/caja-negra.service.d"
 # Se prepara aparte y se cambia de golpe. El que había queda en programa.anterior, por si hay que volver.
 rm -rf "$destino/programa.nuevo"
 mkdir "$destino/programa.nuevo"
-cp "$origen"/nucleo.mjs "$origen"/r2.mjs "$origen"/estado.mjs "$origen"/caja-negra.mjs "$origen"/fuentes.mjs "$origen"/comercio-fuentes.mjs "$origen"/emal.mjs "$origen"/vut.mjs "$origen"/gva-vut.mjs "$origen"/andalucia-vut.mjs "$origen"/seg-social.mjs "$origen"/cis.mjs "$origen"/igualdad.mjs "$origen"/mapa-cosechas.mjs "$origen"/aguas-bano.mjs "$origen"/emisiones-gei.mjs "$origen"/package.json "$origen"/package-lock.json "$destino/programa.nuevo/"
+cp "$origen"/nucleo.mjs "$origen"/r2.mjs "$origen"/estado.mjs "$origen"/caja-negra.mjs "$origen"/fuentes.mjs "$origen"/comercio-fuentes.mjs "$origen"/emal.mjs "$origen"/vut.mjs "$origen"/gva-vut.mjs "$origen"/andalucia-vut.mjs "$origen"/seg-social.mjs "$origen"/cis.mjs "$origen"/miteco-aire.mjs "$origen"/igualdad.mjs "$origen"/mapa-cosechas.mjs "$origen"/aguas-bano.mjs "$origen"/emisiones-gei.mjs "$origen"/package.json "$origen"/package-lock.json "$destino/programa.nuevo/"
 cp -r "$origen/opendata" "$destino/programa.nuevo/"
 npm ci --omit=dev --ignore-scripts --no-audit --no-fund --prefix "$destino/programa.nuevo"
 cat > "$destino/caja-negra.nuevo" <<FIN

@@ -35,6 +35,7 @@ import { getEarthquakes } from "./api/terremotos";
 import { getCipajAds } from "./api/cipaj";
 import { getCheapestStations, getFuelHistory, getFuelPrices } from "./api/carburantes";
 import { getCambios, getLista, getNoche, getPaginaCaja } from "./api/caja";
+import { getCalidadAire } from "./api/calidadAire";
 import { EURO_GEOS, type EuroIndicator } from "@/constants/euroIndicators";
 
 /** Key prefix of the long series that are not worth persisting (see main.tsx). */
@@ -98,6 +99,7 @@ export const queryKeys = {
   cambios: () => ["cambios"] as const,
   noche: (noche: string) => ["cambios", noche] as const,
   paginaCaja: (slug: string) => ["caja", slug] as const,
+  calidadAire: () => ["calidad-aire"] as const,
 };
 
 const TWO_MINUTES = 1000 * 60 * 2;
@@ -630,4 +632,15 @@ export const paginaCajaQuery = (slug: string) =>
 
 export function usePaginaCaja(slug: string) {
   return useQuery(paginaCajaQuery(slug));
+}
+
+/** Evaluación anual validada de calidad del aire por estación (MITECO, OD-57). */
+export const calidadAireQuery = queryOptions({
+  queryKey: queryKeys.calidadAire(),
+  queryFn: ({ signal }) => getCalidadAire(signal),
+  staleTime: THIRTY_MINUTES,
+});
+
+export function useCalidadAire() {
+  return useQuery(calidadAireQuery);
 }

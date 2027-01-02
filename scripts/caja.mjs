@@ -17,6 +17,8 @@ import { cosechasMapa, SLUG_COSECHAS } from "./caja-cosechas.mjs";
 import { FUENTE_EMISIONES, FUENTE_EMISIONES_AVANCE, leerAvanceGeiGrabado, leerEmisionesGeiGrabado } from "../grabador/emisiones-gei.mjs";
 import { emisionesGei, SLUG_EMISIONES } from "./caja-emisiones.mjs";
 import { violenciaGenero, SLUG_IGUALDAD } from "./caja-igualdad.mjs";
+import { FUENTE_AIRE_ESTACIONES, FUENTE_AIRE_EVAL } from "../grabador/miteco-aire.mjs";
+import { calidadAire, SLUG_AIRE } from "./caja-calidad-aire.mjs";
 import { FUENTES_EMAL } from "../grabador/emal.mjs";
 import { alquilerEuskadi } from "./caja-emal.mjs";
 import { unzipSync } from "fflate";
@@ -468,6 +470,15 @@ export const PAGINAS = [
       violenciaGenero(todos(FUENTE_IGUALDAD).map(leerResumenIgualdadGrabado), {
         publicada,
         modificado: modificado?.(FUENTE_IGUALDAD),
+      }),
+  },
+  {
+    slug: SLUG_AIRE,
+    fuentes: [FUENTE_AIRE_EVAL, FUENTE_AIRE_ESTACIONES],
+    haz: ({ lee, publicada, modificado }) =>
+      calidadAire([lee(FUENTE_AIRE_EVAL)], lee(FUENTE_AIRE_ESTACIONES), {
+        publicada,
+        actualizado: modificado?.(FUENTE_AIRE_EVAL),
       }),
   },
   { slug: "comida", fuentes: ["ine-ipc-grupos"], haz: ({ lee }) => comida(utf8(lee("ine-ipc-grupos"))) },

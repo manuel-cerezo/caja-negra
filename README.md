@@ -5,7 +5,7 @@ Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
-(«Antes 8.069, ahora 8.297») en las 90 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+(«Antes 8.069, ahora 8.297») en las 92 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
 [`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
@@ -112,7 +112,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 
 ## La caja negra
 
-Un programa aparte graba cada noche en el servidor, tal como están (o reducidas en memoria cuando traen datos personales), 90 fuentes públicas, y otro compara cada
+Un programa aparte graba cada noche en el servidor, tal como están (o reducidas en memoria cuando traen datos personales), 92 fuentes públicas, y otro compara cada
 grabación con la anterior. Esos dos programas viven en `grabador/`; la web solo lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
@@ -162,7 +162,8 @@ grabado, y se usan los ficheros ya publicados.
 - **Alquiler en Cataluña**: la Generalitat da el de cada municipio, no el del conjunto; la media se hace pesando
   cada municipio por sus contratos. Un trimestre con menos de la mitad de los municipios no se dibuja y la página lo
   dice: en el primero de 2026 solo venían 36, de la A a la B, y la media subía 200 euros.
-- **Aire**: medias propias de cada estación y día con 18 horas o más de medidas.
+- **Aire (Cataluña y Euskadi)**: medias propias de cada estación y día con 18 horas o más de medidas sin revisar (`/aire-cataluna`, `/aire-euskadi`).
+- **Calidad del aire en España (evaluación anual validada, OD-57)** (`scripts/caja-calidad-aire.mjs`, `grabador/miteco-aire.mjs`): lee en memoria el libro anual de evaluación por estación (`evaluacion_calidad_aire_españa_<año>.xlsx`) y la metainformación de estaciones (`Metainformación_<año>.xlsx`) del [MITECO](https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/atmosfera-y-calidad-del-aire/evaluacion-y-datos-de-calidad-del-aire/datos.html), bajo su [aviso legal](https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html) y respetando `Crawl-delay: 10`. Como los `.xlsx` originales llevan propiedades de autoría, el grabador reduce ambos ficheros en memoria (sin leer `docProps/*` ni guardar direcciones postales) y guarda solo los extractos tabulares. La página `/calidad-aire` deja claro que son datos validados de un año cerrado (desde 2018), muestra todos los criterios legales del RD 102/2011 con su unidad, su estadístico y su valor legal oficial, separa las mediciones parciales (indicativas, aleatorias, campañas, modelos o por debajo del mínimo de captura de esta página, que no es una calificación del Ministerio) y conserva su marca oficial del Ministerio (por debajo, por encima o sin calificar), distingue en PM10 las estaciones que cumplen tras descuento de intrusiones africanas, y prerenderiza el mapa de estaciones con sus coordenadas oficiales.
 - **Comercio exterior** (`scripts/caja-comercio.mjs`, OD-117): reúne los tres ZIP mensuales de
   [Aduanas (AEAT)](https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-comercio-exterior.html).
   La serie arranca en enero de 2026 y publica solo meses con los tres tramos. Suma las posiciones numéricas por
@@ -265,7 +266,7 @@ grabado, y se usan los ficheros ya publicados.
   del cociente entre las columnas CO2EQ y EM de cada edición: si cambian entre dos ediciones, lo avisa y no presenta la
   diferencia como una revisión real. El avance anual del año siguiente se guarda aparte como fuente propia y solo se enseña
   marcado como avance si sus totales de referencia coinciden con la edición.
-- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 90. Solo
+- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 92. Solo
   se publican cifras de las que permiten reutilizarlas.
 - **Feed**: `cambios.xml`, un RSS con las cifras que cambiaron, sale del build.
 - **Cuándo**: la tarea `caja-negra` del servidor, a las 9:20 y a las 11:20. No tiene acción en GitHub (`soloServidor`).
@@ -1736,12 +1737,13 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 
 | Ruta | Descripción |
 | --- | --- |
-| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 90 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
+| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 92 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
 | `/datos` | La lista de todos los datos con su última cifra, por temas, con buscador (`?q=`), filtro por tema (`?tema=`) y los que se movieron anoche |
 | `/cambios`, `/cambios/:noche/:fuente` | Todas las cifras publicadas que después cambiaron, por meses, y cada una con el detalle, qué ponía y qué pone. Con RSS (`/cambios.xml`) |
 | `/como-se-hace` | Cómo se graba, cómo se compara y qué cuenta como cambio |
 | `/problemas-espana`, `/violencia-genero`, `/aguas-de-bano`, `/comida`, `/precios-alimentos`, `/cosechas`, `/emisiones`, `/vivienda-comunidades`, `/compraventas-vivienda`, `/precio-suelo`, `/construccion-vivienda`, `/alquiler-cataluna`, `/alquiler-euskadi`, `/valencia-viviendas-turisticas`, `/andalucia-viviendas-turisticas`, `/contratos`, `/empleo-publico`, `/deuda-publica`, `/comercio-exterior`, `/impuestos`, `/canarias-alojamiento`, `/baleares-poblacion`, `/pensiones`, `/ingreso-minimo-vital`, `/dependencia`, `/delitos-cataluna`, `/trafico-navarra`, `/fgc-viajeros`, `/cine-espanol`, `/traspasos-comunidades`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/universidades`, `/nacimientos`, `/matrimonios`, `/nacionalidades` | Las cuarenta y dos páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
 | `/lluvia`, `/temperatura`, `/rios`, `/aviones`, `/terremotos` | Lo que eran capas del mapa, cada una con sus cifras y su tabla. La de los terremotos consulta el IGN en directo |
+| `/calidad-aire` | Evaluación anual validada de la calidad del aire por estación (MITECO): mapa prerenderizado, contaminantes legislados con su unidad, estadístico y valor legal del RD 102/2011, mediciones parciales aparte con la marca oficial del Ministerio y resumen oficial por zonas |
 | `/embalses` | Agua embalsada en España y por cuencas: histórico desde 1988, años superpuestos con el récord de la semana, lluvia desde octubre frente a lo normal, los que más suben y bajan, uso, electricidad hidráulica producida y buscador. Las aguas subterráneas de cada cuenca, del último mes publicado, y el escenario de escasez de cada unidad territorial del último informe de sequía, por demarcación. Aparte, fuera de los totales, las islas y ciudades autónomas |
 | `/embalses/cuenca/:slug` | Los embalses de una cuenca, con su histórico, la lluvia desde octubre, la temperatura de la semana en sus capitales y, en las que gestiona el Estado, el escenario de escasez de cada unidad territorial. Para las islas, Ceuta y Melilla (p. ej. `gran-canaria`, `islas-baleares`, `ceuta`): por qué sus embalses no están en el boletín, de dónde sale su agua, en las canarias cuánta se desala y se regenera, en Tenerife el nivel del agua subterránea en cuatro puntos, la lluvia desde octubre frente a lo normal (la estación de la isla o, si no tiene, la media de Canarias), la temperatura de la semana y quién publica sus reservas. Ceuta y Melilla, además, su escenario de escasez y el agua de sus embalses del día, del SAIH Guadalquivir. Gran Canaria, el agua de sus siete presas a fin de cada mes, del Consejo Insular de Aguas. En Tenerife, además, el caudal de sus galerías y pozos desde 1985 y un mapa con galerías, pozos y manantiales |
 | `/embalses/:slug` | Ficha de un embalse: su silueta con el agua que guarda, nivel, histórico y situación |
@@ -2092,7 +2094,7 @@ cómo conectarlo y `public/llms.txt` lo anuncia.
 
 | Dentro | Condiciones |
 | --- | --- |
-| Embalses, lluvia, ríos, aguas subterráneas y escasez (MITECO) | [Aviso legal](https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html): citar la fuente y la fecha |
+| Embalses, lluvia, ríos, aguas subterráneas, escasez y calidad del aire (MITECO) | [Aviso legal](https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html): citar la fuente y la fecha |
 | Carburantes (MITECO), INE, Eurostat e IGN | CC BY 4.0 |
 | Paro registrado (SEPE) | CC BY 4.0, según su [ficha en datos.gob.es](https://datos.gob.es/es/catalogo/ea0041513-paro-registrado-por-municipio) |
 | Temperatura (AEMET) | [Nota legal](https://www.aemet.es/es/nota_legal): citar a AEMET |

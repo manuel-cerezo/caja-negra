@@ -58,6 +58,7 @@ const TAMBIEN: Record<string, string> = {
   "alquiler-euskadi": "pisos casas vivienda país vasco fianzas contratos emal",
   "canarias-alojamiento": "hoteles apartamentos cámpings islas tarifa ocupación turismo alojamientos plazas temporadas revpar adr",
   recetas: "medicinas farmacia",
+  "calidad-aire": "contaminación no2 pm10 pm2.5 ozono o3 so2 benceno estaciones españa miteco evaluación anual",
   "aire-cataluna": "contaminación barcelona",
   "aire-euskadi": "contaminación bilbao país vasco",
   incendios: "fuego hectáreas quemadas",

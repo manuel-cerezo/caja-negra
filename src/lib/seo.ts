@@ -4,6 +4,7 @@ import { EURIBOR, MORTGAGE_INDICATORS } from "@/constants/ineIndicators";
 import { INE_INDICATORS } from "@/constants/ineIndicators";
 import type { AirportPassengers } from "./api/aeropuertos";
 import type { Cambios } from "./api/caja";
+import { AIRE_PATH, aireDescription, type CalidadAire } from "./api/calidadAire";
 import { CAMBIOS_PATH, enlaceDe, fuente, fuentes } from "./caja";
 import { TEXTOS } from "./cajaPaginas";
 import { CAMBIOS } from "./cajaSeo";
@@ -704,6 +705,26 @@ const crimeDataset = (data: KnownCrime) => ({
   distribution: download("criminalidad.json"),
 });
 
+/** Validated annual air quality by station from the MITECO (OD-57). */
+const calidadAireDataset = (data: CalidadAire) => ({
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  name: `Calidad del aire en España (${data.ano}), evaluación anual validada por estación`,
+  description: aireDescription(data),
+  url: `${SITE_URL}${AIRE_PATH}`,
+  keywords: ["calidad del aire", "contaminación", "NO2", "PM10", "PM2,5", "ozono", "estaciones", "MITECO", "España"],
+  variableMeasured: ["Media anual y superaciones por estación de los contaminantes legislados (RD 102/2011)"],
+  inLanguage: "es",
+  isAccessibleForFree: true,
+  license: "https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html",
+  temporalCoverage: `${data.anos[0]}/${data.ano}`,
+  spatialCoverage: { "@type": "Place", name: "España" },
+  creator: CREATOR,
+  creditText: "Fuente: Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO). Extracto tabular leído en memoria.",
+  isBasedOn: "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/atmosfera-y-calidad-del-aire/evaluacion-y-datos-de-calidad-del-aire/datos.html",
+  distribution: download("caja/calidad-aire.json"),
+});
+
 /** Data that some pages describe besides the reservoirs. */
 export interface PageData extends IslandData {
   /** First week of embalses-historico.json. */
@@ -725,6 +746,7 @@ export interface PageData extends IslandData {
   padron?: Padron;
   knownCrime?: KnownCrime;
   cambios?: Cambios;
+  calidadAire?: CalidadAire;
 }
 
 /** What the page is about, for search engines (JSON-LD). */
@@ -787,6 +809,7 @@ export function structuredData(path: string, snapshot: ReservoirSnapshot, data: 
     ];
   }
   if (path === CRIME_PATH.slice(1)) return data.knownCrime ? [crimeDataset(data.knownCrime)] : [];
+  if (path === AIRE_PATH.slice(1)) return data.calidadAire ? [calidadAireDataset(data.calidadAire)] : [];
   if (path === PARO_PATH.slice(1)) return data.unemployment ? [paroDataset(data.unemployment)] : [];
   if (path.startsWith(`${PARO_PATH.slice(1)}/`)) {
     const { unemployment } = data;

@@ -21,6 +21,7 @@ import { leerComercio } from "./comercio.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "./cis.mjs";
 import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "./mapa-cosechas.mjs";
 import { FUENTE_IGUALDAD, leerResumenIgualdadGrabado } from "./igualdad.mjs";
+import { compararEstacionesAire, compararEvaluacionAire, FUENTE_AIRE_ESTACIONES, FUENTE_AIRE_EVAL } from "./miteco-aire.mjs";
 import { leerAforoNavarra } from "./dbf.mjs";
 import { CATEGORIAS_CALIDAD, FUENTE_AGUAS_BANO, leerAguasBanoGrabado, nombreProvinciaDe } from "./aguas-bano.mjs";
 import { leerViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
@@ -1263,6 +1264,8 @@ export const LECTORES = {
   "miteco-subterraneas": arcgis("Código_Europeo", { Situacion: "situación", "Evolución": "evolución" }, null, { nombre: (a) => `${a["Nombre_piezómetro"] ?? a["Código_piezómetro_DH"] ?? "sin nombre"} (${a.Provincia})` }),
   "miteco-escasez": escasez,
   [FUENTE_EMISIONES]: emisionesGei, [FUENTE_EMISIONES_AVANCE]: avanceGei,
+  [FUENTE_AIRE_EVAL]: compararEvaluacionAire,
+  [FUENTE_AIRE_ESTACIONES]: compararEstacionesAire,
   "baleares-reservas": baleares, "chg-ceuta-melilla": ceutaMelilla, "gran-canaria-presas": presasGranCanaria,
   "ign-terremotos": terremotos, "effis-totales": incendiosAnos, "effis-semanas": incendiosSemanas,
   "cnmc-banda-ancha": cnmc, carburantes,
