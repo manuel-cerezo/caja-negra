@@ -138,6 +138,21 @@ export function nombreProvinciaDe(codigo) {
   return Number.isInteger(idx) && idx >= 0 && idx < PROVINCIAS_INE.length ? PROVINCIAS_INE[idx] : null;
 }
 
+const PROVINCIAS_DE_COMUNIDAD = {
+  "Andalucía": ["04", "11", "14", "18", "21", "23", "29", "41"], "Aragón": ["22", "44", "50"], "Asturias": ["33"],
+  "Baleares": ["07"], "Canarias": ["35", "38"], "Cantabria": ["39"],
+  "Castilla y León": ["05", "09", "24", "34", "37", "40", "42", "47", "49"], "Castilla-La Mancha": ["02", "13", "16", "19", "45"],
+  "Cataluña": ["08", "17", "25", "43"], "Comunitat Valenciana": ["03", "12", "46"], "Extremadura": ["06", "10"],
+  "Galicia": ["15", "27", "32", "36"], "Madrid": ["28"], "Murcia": ["30"], "Navarra": ["31"], "País Vasco": ["01", "20", "48"],
+  "La Rioja": ["26"], "Ceuta": ["51"], "Melilla": ["52"],
+};
+const COMUNIDAD_DE_PROVINCIA = new Map(Object.entries(PROVINCIAS_DE_COMUNIDAD).flatMap(([c, ps]) => ps.map((p) => [p, c])));
+
+/** La comunidad de una provincia, por su código del INE. */
+export function comunidadDeProvincia(codigo) {
+  return COMUNIDAD_DE_PROVINCIA.get(codigo) ?? null;
+}
+
 /** Agrupa los textos de una página en filas por coordenada vertical (`y0`). */
 function filasDe(pagina, tolerancia = 3.2) {
   const filas = [];
@@ -196,7 +211,6 @@ function filasTablaAnexo(paginas, desdePagina, inicioRe) {
 function leerTablaTerritorial(filas, etiqueta) {
   comprueba(filas.length > 0, `falta ${etiqueta}`);
   let colM = null, colC = null;
-  let ccaa = null;
   let provPendiente = null;
   const provincias = [];
   let totales = null;
@@ -228,12 +242,8 @@ function leerTablaTerritorial(filas, etiqueta) {
       break;
     }
 
-    if (ccaaTxt) {
-      const norm = normalizarComunidad(ccaaTxt);
-      if (norm) ccaa = norm;
-      // Si el nombre de la CCAA ocupa dos líneas (p.ej. «COMUNIDAD FORAL DE» / «NAVARRA»), seguimos
-    }
-
+    // La comunidad sale de la provincia, no de su columna: «COMUNIDAD FORAL DE» / «NAVARRA» o «CIUDAD AUTÓNOMA DE» /
+    // «MELILLA» ocupan dos líneas, y la provincia está en la primera, cuando aún no se sabe cuál es.
     if (provTxt && /^Total$/i.test(provTxt)) {
       provPendiente = null;
       continue;
@@ -245,8 +255,8 @@ function leerTablaTerritorial(filas, etiqueta) {
           // Segunda línea de una provincia cuyo número estaba en la línea anterior (p.ej. «Santa Cruz de» / nums / «Tenerife»)
           const nombreCompleto = limpia(`${provPendiente.texto} ${provTxt}`);
           const cod = codigoProvinciaDe(nombreCompleto);
-          comprueba(cod && ccaa, `provincia desconocida en ${etiqueta}`);
-          provincias.push({ ccaa, provCodigo: cod, maritimas: provPendiente.mar, continentales: provPendiente.con });
+          comprueba(cod, `provincia desconocida en ${etiqueta}`);
+          provincias.push({ ccaa: comunidadDeProvincia(cod), provCodigo: cod, maritimas: provPendiente.mar, continentales: provPendiente.con });
           provPendiente = null;
         } else {
           provPendiente = { texto: provPendiente ? limpia(`${provPendiente.texto} ${provTxt}`) : provTxt, nums: false };
@@ -265,8 +275,8 @@ function leerTablaTerritorial(filas, etiqueta) {
 
     const nombre = provTxt ? (provPendiente && !provPendiente.nums ? limpia(`${provPendiente.texto} ${provTxt}`) : provTxt) : provPendiente?.texto ?? "";
     const cod = codigoProvinciaDe(nombre);
-    if (cod && ccaa) {
-      provincias.push({ ccaa, provCodigo: cod, maritimas: mar, continentales: con });
+    if (cod) {
+      provincias.push({ ccaa: comunidadDeProvincia(cod), provCodigo: cod, maritimas: mar, continentales: con });
       provPendiente = null;
     } else if (nombre) {
       // Caso «Santa Cruz de» (con o sin números en la misma línea) + «Tenerife» en la fila siguiente
@@ -630,8 +640,7 @@ export function validarAguasBano(dato) {
   comprueba(Array.isArray(dato.zonasPorProvincia) && dato.zonasPorProvincia.length >= 1, "faltan zonas de baño por provincia");
   for (const z of dato.zonasPorProvincia) {
     comprueba(
-      normalizarComunidad(z?.ccaa) === z?.ccaa &&
-      nombreProvinciaDe(z?.provCodigo) &&
+      nombreProvinciaDe(z?.provCodigo) && comunidadDeProvincia(z.provCodigo) === z.ccaa &&
       esEntero(z?.maritimas) && esEntero(z?.continentales),
       "fila de zonas de baño por provincia inválida",
     );
@@ -659,7 +668,7 @@ export function validarAguasBano(dato) {
     comprueba(
       CODIGO_PM.test(p?.codigo) &&
       !vistos.has(p.codigo) &&
-      normalizarComunidad(p?.ccaa) === p?.ccaa &&
+      p?.ccaa && comunidadDeProvincia(p.provCodigo) === p.ccaa &&
       nombreProvinciaDe(p?.provCodigo) &&
       (p?.tipo === "M" || p?.tipo === "C") &&
       typeof p?.municipio === "string" && p.municipio.trim() &&

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ENLACE_AGUAS_BANO,
-  extraerAguasBano,
+  comunidadDeProvincia, extraerAguasBano,
   leerAguasBanoGrabado,
   reducirAguasBano,
   validarAguasBano,
@@ -155,6 +155,14 @@ describe("extractor de aguas de baño (datos sintéticos inventados)", () => {
     await expect(reducirAguasBano(Buffer.from("no es un pdf"))).rejects.toThrow(/no es un PDF/);
     expect(() => leerAguasBanoGrabado(Buffer.from("{roto"))).toThrow(/incompleto/);
     expect(() => validarAguasBano({ temporada: 2025, puntos: [] })).toThrow(/Aguas de baño/);
+  });
+
+  it("saca la comunidad de la provincia, también cuando su nombre ocupa dos líneas en el informe", () => {
+    expect(Array.from({ length: 52 }, (_, i) => comunidadDeProvincia(String(i + 1).padStart(2, "0"))).every(Boolean)).toBe(true);
+    expect(["31", "51", "52", "30", "26"].map(comunidadDeProvincia)).toEqual(["Navarra", "Ceuta", "Melilla", "Murcia", "La Rioja"]);
+    const extracto = extraerAguasBano(paginasInventadas());
+    const cambiada = { ...extracto, zonasPorProvincia: extracto.zonasPorProvincia.map((z) => ({ ...z, ccaa: "Murcia" })) };
+    expect(() => validarAguasBano(cambiada)).toThrow(/zonas de baño por provincia/);
   });
 
   it("reconoce el enlace oficial del informe anual en la página de publicaciones de Sanidad", () => {
