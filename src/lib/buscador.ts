@@ -50,6 +50,7 @@ const TAMBIEN: Record<string, string> = {
   "andalucia-viviendas-turisticas": "vut vft pisos turísticos apartamentos vacacionales alquiler turístico andalucía openrta rta málaga marbella mijas cádiz sevilla granada almería huelva córdoba jaén junta de andalucía",
   "traspasos-comunidades": "transferencias competencias autonomías comunidades autónomas ceuta melilla estado política territorial mptmd comisiones mixtas",
   "aguas-de-bano": "playas ríos lagos embalses baño calidad sanitaria náyade sanidad excelente buena suficiente insuficiente sin calificar puntos de muestreo zonas de baño marítimas continentales",
+  emisiones: "gases efecto invernadero gei co2 metano óxido nitroso cambio climático mitinventario lulucf emisiones sector energía residuos agricultura",
   defunciones: "muertes fallecidos",
   metro: "pisos casas vivienda",
   alquiler: "pisos casas vivienda",

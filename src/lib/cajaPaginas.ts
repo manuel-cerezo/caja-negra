@@ -18,6 +18,23 @@ export interface TextoPagina {
 }
 
 export const TEXTOS: Record<string, TextoPagina> = {
+  emisiones: {
+    h1: "Emisiones de gases de efecto invernadero en España",
+    titulo: "Emisiones de gases de efecto invernadero por año y sector",
+    descripcion: "Emisiones de gases de efecto invernadero de España por año y sector, con y sin usos de la tierra, y cómo cambia una misma cifra entre ediciones del Inventario Nacional del MITECO.",
+    lema: "Cuánto emite España cada año, por sector, y cómo se revisan las cifras de un mismo año entre ediciones del inventario.",
+    notas: [
+      ["Edición y año no son lo mismo.", "El Ministerio publica una edición nueva cada año con toda la serie histórica reestimada. Por eso una misma cifra de un año puede cambiar cuando sale otra edición; la página compara las ediciones comparables sin presentar una metodología distinta como un cambio real."],
+      ["Con y sin usos de la tierra.", "El total sin LULUCF (emisiones brutas) suma Energía, Procesos industriales, Agricultura y Residuos. El total con LULUCF añade el sector de usos de la tierra y selvicultura, que puede ser negativo cuando absorbe más de lo que emite. Van siempre separados."],
+      ["Unidad y potenciales de calentamiento.", "Las cifras están en kt de CO2 equivalente (kt CO2-eq; 1.000 kt = 1 Mt). Los potenciales de calentamiento de cada edición son el cociente entre las columnas CO2EQ y EM del libro oficial. Si cambian entre ediciones, se avisa y no se presenta la diferencia como una revisión real."],
+      ["El avance anual es provisional.", "El Ministerio publica un avance del año siguiente antes de la edición del inventario. Solo se muestra aparte, marcado como avance, cuando sus totales coinciden con el año de referencia de la edición; su desglose por sectores usa otra agrupación y no se mezcla."],
+      ["Extracto agregado en memoria.", "El libro oficial se lee en memoria y solo se guarda un extracto agregado por año, sector y gas, sin conservar el archivo original ni sus propiedades."],
+    ],
+    origen: "Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), Inventario Nacional de Gases de Efecto Invernadero. Hemos agregado las filas por año, sector y gas, comprobado que los sectores suman el total y calculado los potenciales de calentamiento a partir del cociente entre CO2-eq y gas.",
+    ficha: "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/sistema-espanol-de-inventario-sei-/inventario-gases-efecto-invernadero.html",
+    condiciones: "https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html",
+    extracto: true,
+  },
   "problemas-espana": {
     h1: "Principales problemas de España",
     titulo: "Principales problemas de España según el CIS",

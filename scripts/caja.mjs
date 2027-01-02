@@ -13,6 +13,8 @@ import { FUENTE_CIS, leerBarometroGrabado } from "../grabador/cis.mjs";
 import { problemasCis, SLUG_CIS } from "./caja-cis.mjs";
 import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "../grabador/mapa-cosechas.mjs";
 import { cosechasMapa, SLUG_COSECHAS } from "./caja-cosechas.mjs";
+import { FUENTE_EMISIONES, FUENTE_EMISIONES_AVANCE, leerAvanceGeiGrabado, leerEmisionesGeiGrabado } from "../grabador/emisiones-gei.mjs";
+import { emisionesGei, SLUG_EMISIONES } from "./caja-emisiones.mjs";
 import { FUENTES_EMAL } from "../grabador/emal.mjs";
 import { alquilerEuskadi } from "./caja-emal.mjs";
 import { unzipSync } from "fflate";
@@ -484,6 +486,14 @@ export const PAGINAS = [
         publicada,
         modificado: modificado?.(FUENTE_MAPA_COSECHAS),
       }),
+  },
+  {
+    slug: SLUG_EMISIONES,
+    fuentes: [FUENTE_EMISIONES, FUENTE_EMISIONES_AVANCE],
+    haz: ({ todos, publicada }) => emisionesGei(todos(FUENTE_EMISIONES).map(leerEmisionesGeiGrabado), {
+      avances: todos(FUENTE_EMISIONES_AVANCE).map(leerAvanceGeiGrabado),
+      publicada,
+    }),
   },
   { slug: "nacimientos", fuentes: ["justicia-nacimientos"], haz: ({ cada }) => nacimientos(...cada("justicia-nacimientos").map((p) => utf8(p.bytes()))) },
   { slug: "matrimonios", fuentes: ["justicia-matrimonios"], haz: ({ cada }) => matrimonios(...cada("justicia-matrimonios").map((p) => utf8(p.bytes()))) },

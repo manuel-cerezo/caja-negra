@@ -77,7 +77,7 @@ export function parada(id, hasta, hoy) {
  * Sin `hoy`, los plazos se cuentan hasta la última noche grabada.
  */
 export function lista(lee, hoy = lee("cambios").noches[0].noche) {
-  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "cosechas", "canarias-alojamiento", "cine-espanol", "empleo-publico", "delitos-cataluna", "problemas-espana", "trafico-navarra", "fgc-viajeros", "baleares-poblacion", "valencia-viviendas-turisticas", "andalucia-viviendas-turisticas", "traspasos-comunidades", "aguas-de-bano", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
+  const ind = lee("indicadores"), caja = Object.fromEntries(["comida", "vivienda-comunidades", "alquiler-cataluna", "alquiler-euskadi", "contratos", "deuda-publica", "impuestos", "comercio-exterior", "cosechas", "emisiones", "canarias-alojamiento", "cine-espanol", "empleo-publico", "delitos-cataluna", "problemas-espana", "trafico-navarra", "fgc-viajeros", "baleares-poblacion", "valencia-viviendas-turisticas", "andalucia-viviendas-turisticas", "traspasos-comunidades", "aguas-de-bano", "lista-de-espera", "lista-de-espera-comunidades", "aire-cataluna", "aire-euskadi", "recetas", "abortos", "hospitales", "gasto-sanitario", "compraventas-vivienda", "precio-suelo", "construccion-vivienda", "precios-alimentos", "nacimientos", "matrimonios", "nacionalidades", "dependencia", "pensiones", "ingreso-minimo-vital", "universidades", "cifras"].map((f) => [f, lee(`caja/${f}`)]));
   /** De una serie [[periodo, valor]]. */
   const de = (serie, d, k = 48, por = 1) => { const [p, v] = ult(serie); return { cifra: n(v / por, d), hasta: p, serie: redondo(serie.map((x) => x[1]), k) }; };
   /** De dos listas a la par. */
@@ -195,6 +195,9 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["aire-cataluna", "Aire de Cataluña", "Dióxido de nitrógeno, media de un día", "Generalitat", deCaja("aire-cataluna"), "µg/m³", ["cat-aire"], "/aire-cataluna"],
       ["aire-euskadi", "Aire de Euskadi", "Dióxido de nitrógeno, media de un día", "Gobierno Vasco", deCaja("aire-euskadi"), "µg/m³", ["euskadi-aire"], "/aire-euskadi"],
       ["terremotos", "Terremotos", "Los de los últimos 30 días", "Instituto Geográfico Nacional", { cifra: n(ter.cuantos), hasta: ter.hasta, serie: ter.porDia }, "", ["ign-terremotos"], "/terremotos"],
+    ]],
+    ["Clima", [
+      ["emisiones", "Emisiones de gases de efecto invernadero", "Emisiones brutas por año y sector, y revisión entre ediciones", "MITECO", deCaja("emisiones", 0, 0, 48), "kt CO2-eq", ["miteco-emisiones-gei", "miteco-emisiones-gei-avance"], "/emisiones"],
     ]],
     ["Opinión pública", [
       ["problemas-espana", "Principales problemas de España", `Menciones: ${caja["problemas-espana"].cifras[0].texto}`, "CIS", deCaja("problemas-espana", 0, 0, 48), "%", ["cis-problemas"], "/problemas-espana"],
