@@ -595,8 +595,8 @@ export const TEXTOS: Record<string, TextoPagina> = {
   },
   "cuentas-publicas": {
     h1: "Cuentas públicas de la Administración Central",
-    titulo: "Ingresos, gastos y saldo no financiero de la Administración Central",
-    descripcion: "Ingresos y gastos no financieros y saldo (capacidad o necesidad de financiación) de la Administración Central, mes a mes, con datos de contabilidad nacional del Ministerio de Hacienda.",
+    titulo: "Ingresos, gastos y saldo de la Administración Central",
+    descripcion: "Ingresos, gastos y saldo no financiero de la Administración Central, mes a mes, en contabilidad nacional, con datos del Ministerio de Hacienda.",
     lema: "Lo que ingresa y lo que gasta la Administración Central cada mes, y si le sobra o le falta, en contabilidad nacional.",
     notas: [
       ["Es contabilidad nacional, no caja.", "Son los recursos y empleos no financieros de la Administración Central (sector S.1311) en contabilidad nacional CNFRE2024 (SEC 2010). No es la recaudación tributaria de la Agencia Tributaria, que se calcula en criterio de caja y con otro ámbito, ni el déficit del conjunto de las administraciones públicas; no se suman entre sí."],
