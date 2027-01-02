@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { compararLecturas } from "./comparar.mjs";
+import { LECTORES } from "./lectores.mjs";
 import {
+  FUENTE_IGUALDAD,
   IGUALDAD_BOLETINES,
   listarPaginasIgualdad,
   listarResumenesIgualdad,
@@ -87,6 +90,31 @@ describe("el resumen mensual de Igualdad (OD-126)", () => {
     const dato = leerResumenIgualdad(paginas());
     expect(leerResumenIgualdadGrabado(Buffer.from(JSON.stringify(dato)))).toEqual(dato);
     expect(() => leerResumenIgualdadGrabado(Buffer.from("{"))).toThrow("grabación JSON incompleta");
+  });
+
+  it("ignora el número de página al pie y el comparador distingue corrección de mes nuevo", () => {
+    const [base] = paginas();
+    const [antes, despues] = base.texts[0].str.split("Durante el mes de marzo de 2026 se han cometido");
+    const conPie = [
+      { texts: [{ str: `${antes}Durante el mes de marzo de 2026 se han`, x0: 0, y0: 0, x1: 100, y1: 10 }, { str: "2", x0: 534, y0: 782, x1: 540, y1: 792 }] },
+      { texts: [{ str: `cometido${despues}`, x0: 0, y0: 0, x1: 100, y1: 10 }] },
+    ];
+    // La sección de víctimas queda partida; el número de página no debe colarse en el texto.
+    const dato = leerResumenIgualdad(conPie);
+    expect(dato.victimas.mes).toBe(3);
+
+    const lector = LECTORES[FUENTE_IGUALDAD];
+    const l1 = lector(Buffer.from(JSON.stringify(dato)));
+    expect(l1.foto).toBe(true);
+    expect(l1.filas.get("llamadas.mes")).toEqual([[8500], "2026-03", null, false]);
+    const corregida = { ...dato, llamadas: { ...dato.llamadas, mes: 8600 } };
+    const r1 = compararLecturas(l1, lector(Buffer.from(JSON.stringify(corregida))));
+    expect(r1.recuentos).toEqual({ corregida: 1 });
+    expect(r1.cambios[0]).toMatchObject({ clave: "llamadas.mes", antes: 8500, ahora: 8600 });
+    const nuevoMes = { ...dato, mes: "2026-04", victimas: { mes: 4, ano: 14, desde2003: 1401 }, llamadas: { mes: 9000, desde2007: 1409000 }, atenpro: { ...dato.atenpro, usuariasActivas: 20100 } };
+    const r2 = compararLecturas(l1, lector(Buffer.from(JSON.stringify(nuevoMes))));
+    expect(Object.keys(r2.recuentos)).toEqual(["actualizada"]);
+    expect(r2.recuentos.actualizada).toBe(6);
   });
 });
 

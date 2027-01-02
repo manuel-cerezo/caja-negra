@@ -47,7 +47,10 @@ function numeroDe(texto) {
 
 function textoDePaginas(paginas) {
   return (paginas ?? []).map((pagina) => {
-    const textos = [...(pagina?.texts ?? [])];
+    const textos = [...(pagina?.texts ?? [])].filter((t) =>
+      // El número de página va solo, centrado al pie (y0 ≈ 782 en estos PDFs).
+      !(Number.isFinite(t.y0) && t.y0 >= 775 && t.y0 <= 790 && /^\d{1,2}$/.test(String(t.str).trim()))
+    );
     if (textos.every((t) => Number.isFinite(t.y0) && Number.isFinite(t.x0))) {
       textos.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
     }

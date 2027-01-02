@@ -16,6 +16,7 @@ import { reducirViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
 import { AVISO_CIS, CITA_CIS, FUENTE_CIS, extraerBarometroCis, fichaBarometroCis, localizarBarometroCis, validarBarometroCis } from "./cis.mjs";
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
+import { CITA_IGUALDAD, FUENTE_IGUALDAD, IGUALDAD_AVISO, IGUALDAD_BOLETINES, prepararResumenIgualdad, reducirResumenIgualdad } from "./igualdad.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
@@ -99,6 +100,20 @@ const FIJAS = [
   { id: "mivau-precio-suelo", nombre: "Precio medio del suelo urbano", ...MIVAU, usa: "/precio-suelo", url: mivauCsv("004"), contiene: "PRECIO_MEDIO_SUELO_EUR_M2" },
   { id: "mivau-construccion", nombre: "Viviendas iniciadas y terminadas por provincia", ...MIVAU, usa: "/construccion-vivienda", url: mivauCsv("005"), contiene: "NUM_VIVIENDAS" },
   { id: "mapa-precios-alimentos", nombre: "Precios semanales de alimentos frescos (origen y Mercasa)", ...MAPA, usa: "/precios-alimentos", tipo: "zip", url: MAPA_PRECIOS },
+  {
+    id: FUENTE_IGUALDAD,
+    nombre: "Violencia contra las mujeres: 016, víctimas mortales y ATENPRO (extracto agregado)",
+    organismo: "Ministerio de Igualdad",
+    condiciones: `${CITA_IGUALDAD} Aviso legal: reutilización autorizada citando la fuente y mencionando la fecha de la última actualización de los documentos. ${IGUALDAD_AVISO}`,
+    usa: "/violencia-genero",
+    tipo: "pdf",
+    pausa: 10,
+    topeMB: 5,
+    sinRedirecciones: true,
+    pagina: IGUALDAD_BOLETINES,
+    prepara: prepararResumenIgualdad,
+    reducir: reducirResumenIgualdad,
+  },
   { id: "dgt-24h", nombre: "Muertos en carretera, informe diario", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-CC.pdf` },
   { id: "dgt-24h-provincias", nombre: "Muertos en carretera, informe diario por provincias", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-PROV.pdf` },
   { id: "eurostat-paro", nombre: "Paro en España y la UE", ...EUROSTAT, usa: "/europa", url: eurostat("une_rt_m", [...ESPANA_Y_UE, ["sex", "T"], ["unit", "PC_ACT"], ["s_adj", "SA"]]) },
