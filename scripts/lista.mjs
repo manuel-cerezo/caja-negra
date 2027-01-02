@@ -195,9 +195,7 @@ export function lista(lee, hoy = lee("cambios").noches[0].noche) {
       ["aire-cataluna", "Aire de Cataluña", "Dióxido de nitrógeno, media de un día", "Generalitat", deCaja("aire-cataluna"), "µg/m³", ["cat-aire"], "/aire-cataluna"],
       ["aire-euskadi", "Aire de Euskadi", "Dióxido de nitrógeno, media de un día", "Gobierno Vasco", deCaja("aire-euskadi"), "µg/m³", ["euskadi-aire"], "/aire-euskadi"],
       ["terremotos", "Terremotos", "Los de los últimos 30 días", "Instituto Geográfico Nacional", { cifra: n(ter.cuantos), hasta: ter.hasta, serie: ter.porDia }, "", ["ign-terremotos"], "/terremotos"],
-    ]],
-    ["Clima", [
-      ["emisiones", "Emisiones de gases de efecto invernadero", "Emisiones brutas por año y sector, y revisión entre ediciones", "MITECO", deCaja("emisiones", 0, 0, 48), "kt CO2-eq", ["miteco-emisiones-gei", "miteco-emisiones-gei-avance"], "/emisiones"],
+      ["emisiones", "Emisiones de gases de efecto invernadero", "Emisiones brutas por año y sector, y revisión entre ediciones", "MITECO", deCaja("emisiones", 0, 0, 48), "miles de t", ["miteco-emisiones-gei", "miteco-emisiones-gei-avance"], "/emisiones"],
     ]],
     ["Opinión pública", [
       ["problemas-espana", "Principales problemas de España", `Menciones: ${caja["problemas-espana"].cifras[0].texto}`, "CIS", deCaja("problemas-espana", 0, 0, 48), "%", ["cis-problemas"], "/problemas-espana"],

@@ -8,7 +8,7 @@ import { FUENTE_EMISIONES, FUENTE_EMISIONES_AVANCE, validarAvanceGei, validarEmi
 import { exige, redondea } from "./caja-comun.mjs";
 
 export const SLUG_EMISIONES = "emisiones";
-const NOMBRE_SECTOR = new Map([[1, "Energía"], [2, "Procesos industriales"], [3, "Agricultura"], [5, "Residuos"], [4, "LULUCF"]]);
+const NOMBRE_SECTOR = new Map([[1, "Energía"], [2, "Industria"], [3, "Agricultura"], [5, "Residuos"], [4, "Bosques y suelos"]]);
 const ORDEN_SECTORES = [1, 2, 3, 5, 4];
 
 const totales = (e) => {
@@ -60,27 +60,28 @@ export function emisionesGei(extractos, { avances = [], publicada } = {}) {
     && Math.abs(tUltima.con[iUlt] - compatible.netas[String(ultimoAnio)]) <= 1
     ? compatible : null;
 
+  const millones = (v) => redondea(v / 1000, 1);
   const cifras = [
-    { valor: tUltima.sin[iUlt], decimales: 1, unidad: "kt CO2-eq", texto: `emisiones brutas en ${ultimoAnio} (sin usos de la tierra)` },
-    { valor: tUltima.lulu[iUlt], decimales: 1, unidad: "kt CO2-eq", texto: `usos de la tierra (LULUCF) en ${ultimoAnio}; en negativo, absorben` },
-    { valor: tUltima.con[iUlt], decimales: 1, unidad: "kt CO2-eq", texto: `emisiones netas en ${ultimoAnio} (con LULUCF)` },
+    { valor: millones(tUltima.sin[iUlt]), decimales: 1, unidad: "millones de t", texto: `de gases de efecto invernadero emitidos en ${ultimoAnio}, sin contar bosques y suelos` },
+    { valor: millones(-tUltima.lulu[iUlt]), decimales: 1, unidad: "millones de t", texto: tUltima.lulu[iUlt] < 0 ? `absorbidos por bosques y suelos en ${ultimoAnio}` : `de balance de bosques y suelos en ${ultimoAnio}; en negativo, emiten` },
+    { valor: millones(tUltima.con[iUlt]), decimales: 1, unidad: "millones de t", texto: `netos en ${ultimoAnio}, descontado lo que absorben` },
   ];
 
   const periodos = ultima.anios.map(String);
   const graficos = [
     {
-      titulo: "Emisiones por año, con y sin usos de la tierra",
-      nota: `Emisiones de gases de efecto invernadero de España en kt de CO2 equivalente. La línea sin LULUCF son las emisiones brutas; la que incluye LULUCF resta las absorciones de usos de la tierra y selvicultura. Edición ${ultima.edicion}.`,
-      periodos, unidad: "kt CO2-eq", decimales: 0, desdeCero: false,
+      titulo: "Emisiones por año, brutas y netas",
+      nota: `Miles de toneladas de CO₂ equivalente. Las netas descuentan lo que absorben los bosques y los suelos. El eje no empieza en cero. Edición ${ultima.edicion}.`,
+      periodos, unidad: "miles de t", decimales: 0, desdeCero: false,
       series: [
-        { nombre: "Sin LULUCF (brutas)", valores: tUltima.sin },
-        { nombre: "Con LULUCF (netas)", valores: tUltima.con },
+        { nombre: "Brutas", valores: tUltima.sin },
+        { nombre: "Netas", valores: tUltima.con },
       ],
     },
     {
       titulo: "Emisiones por sector",
-      nota: `Emisiones de cada sector IPCC en kt de CO2 equivalente según la edición ${ultima.edicion}. El sector LULUCF puede ser negativo: son absorciones.`,
-      periodos, unidad: "kt CO2-eq", decimales: 0, desdeCero: false,
+      nota: `Miles de toneladas de CO₂ equivalente, edición ${ultima.edicion}. Bosques y suelos salen en negativo porque absorben más de lo que emiten.`,
+      periodos, unidad: "miles de t", decimales: 0, desdeCero: false,
       series: ORDEN_SECTORES.map((codigo) => {
         const s = ultima.sectores.find((x) => x.codigo === codigo);
         return { nombre: NOMBRE_SECTOR.get(codigo) ?? s.nombre, valores: s.co2eq };
@@ -93,16 +94,16 @@ export function emisionesGei(extractos, { avances = [], publicada } = {}) {
   const sector = (codigo) => ultima.sectores.find((s) => s.codigo === codigo).co2eq;
   tablas.push({
     titulo: `Emisiones por año y sector (edición ${ultima.edicion})`,
-    nota: `Todas las cifras en kt de CO2 equivalente (kt CO2-eq; 1.000 kt = 1 Mt). Los sectores sin LULUCF son Energía (1), Procesos industriales (2), Agricultura (3) y Residuos (5); sus emisiones suman el total sin LULUCF. El LULUCF (sector 4) va aparte y puede ser negativo. La suma de los cinco sectores coincide con el total con LULUCF.`,
+    nota: "Miles de toneladas de CO₂ equivalente. Energía, industria, agricultura y residuos suman las emisiones brutas. Con bosques y suelos (sector LULUCF del inventario) salen las netas.",
     columnas: [
       { id: "ano", nombre: "Año", texto: true },
-      { id: "energia", nombre: "Energía", decimales: 1 },
-      { id: "industria", nombre: "Procesos industriales", decimales: 1 },
-      { id: "agricultura", nombre: "Agricultura", decimales: 1 },
-      { id: "residuos", nombre: "Residuos", decimales: 1 },
-      { id: "sinLulu", nombre: "Total sin LULUCF", decimales: 1 },
-      { id: "lulu", nombre: "LULUCF", decimales: 1 },
-      { id: "conLulu", nombre: "Total con LULUCF", decimales: 1 },
+      { id: "energia", nombre: "Energía", decimales: 0 },
+      { id: "industria", nombre: "Industria", decimales: 0 },
+      { id: "agricultura", nombre: "Agricultura", decimales: 0 },
+      { id: "residuos", nombre: "Residuos", decimales: 0 },
+      { id: "sinLulu", nombre: "Brutas", decimales: 0 },
+      { id: "lulu", nombre: "Bosques y suelos", decimales: 0 },
+      { id: "conLulu", nombre: "Netas", decimales: 0 },
     ],
     filas: ultima.anios.map((ano, i) => [
       String(ano), sector(1)[i], sector(2)[i], sector(3)[i], sector(5)[i], tUltima.sin[i], tUltima.lulu[i], tUltima.con[i],
@@ -116,19 +117,19 @@ export function emisionesGei(extractos, { avances = [], publicada } = {}) {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"));
   tablas.push({
     titulo: `Emisiones por gas (${ultimoAnio}, edición ${ultima.edicion})`,
-    nota: "Emisiones brutas sin LULUCF en kt de CO2 equivalente y porcentaje sobre el total sin LULUCF. La tabla oficial usa 19 nombres de gas; los gases fluorados van por compuesto.",
+    nota: "Emisiones brutas en miles de toneladas de CO₂ equivalente. Los gases fluorados van por compuesto.",
     columnas: [
       { id: "gas", nombre: "Gas", texto: true },
       { id: "valor", nombre: "Emisiones", decimales: 1 },
       { id: "parte", nombre: "Del total", unidad: "%", decimales: 1 },
     ],
     filas: gasesUltimo,
-    pie: ["Total sin LULUCF", tUltima.sin[iUlt], tUltima.sin[iUlt] ? 100 : null],
+    pie: ["Total bruto", tUltima.sin[iUlt], tUltima.sin[iUlt] ? 100 : null],
     orden: "valor",
   });
 
   // Potenciales de calentamiento de cada edición, deducidos del cociente CO2EQ/EM.
-  let textoPotenciales = "Potenciales de calentamiento en kt de CO2 equivalente por kt de gas, deducidos del cociente entre las columnas CO2EQ y EM del libro oficial. HFC-PFC es una fila agregada que repite la misma cifra en ambas columnas: no tiene un potencial único y sale como «sin dato».";
+  let textoPotenciales = "Cuántas toneladas de CO₂ calientan lo mismo que una tonelada de cada gas. Las calculamos con el cociente entre las columnas CO2EQ y EM del libro oficial. HFC-PFC es una fila agregada que repite la misma cifra en ambas columnas: no tiene un potencial único y sale como «sin dato».";
   let hayCambioPotenciales = false;
   for (let i = 1; i < ediciones.length; i++) {
     const cambios = diffPotenciales(ediciones[i - 1], ediciones[i]);
@@ -160,20 +161,20 @@ export function emisionesGei(extractos, { avances = [], publicada } = {}) {
       const difsSin = comunes.map((ano) => redondea(tUltima.sin[iUltAno(ano)] - tAnt.sin[iAnt(ano)], 1));
       graficos.push({
         titulo: `Revisión de un mismo año entre las ediciones ${anterior.edicion} y ${ultima.edicion}`,
-        nota: `Diferencia en kt de CO2 equivalente de las emisiones brutas (sin LULUCF) de cada año entre la última edición y la anterior. Positiva significa que la edición nueva publica más emisiones para ese mismo año. Ambas ediciones usan los mismos potenciales de calentamiento.`,
-        periodos: comunes.map(String), unidad: "kt CO2-eq", decimales: 0, desdeCero: true,
+        nota: `Diferencia en miles de toneladas de CO₂ equivalente de las emisiones brutas de cada año entre la última edición y la anterior. Positiva significa que la edición nueva publica más emisiones para ese mismo año. Ambas ediciones usan los mismos potenciales de calentamiento.`,
+        periodos: comunes.map(String), unidad: "miles de t", decimales: 0, desdeCero: true,
         series: [{ nombre: `Diferencia (${ultima.edicion} − ${anterior.edicion})`, valores: difsSin }],
       });
       tablas.push({
         titulo: `Cambio de un mismo año entre las ediciones ${anterior.edicion} y ${ultima.edicion}`,
-        nota: `Cifras en kt de CO2 equivalente. La diferencia es la edición ${ultima.edicion} menos la ${anterior.edicion}; el porcentaje se calcula sobre la cifra de la edición anterior. Solo se muestran los años presentes en las dos ediciones y los potenciales de calentamiento son iguales.`,
+        nota: `Miles de toneladas de CO₂ equivalente. La diferencia es la edición ${ultima.edicion} menos la ${anterior.edicion}; el porcentaje se calcula sobre la cifra de la edición anterior. Solo se muestran los años presentes en las dos ediciones y los potenciales de calentamiento son iguales.`,
         columnas: [
           { id: "ano", nombre: "Año", texto: true },
-          { id: "antes", nombre: `Sin LULUCF (${anterior.edicion})`, decimales: 1 },
-          { id: "ahora", nombre: `Sin LULUCF (${ultima.edicion})`, decimales: 1 },
+          { id: "antes", nombre: `Brutas (${anterior.edicion})`, decimales: 1 },
+          { id: "ahora", nombre: `Brutas (${ultima.edicion})`, decimales: 1 },
           { id: "dif", nombre: "Diferencia", decimales: 1 },
           { id: "difpct", nombre: "Diferencia", unidad: "%", decimales: 2, signo: true },
-          { id: "luluDif", nombre: "Diferencia LULUCF", decimales: 1 },
+          { id: "luluDif", nombre: "Diferencia en bosques y suelos", decimales: 1 },
         ],
         filas: [...comunes].reverse().map((ano) => {
           const ia = iAnt(ano), iu = iUltAno(ano), antes = tAnt.sin[ia], ahora = tUltima.sin[iu], dif = redondea(ahora - antes, 1);
@@ -207,13 +208,13 @@ export function emisionesGei(extractos, { avances = [], publicada } = {}) {
     const ref = ultimoAnio, anioNuevo = avance.anio;
     tablas.push({
       titulo: `Avance anual de ${anioNuevo}`,
-      nota: `El avance anual es provisional y se publica antes de la edición del inventario. Solo mostramos los totales, porque su desglose por sectores usa una agrupación distinta a la de la tabla del inventario. Los valores de ${ref} coinciden con los de la edición ${ultima.edicion}.`,
+      nota: `En miles de toneladas de CO₂ equivalente. El avance anual es provisional y se publica antes de la edición del inventario. Solo mostramos los totales, porque su desglose por sectores usa una agrupación distinta a la de la tabla del inventario. Los valores de ${ref} coinciden con los de la edición ${ultima.edicion}.`,
       columnas: [
         { id: "ano", nombre: "Año", texto: true },
         { id: "tipo", nombre: "Origen", texto: true },
-        { id: "sinLulu", nombre: "Sin LULUCF", decimales: 1 },
-        { id: "lulu", nombre: "LULUCF", decimales: 1 },
-        { id: "conLulu", nombre: "Con LULUCF", decimales: 1 },
+        { id: "sinLulu", nombre: "Brutas", decimales: 0 },
+        { id: "lulu", nombre: "Bosques y suelos", decimales: 0 },
+        { id: "conLulu", nombre: "Netas", decimales: 0 },
       ],
       filas: [
         [String(ref), `Edición ${ultima.edicion}`, tUltima.sin[iUlt], tUltima.lulu[iUlt], tUltima.con[iUlt]],

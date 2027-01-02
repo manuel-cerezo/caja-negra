@@ -54,10 +54,10 @@ describe("emisionesGei (OD-122)", () => {
     expect(pagina.hasta).toBe("2009");
     expect(pagina.actualizado).toBe("2026-03-12");
     expect(pagina.cifras.map((c) => [c.unidad, c.valor])).toEqual([
-      ["kt CO2-eq", 160650], ["kt CO2-eq", -35700], ["kt CO2-eq", 124950],
+      ["millones de t", 160.7], ["millones de t", 35.7], ["millones de t", 125],
     ]);
     expect(pagina.graficos).toHaveLength(2);
-    expect(pagina.graficos[0].series.map((s) => s.nombre)).toEqual(["Sin LULUCF (brutas)", "Con LULUCF (netas)"]);
+    expect(pagina.graficos[0].series.map((s) => s.nombre)).toEqual(["Brutas", "Netas"]);
     expect(pagina.graficos[1].series).toHaveLength(5);
     expect(pagina.tablas.map((t) => t.titulo)).toEqual([
       "Emisiones por año y sector (edición 2026)",
