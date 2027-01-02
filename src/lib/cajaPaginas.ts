@@ -593,6 +593,24 @@ export const TEXTOS: Record<string, TextoPagina> = {
     condiciones: "https://www.sanidad.gob.es/avisoLegal/home.htm",
     extracto: true,
   },
+  "cuentas-publicas": {
+    h1: "Cuentas públicas de la Administración Central",
+    titulo: "Ingresos, gastos y saldo no financiero de la Administración Central",
+    descripcion: "Ingresos y gastos no financieros y saldo (capacidad o necesidad de financiación) de la Administración Central, mes a mes, con datos de contabilidad nacional del Ministerio de Hacienda.",
+    lema: "Lo que ingresa y lo que gasta la Administración Central cada mes, y si le sobra o le falta, en contabilidad nacional.",
+    notas: [
+      ["Es contabilidad nacional, no caja.", "Son los recursos y empleos no financieros de la Administración Central (sector S.1311) en contabilidad nacional CNFRE2024 (SEC 2010). No es la recaudación tributaria de la Agencia Tributaria, que se calcula en criterio de caja y con otro ámbito, ni el déficit del conjunto de las administraciones públicas; no se suman entre sí."],
+      ["Qué entra en la Administración Central.", "El portal ARES la llama «Administración Central» (sector S.1311) e incluye el Estado y sus organismos. No entran las comunidades autónomas, las corporaciones locales ni la Seguridad Social, que van por separado. El Estado por sí solo es otro subsector (S.1311-1)."],
+      ["La fuente publica acumulado desde enero.", "Cada mes del portal ARES es el total desde el 1 de enero hasta ese mes, no la cifra de ese mes suelto. En la página se muestran los acumulados tal cual y también se calcula el mes suelto restando el acumulado del mes anterior; enero es el acumulado de enero. Si la fuente revisa un mes, los meses siguientes calculados cambian."],
+      ["Qué es el saldo no financiero.", "Es la capacidad (+) o necesidad (-) de financiación (código B.9): ingresos no financieros menos gastos no financieros. Con signo menos es déficit; con signo más, superávit. No incluye operaciones financieras."],
+      ["Unidad y comprobación.", "Las cifras están en millones de euros, sin descontar la inflación. El lector comprueba mes a mes que el saldo que publica la fuente coincide exactamente con ingresos menos gastos, y falla si falta algún mes o cambia el formato."],
+      ["Se guarda un extracto, no la respuesta original.", "El portal ARES devuelve en una sola respuesta todas las administraciones y sectores. El grabador la reduce en memoria a un extracto estable con la Administración Central y las tres series de esta página, sin conservar la respuesta original."],
+    ],
+    origen: "Elaboración propia con datos extraídos del sitio web de la Central de Información Económico-Financiera del Ministerio de Hacienda (Portal ARES), «Datos mensuales. Capacidad/Necesidad de Financiación», contabilidad nacional CNFRE2024 (SEC 2010). Hemos calculado las cifras mensuales por diferencia de los acumulados y comprobado que el saldo coincide con ingresos menos gastos.",
+    ficha: "https://buscadorcdi.gob.es/AresPortal/ArbolResultadosMateria/2/47",
+    condiciones: "https://buscadorcdi.gob.es/AresPortal/AvisoLegal",
+    extracto: true,
+  },
 };
 
 export const PAGINAS_CAJA = Object.keys(TEXTOS);

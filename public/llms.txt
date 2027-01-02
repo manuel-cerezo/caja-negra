@@ -71,3 +71,4 @@ Herramientas:
 - [Catálogo](https://cajanegra.manuelcerezo.com/catalogo): todos los datos de la web y sus fuentes
 - [Traspasos a las comunidades](https://cajanegra.manuelcerezo.com/traspasos-comunidades): recuento anual de traspasos aprobados del Estado a las comunidades autónomas y a Ceuta y Melilla desde 1978, con datos del Ministerio de Política Territorial y Memoria Democrática
 - [Aguas de baño](https://cajanegra.manuelcerezo.com/aguas-de-bano): calificación sanitaria oficial de los puntos de muestreo en playas, ríos y lagos de España, censo de zonas de baño y evolución histórica, con datos del Ministerio de Sanidad
+- [Cuentas públicas de la Administración Central](https://cajanegra.manuelcerezo.com/cuentas-publicas): ingresos, gastos y saldo no financiero mensuales en contabilidad nacional (acumulados desde enero y calculados por diferencia), con datos del Ministerio de Hacienda
