@@ -40,6 +40,7 @@ Herramientas:
 - [Pensiones](https://cajanegra.manuelcerezo.com/pensiones): número y pensión media contributiva por provincia y clase, evolución desde 2006 y diferencia entre pensiones y pensionistas, con datos de la Seguridad Social
 - [Tráfico](https://cajanegra.manuelcerezo.com/trafico): los muertos en carretera
 - [Principales problemas de España](https://cajanegra.manuelcerezo.com/problemas-espana): porcentajes mensuales de la pregunta de hasta tres respuestas del barómetro del CIS, con fechas de estudio desde enero de 2024
+- [Violencia de género en cifras](https://cajanegra.manuelcerezo.com/violencia-genero): llamadas al 016, mujeres víctimas mortales y usuarias de ATENPRO cada mes, con datos del Ministerio de Igualdad
 - [Tráfico en Navarra](https://cajanegra.manuelcerezo.com/trafico-navarra): intensidad media diaria (total y pesados) por estación de aforo y carretera, con datos de IDENA (Gobierno de Navarra)
 - [Viajeros de FGC](https://cajanegra.manuelcerezo.com/fgc-viajeros): viajeros mensuales y anuales por línea y estación de Ferrocarrils de la Generalitat de Catalunya (actualización anual), con datos de la Generalitat
 - [Cine español en taquilla](https://cajanegra.manuelcerezo.com/cine-espanol): entradas vendidas y recaudación del cine español en salas de España, evolución anual desde 2016 y películas más vistas, con datos de Rentrak/Comscore publicados por el ICAA

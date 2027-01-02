@@ -13,6 +13,8 @@ export interface TextoPagina {
   relacionada?: { ruta: string; texto: string };
   ficha?: string;
   condiciones?: string;
+  /** True cuando el grabador guarda solo un extracto agregado en memoria y no la copia exacta. */
+  extracto?: boolean;
 }
 
 export const TEXTOS: Record<string, TextoPagina> = {
@@ -30,6 +32,24 @@ export const TEXTOS: Record<string, TextoPagina> = {
     origen: "Origen de los datos: Centro de Investigaciones Sociológicas.",
     ficha: "https://www.cis.es/es/estudios/catalogo?catalogo=estudio",
     condiciones: "https://www.cis.es/es/aviso-legal",
+  },
+  "violencia-genero": {
+    h1: "Violencia de género en cifras",
+    titulo: "Llamadas al 016, víctimas mortales y ATENPRO",
+    descripcion: "Llamadas al 016, mujeres víctimas mortales por violencia de género y usuarias de ATENPRO cada mes, con datos del Ministerio de Igualdad.",
+    lema: "Las llamadas al 016, las mujeres víctimas mortales por violencia de género y las usuarias de ATENPRO, mes a mes.",
+    notas: [
+      ["Tres series, cada una con su definición.", "Llamadas pertinentes al 016: las que el Ministerio cuenta como pertinentes en el mes; no incluyen correo electrónico, WhatsApp ni chat. Mujeres víctimas mortales: feminicidios en la pareja o expareja confirmados en el mes (en los boletines de 2024 se llamaban «mujeres asesinadas por violencia de género»). Usuarias de ATENPRO: personas usuarias activas del Servicio Telefónico de Atención y Protección para Víctimas de Violencia contra las Mujeres el último día del mes."],
+      ["Cifra del mes, acumulada del año y total desde el principio.", "No se restan acumulados para inventar un mes. Las víctimas mortales tienen cifra del mes, acumulado del año y total desde 2003; las llamadas, cifra del mes y total desde septiembre de 2007; ATENPRO, altas y bajas del mes, usuarias activas a fin de mes y total de altas desde 2005. Si el boletín no da una cifra del mes, no se pone."],
+      ["Las víctimas recientes pueden cambiar.", "El Ministerio cuenta solo los casos confirmados. Si un caso se confirma más tarde, la cifra de un mes anterior puede cambiar y un acumulado puede no coincidir con la suma de los meses publicados antes. Por eso se copia cada boletín tal como lo publica."],
+      ["ATENPRO desde 2024.", "Desde el 16 de enero de 2024 el servicio ATENPRO atiende a víctimas de todas las formas de violencia contra las mujeres y, según la nota del propio boletín, a partir de febrero de 2024 sus datos estadísticos incluyen todas esas formas."],
+      ["El 016 atiende las 24 horas y es gratuito.", "Lo dice el Ministerio de Igualdad en su página del teléfono 016: el servicio es gratuito y la atención por teléfono es de 24 horas. El asesoramiento jurídico tiene un horario propio (de 8 a 22 horas)."],
+      ["Serie desde diciembre de 2024 y extracto agregado.", "La web del Ministerio enlaza más de 24 resúmenes mensuales; para no abusar de ella, el pasado se limita a los últimos 24 enlaces disponibles, desde diciembre de 2024 hasta el último publicado. El PDF original lleva el nombre de una persona en sus propiedades: se lee en memoria y solo se guarda un extracto agregado con estas cifras, sin conservar el archivo original ni sus propiedades."],
+    ],
+    origen: "Ministerio de Igualdad (Delegación del Gobierno contra la Violencia de Género), «Principales datos sobre violencia contra las mujeres» mensual. Hemos leído los resúmenes en memoria, extraído las cifras agregadas y separado la cifra del mes, el acumulado del año y el total desde el inicio de cada serie.",
+    ficha: "https://violenciagenero.igualdad.gob.es/violenciaencifras/boletines/mensuales/",
+    condiciones: "https://violenciagenero.igualdad.gob.es/avisoLegal/home.htm",
+    extracto: true,
   },
   comida: {
     h1: "Cuánto ha subido la comida",

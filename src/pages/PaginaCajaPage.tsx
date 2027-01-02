@@ -115,7 +115,9 @@ function Contenido({ datos }: { datos: PaginaCaja }) {
         {textos.condiciones && <><a href={textos.condiciones} className="sv-link">Condiciones de reutilización</a>.{" "}</>}
         {textos.ficha && <><a href={textos.ficha} className="sv-link">Ficha oficial y descargas</a>.{" "}</>}
         Quien publica los datos no participa en esta página ni la respalda.{" "}
-        {datos.barometros ? "Las cifras proceden de los resultados nacionales de cada barómetro." : <>
+        {datos.barometros ? "Las cifras proceden de los resultados nacionales de cada barómetro." : textos.extracto ? <>
+          Salen del extracto agregado que guardamos <Link to={COMO_PATH} className="sv-link">cada noche</Link> (sin conservar la copia exacta del archivo original).
+        </> : <>
           Salen de la copia que guardamos <Link to={COMO_PATH} className="sv-link">cada noche</Link>.
         </>}{" "}
         Los datos de esta página, en{" "}
