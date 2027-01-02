@@ -67,7 +67,7 @@ Herramientas:
 - [Dependencia (SAAD)](https://cajanegra.manuelcerezo.com/dependencia): solicitudes, fases de la espera, personas atendidas y prestaciones por comunidad desde 2009, con datos del Imserso
 - [Estudiantes universitarios](https://cajanegra.manuelcerezo.com/universidades): matriculados y egresados desde 1985-1986, por curso, universidad y rama de enseñanza, con datos del SIIU (Ministerio de Ciencia, Innovación y Universidades)
 - [Delitos en Cataluña](https://cajanegra.manuelcerezo.com/delitos-cataluna), mes a mes
-- [Calidad del aire en España](https://cajanegra.manuelcerezo.com/calidad-aire): evaluación anual validada por estación (2018–2025), con mapa, contaminantes legislados, valores límite del RD 102/2011 y estaciones sin datos suficientes, con datos del MITECO
+- [Calidad del aire en España](https://cajanegra.manuelcerezo.com/calidad-aire): evaluación anual validada por estación (desde 2018), con mapa, contaminantes legislados, valores límite del RD 102/2011 y estaciones sin datos suficientes, con datos del MITECO
 - Aire de [Cataluña](https://cajanegra.manuelcerezo.com/aire-cataluna) y de [Euskadi](https://cajanegra.manuelcerezo.com/aire-euskadi), estación a estación (medidas diarias sin revisar)
 - [Catálogo](https://cajanegra.manuelcerezo.com/catalogo): todos los datos de la web y sus fuentes
 - [Traspasos a las comunidades](https://cajanegra.manuelcerezo.com/traspasos-comunidades): recuento anual de traspasos aprobados del Estado a las comunidades autónomas y a Ceuta y Melilla desde 1978, con datos del Ministerio de Política Territorial y Memoria Democrática

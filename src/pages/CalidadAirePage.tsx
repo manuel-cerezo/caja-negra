@@ -96,7 +96,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
   const graficoMedia = useMemo<GraficoPagina>(
     () => ({
       titulo: `Evolución anual de ${criterio.corto} (${datos.anos[0]}–${datos.ano})`,
-      nota: `Media de las estaciones con medición fija y al menos ${criterio.capturaMin} % de datos válidos. ${criterio.tipoLimite}: ${criterio.limiteTexto}.`,
+      nota: `Media de las estaciones con medición fija y al menos ${criterio.capturaMin} % de datos válidos${criterio.conDescuento ? ", antes del descuento de fuentes naturales" : ""}. ${criterio.tipoLimite}: ${criterio.limiteTexto}.`,
       periodos,
       unidad: criterio.unidad,
       decimales: criterio.decimales,
@@ -276,6 +276,12 @@ function Contenido({ datos }: { datos: CalidadAire }) {
         render: (r) => r.criterio.estadisticoTexto,
       },
       {
+        key: "unidad",
+        label: "Unidad",
+        value: (r) => r.criterio.unidad,
+        render: (r) => r.criterio.unidad,
+      },
+      {
         key: "limite",
         label: "Valor legal (RD 102/2011)",
         value: (r) => r.criterio.limiteTexto,
@@ -358,7 +364,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
         </div>
       </div>
 
-      <Cifras>
+      <Cifras className="sm:grid-cols-2">
         <Cifra
           valor={formatNumero(datos.estaciones.length)}
           texto={`estaciones en la evaluación de ${datos.ano}`}
@@ -369,7 +375,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
           texto={`estaciones fijas sobre el límite anual de NO₂ (${datos.ano})`}
           nota={
             no2Primero
-              ? `En ${datos.anos[0]} fueron ${formatNumero(no2Primero.superan)} (media ${formatNumero(no2Resumen?.media ?? 0, 1)} µg/m³ frente a ${formatNumero(no2Primero.media ?? 0, 1)})`
+              ? `Media ${formatNumero(no2Resumen?.media ?? 0, 1)} µg/m³ en ${datos.ano}, frente a ${formatNumero(no2Primero.media ?? 0, 1)} en ${datos.anos[0]} (${formatNumero(no2Primero.superan)} sobre el límite)`
               : undefined
           }
         />
@@ -381,7 +387,7 @@ function Contenido({ datos }: { datos: CalidadAire }) {
         />
         <Cifra
           valor={formatNumero(pm10Resumen?.superan ?? 0)}
-          texto={`estación fija sobre el límite diario de PM10 tras descuento natural`}
+          texto={`${pm10Resumen?.superan === 1 ? "estación fija" : "estaciones fijas"} sobre el límite diario de PM10 tras descuento natural`}
           nota={
             pm10Resumen?.descuento
               ? `Otras ${formatNumero(pm10Resumen.descuento)} cumplen tras descontar polvo africano`
@@ -607,8 +613,8 @@ function Contenido({ datos }: { datos: CalidadAire }) {
         <h2 className="text-2xl text-foreground">Resumen de todos los contaminantes legislados ({datos.ano})</h2>
         <p className="mt-1 max-w-3xl text-muted">
           Los {datos.criterios.length} criterios legales evaluados por el MITECO en las estaciones de España, con su
-          unidad, su estadístico y el valor de referencia del Real Decreto 102/2011. Pulsa en cualquiera para verlo en
-          el mapa.
+          unidad, su estadístico y el valor límite legal (valor objetivo o nivel crítico cuando corresponda) del Real
+          Decreto 102/2011. Pulsa en cualquiera para verlo en el mapa.
         </p>
         <div className="mt-4 overflow-hidden border-b border-foreground">
           <SortableTable

@@ -19,6 +19,11 @@ describe("clasificación de estaciones según el MITECO y RD 102/2011", () => {
     expect(clasificarMedicion(pm10, { valor: 57, pDatos: 98, evalCod: "f", sit: "5", situacion: ">VLD", superacion: "sup", valorDesc: 54 })).toBe("s");
     expect(clasificarMedicion(pm10, { valor: 41, pDatos: 98, evalCod: "f", sit: "6", situacion: ">VLD", superacion: "sup", valorDesc: 16 })).toBe("d");
     expect(clasificarMedicion(pm10, { valor: 38, pDatos: 96, evalCod: "f", sit: "", situacion: ">VLD", superacion: "sup (deja de superar tras descuentos)", valorDesc: 19 })).toBe("d");
+    // En 2024 la hoja escribe «Deja de superar tras descuentos» sin «sup»; en 2019 incluso deja «<VLD».
+    expect(clasificarMedicion(pm10, { valor: 39, pDatos: 98, evalCod: "f", sit: "6", situacion: ">VLD", superacion: "Deja de superar tras descuentos", valorDesc: 14 })).toBe("d");
+    expect(clasificarMedicion(pm10, { valor: 41, pDatos: 97, evalCod: "f", sit: "", situacion: "<VLD", superacion: "deja de superar tras descuento de intrusiones", valorDesc: 32 })).toBe("d");
+    // Un PM10 que de verdad cumple no se confunde con uno que solo cumple tras descuento.
+    expect(clasificarMedicion(pm10, { valor: 18, pDatos: 98, evalCod: "f", sit: "1", situacion: "<VLD", superacion: "", valorDesc: null })).toBe("c");
   });
 
   it("no marca como superación una fila de 2022 con >VOV sin marca sup", () => {
@@ -87,5 +92,8 @@ describe("clasificación de estaciones según el MITECO y RD 102/2011", () => {
     const pm10 = datos.historico.PM10_VLD.at(-1);
     expect(pm10.superan).toBe(1);
     expect(pm10.descuento).toBe(5);
+    // Años históricos: NOx con otra caja en la hoja y PM10 con «deja de superar» sin «sup».
+    expect(datos.historico.NOx_NC[0].validas).toBeGreaterThan(40);
+    expect(datos.historico.PM10_VLD[6].descuento).toBeGreaterThan(30);
   });
 });

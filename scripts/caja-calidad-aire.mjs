@@ -1,14 +1,12 @@
 // Evaluación anual validada de la calidad del aire en España por estación (MITECO, OD-57).
 // Lee los extractos tabulares reducidos en memoria por `grabador/miteco-aire.mjs` (nunca los .xlsx con propiedades).
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import {
   FUENTE_AIRE_ESTACIONES,
   FUENTE_AIRE_EVAL,
   leerEstacionesReducidas,
   leerEvaluacionReducida,
-  reducirEstacionesAire,
-  reducirEvaluacionAire,
 } from "../grabador/miteco-aire.mjs";
 import { comunidad, exige, redondea } from "./caja-comun.mjs";
 
@@ -157,7 +155,8 @@ export const CRITERIOS_AIRE = [
   },
 ];
 
-const CRITERIO_POR_CLAVE = new Map(CRITERIOS_AIRE.map((c) => [`${c.magnitud}|${c.valorLegislado}`, c]));
+const claveCriterio = (magnitud, valorLegislado) => `${magnitud}|${valorLegislado}`.toUpperCase();
+const CRITERIO_POR_CLAVE = new Map(CRITERIOS_AIRE.map((c) => [claveCriterio(c.magnitud, c.valorLegislado), c]));
 
 const TIPO_ESTACION_MAP = { TRAFICO: "Tráfico", TRÁFICO: "Tráfico", FONDO: "Fondo", INDUSTRIAL: "Industrial" };
 const AREA_MAP = { URBANA: "Urbana", SUBURBANA: "Suburbana", RURAL: "Rural" };
@@ -190,15 +189,16 @@ function mediana(valores) {
  */
 export function clasificarMedicion(criterio, { valor, pDatos, evalCod, sit, situacion, superacion, valorDesc }) {
   if (valor === null || evalCod !== "f" || pDatos === null || pDatos < criterio.capturaMin) return "n";
-  const marcaSup = /^sup/i.test(superacion ?? "");
+  const textoSuperacion = String(superacion ?? "");
+  const mencionaDescuento = /descuento/i.test(textoSuperacion);
+  // Algunos años marcan «deja de superar tras descuento» sin poner «sup» delante (2019, 2024), y en
+  // 2019 incluso dejan «<VLD» en SITUACION. La marca de descuento basta para saber que superaba antes.
+  const marcaSup = /^sup/i.test(textoSuperacion) || mencionaDescuento;
   const marcaSitMayor = String(situacion ?? "").startsWith(">");
-  const superaBruto = marcaSup && marcaSitMayor;
+  const superaBruto = marcaSup && (marcaSitMayor || mencionaDescuento);
   if (!superaBruto) return "c";
   if (criterio.conDescuento) {
-    const soloAntesDeDescuento =
-      String(sit ?? "") === "6" ||
-      /descuento/i.test(superacion ?? "") ||
-      (valorDesc !== null && valorDesc <= criterio.limite);
+    const soloAntesDeDescuento = String(sit ?? "") === "6" || mencionaDescuento || (valorDesc !== null && valorDesc <= criterio.limite);
     if (soloAntesDeDescuento) return "d";
   }
   return "s";
@@ -221,7 +221,7 @@ function resumirAno(evaluacion) {
 
   for (const row of mediciones) {
     const [eoi, estacion, ccaa, , , tipoEsta, mag, vl, , tipoEval, punto, valor, pDatos, sit, situacion, superacion] = row;
-    const criterio = CRITERIO_POR_CLAVE.get(`${mag}|${vl}`);
+    const criterio = CRITERIO_POR_CLAVE.get(claveCriterio(mag, vl));
     if (!criterio) continue;
 
     if (!estacionesEval.has(eoi)) {
@@ -391,6 +391,7 @@ export function calidadAire(evaluaciones, metaEstaciones, { publicada, actualiza
         nota: "Estaciones con datos suficientes para evaluación fija (RD 102/2011) separadas de las estaciones sin datos suficientes.",
         columnas: [
           { id: "criterio", nombre: "Contaminante y criterio", texto: true },
+          { id: "unidad", nombre: "Unidad", texto: true },
           { id: "limite", nombre: "Valor legal", texto: true },
           { id: "cumplen", nombre: "Cumplen", decimales: 0 },
           { id: "descuento", nombre: "Tras descuento", decimales: 0 },
@@ -399,88 +400,33 @@ export function calidadAire(evaluaciones, metaEstaciones, { publicada, actualiza
         ],
         filas: CRITERIOS_AIRE.map((c) => {
           const st = ultimo.estadisticas[c.id];
-          return [`${c.nombre} (${c.valorLegislado})`, c.limiteTexto, st.cumplen, st.descuento, st.superan, st.insuficientes];
+          return [`${c.nombre} (${c.valorLegislado})`, c.unidad, c.limiteTexto, st.cumplen, st.descuento, st.superan, st.insuficientes];
         }),
       },
     ],
   };
 }
 
-/** Convierte un extracto bruto de /dev/shm (2018-2023) al formato canónico del reductor, sin leer nunca propiedades. */
-function normalizarBrutoHistorico(bruto) {
-  const { year, eval_headers: hdr, eval_rows: rows, desc_headers: dhdr, desc_rows: drows, resumen_rows: rrows } = bruto;
-  const inv = Object.fromEntries(Object.entries(hdr).map(([col, name]) => [String(name).trim().toUpperCase(), col]));
-  const limpia = (t) => String(t ?? "").replace(/\s+/g, " ").trim();
-  const num = (v, d = null) => {
-    if (v === undefined || v === null || String(v).trim() === "") return null;
-    const n = Number(String(v).trim().replace(",", "."));
-    if (!Number.isFinite(n)) return null;
-    return d !== null ? Math.round(n * 10 ** d) / 10 ** d : Number(n.toPrecision(12));
-  };
-  const mediciones = [];
-  for (const r of rows) {
-    const eoi = limpia(r[inv.EOI_STATION_CODE]);
-    if (!eoi) continue;
-    mediciones.push([
-      eoi,
-      limpia(r[inv.ESTACION]),
-      limpia(r[inv.CCAA]),
-      limpia(r[inv.CODIGO_ZONA]),
-      limpia(r[inv.NOMBRE_ZONA]),
-      limpia(r[inv.TIPO_ESTA]),
-      limpia(r[inv.MAGNITUD]),
-      limpia(r[inv.VALOR_LEGISLADO]),
-      limpia(r[inv.ESTADISTICO]),
-      limpia(r[inv.TIPO_EVAL]).replace(/Ã±/g, "ñ").toLowerCase(),
-      limpia(r[inv.PUNTO_MUESTREO]),
-      num(r[inv.VALOR]),
-      num(r[inv.P_DATOS], 2),
-      inv.SIT ? limpia(r[inv.SIT]) : "",
-      limpia(r[inv.SITUACION]),
-      inv.SUPERACION ? limpia(r[inv.SUPERACION]) : "",
-    ]);
-  }
-  const dinv = Object.fromEntries(Object.entries(dhdr ?? {}).map(([col, name]) => [String(name).trim().toUpperCase(), col]));
-  const descuentos = [];
-  for (const dr of drows ?? []) {
-    const eoi = limpia(dr[dinv.COD_EUROPEO]);
-    if (!eoi) continue;
-    descuentos.push([
-      eoi,
-      limpia(dr[dinv.MAGNI ?? dinv.MAGNITUD]),
-      limpia(dr[dinv.PUNTO_MUESTREO]),
-      num(dr[dinv.N_DATOS], 0),
-      num(dr[dinv.N_DATOS_V], 0),
-      num(dr[dinv.MEDIA]),
-      num(dr[dinv.MEDIA_DESC]),
-      num(dr[dinv.SUP_50 ?? dinv.SUP50], 0),
-      num(dr[dinv.SUP_50_DESC ?? dinv.SUP50_DESC], 0),
-    ]);
-  }
-  return { version: 1, ano: year, resumenZonas: { filas: [], notas: [], origen: (rrows ?? []).length }, mediciones, descuentos };
-}
-
 // Ejecución directa para generar `public/data/caja/calidad-aire.json` desde extractos limpios locales.
+// Lee solo los JSON reducidos (`extracto-<año>.json` y `extracto-estaciones-<año>.json`), nunca los .xlsx originales.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [carpeta] = process.argv.slice(2);
   if (!carpeta) throw new Error("Uso: node scripts/caja-calidad-aire.mjs <carpeta con extractos>");
-  const metaJson = reducirEstacionesAire(await readFile(`${carpeta}/metainformacion-2025.xlsx`));
-  const eval2025 = reducirEvaluacionAire(await readFile(`${carpeta}/evaluacion-2025.xlsx`));
-  const eval2024 = reducirEvaluacionAire(await readFile(`${carpeta}/evaluacion-2024.xlsx`));
-  // Guardar también los extractos limpios en la carpeta de trabajo para reproducibilidad.
-  await writeFile(`${carpeta}/extracto-estaciones-2025.json`, metaJson);
-  await writeFile(`${carpeta}/extracto-2025.json`, eval2025);
-  await writeFile(`${carpeta}/extracto-2024.json`, eval2024);
-
-  const historicos = [];
-  for (const ano of [2018, 2019, 2020, 2021, 2022, 2023]) {
-    const bruto = JSON.parse(await readFile(`${carpeta}/extracto-bruto-${ano}.json`, "utf8"));
-    const limpio = normalizarBrutoHistorico(bruto);
-    await writeFile(`${carpeta}/extracto-${ano}.json`, `${JSON.stringify(limpio)}\n`);
-    historicos.push(limpio);
+  const nombres = await readdir(carpeta);
+  const evals = [];
+  for (const nombre of nombres.filter((n) => /^extracto-20\d\d\.json$/.test(n)).sort()) {
+    const extracto = JSON.parse(await readFile(`${carpeta}/${nombre}`, "utf8"));
+    evals.push(extracto);
   }
+  const metaNombre = nombres
+    .filter((n) => /^extracto-estaciones-20\d\d\.json$/.test(n))
+    .sort()
+    .at(-1);
+  if (!metaNombre) throw new Error("Falta extracto-estaciones-<año>.json en la carpeta de extractos");
+  if (!evals.length) throw new Error("Falta algún extracto-<año>.json en la carpeta de extractos");
+  const metaJson = JSON.parse(await readFile(`${carpeta}/${metaNombre}`, "utf8"));
 
-  const pagina = calidadAire([...historicos, eval2024, eval2025], metaJson);
+  const pagina = calidadAire(evals, metaJson);
   await writeFile(new URL(`../public/data/caja/${SLUG_AIRE}.json`, import.meta.url), `${JSON.stringify(pagina)}\n`);
   console.log(`Calidad del aire ${pagina.anos[0]}–${pagina.ano}: ${pagina.estaciones.length} estaciones (${pagina.sinCoordenadas} sin coordenadas), ${pagina.criterios.length} criterios legales`);
 }
