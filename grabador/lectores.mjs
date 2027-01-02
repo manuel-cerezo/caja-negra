@@ -20,6 +20,7 @@ import { FUENTES_COMERCIO, TRAMOS_COMERCIO } from "./comercio-fuentes.mjs";
 import { leerComercio } from "./comercio.mjs";
 import { FUENTE_CIS, leerBarometroGrabado } from "./cis.mjs";
 import { FUENTE_MAPA_COSECHAS, leerAvanceMapaGrabado } from "./mapa-cosechas.mjs";
+import { FUENTE_IGUALDAD, leerResumenIgualdadGrabado } from "./igualdad.mjs";
 import { leerAforoNavarra } from "./dbf.mjs";
 import { CATEGORIAS_CALIDAD, FUENTE_AGUAS_BANO, leerAguasBanoGrabado, nombreProvinciaDe } from "./aguas-bano.mjs";
 import { leerViviendasTuristicasAndalucia } from "./andalucia-vut.mjs";
@@ -1198,7 +1199,31 @@ const avanceGei = (b) => {
   return { filas: m.filas, columnas: ["kt CO2-eq"], rotulos, foto: true, bajas: true };
 };
 const aireCat = gencat(["nom_estacio", "codi_eoi", "contaminant"], HORAS, (c) => c("data").slice(0, 10));
+
+/** Resumen mensual de Igualdad (extracto agregado): una foto por mes, con las tres series y sus acumulados. */
+function igualdad(b) {
+  const d = leerResumenIgualdadGrabado(b);
+  const m = mapa(), rotulos = new Map();
+  const filas = [
+    ["victimas.mes", "Mujeres víctimas mortales en el mes", d.victimas.mes],
+    ["victimas.ano", "Víctimas mortales en el año (acumulado)", d.victimas.ano],
+    ["victimas.desde2003", "Víctimas mortales desde 2003 (total)", d.victimas.desde2003],
+    ["llamadas.mes", "Llamadas al 016 en el mes", d.llamadas.mes],
+    ["llamadas.desde2007", "Llamadas al 016 desde 2007 (total)", d.llamadas.desde2007],
+    ["atenpro.usuariasActivas", "Usuarias activas de ATENPRO a fin de mes", d.atenpro.usuariasActivas],
+    ["atenpro.altasMes", "Altas en ATENPRO en el mes", d.atenpro.altasMes],
+    ["atenpro.bajasMes", "Bajas en ATENPRO en el mes", d.atenpro.bajasMes],
+    ["atenpro.altasDesde2005", "Altas en ATENPRO desde 2005 (total)", d.atenpro.altasDesde2005],
+  ];
+  for (const [clave, rotulo, valor] of filas) {
+    m.pon(clave, [valor], d.mes);
+    rotulos.set(clave, rotulo);
+  }
+  return { filas: m.filas, columnas: ["valor"], rotulos, foto: true };
+}
+
 export const LECTORES = {
+  [FUENTE_IGUALDAD]: igualdad,
   [FUENTE_CIS]: (b) => {
     const { mes, filas, recodificada, columnasRecodificadas } = leerBarometroGrabado(b);
     const m = mapa(), rotulos = new Map();

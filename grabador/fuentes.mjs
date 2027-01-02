@@ -19,6 +19,7 @@ import { AVISO_CIS, CITA_CIS, FUENTE_CIS, extraerBarometroCis, fichaBarometroCis
 import { FICHA_EMAL, FUENTES_EMAL } from "./emal.mjs";
 import { reducirViviendasTuristicasGva } from "./gva-vut.mjs";
 import { CITA_MAPA, FUENTE_MAPA_COSECHAS, MAPA_AVANCES_PAGINA, MAPA_AVISO_LEGAL, prepararAvanceMapa, reducirAvanceMapa } from "./mapa-cosechas.mjs";
+import { CITA_IGUALDAD, FUENTE_IGUALDAD, IGUALDAD_AVISO, IGUALDAD_BOLETINES, prepararResumenIgualdad, reducirResumenIgualdad } from "./igualdad.mjs";
 import { elegirAfiliados } from "./seg-social.mjs";
 
 const MITECO = { organismo: "Ministerio para la Transición Ecológica y el Reto Demográfico", condiciones: "Aviso legal: citar la fuente y la fecha. https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html" };
@@ -115,6 +116,20 @@ const FIJAS = [
     pagina: MAPA_AVANCES_PAGINA,
     prepara: prepararAvanceMapa,
     reducir: reducirAvanceMapa,
+  },
+  {
+    id: FUENTE_IGUALDAD,
+    nombre: "Violencia contra las mujeres: 016, víctimas mortales y ATENPRO (extracto agregado)",
+    organismo: "Ministerio de Igualdad",
+    condiciones: `${CITA_IGUALDAD} Aviso legal: reutilización autorizada citando la fuente y mencionando la fecha de la última actualización de los documentos. ${IGUALDAD_AVISO}`,
+    usa: "/violencia-genero",
+    tipo: "pdf",
+    pausa: 10,
+    topeMB: 5,
+    sinRedirecciones: true,
+    pagina: IGUALDAD_BOLETINES,
+    prepara: prepararResumenIgualdad,
+    reducir: reducirResumenIgualdad,
   },
   { id: "dgt-24h", nombre: "Muertos en carretera, informe diario", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-CC.pdf` },
   { id: "dgt-24h-provincias", nombre: "Muertos en carretera, informe diario por provincias", ...DGT, tipo: "pdf", url: `${DGT_CIFRAS}/24h/accidentes-trafico-24h-PROV.pdf` },

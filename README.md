@@ -5,7 +5,7 @@ Antes OpenData. El repositorio, las tareas del servidor y el prefijo de Kanvas (
 Para agentes: las instrucciones de trabajo están en [`AGENTS.md`](AGENTS.md).
 
 Los datos públicos de España y cómo cambian. La portada cuenta qué cifras ya publicadas cambiaron anoche
-(«Antes 8.069, ahora 8.297») en las 89 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
+(«Antes 8.069, ahora 8.297») en las 90 fuentes que se graban cada noche ([caja negra](#la-caja-negra)), y
 [`/datos`](https://cajanegra.manuelcerezo.com/datos) tiene la lista de todo: precios, vivienda, trabajo, economía,
 población, sanidad, agua, energía, tiempo y el catálogo de [datos.gob.es](https://datos.gob.es/es/), cada dato con
 su página. Los embalses tienen además un **modo teletexto**.
@@ -112,7 +112,7 @@ La web usa Savia 1.4 entera (OD-85, OD-86, OD-87, OD-91 y OD-92), con el acento 
 
 ## La caja negra
 
-Un programa aparte graba cada noche en el servidor, tal como están (o reducidas en memoria cuando traen datos personales), 89 fuentes públicas, y otro compara cada
+Un programa aparte graba cada noche en el servidor, tal como están (o reducidas en memoria cuando traen datos personales), 90 fuentes públicas, y otro compara cada
 grabación con la anterior. Esos dos programas viven en `grabador/`; la web solo lee lo que dejan
 (`scripts/caja-grabado.mjs`), así que nada de esto pide datos a las fuentes. En otra máquina no funciona: falta lo
 grabado, y se usan los ficheros ya publicados.
@@ -122,7 +122,7 @@ grabado, y se usan los ficheros ya publicados.
   de la primera noche salen del historial de git de esta web y están a mano en `src/data/cambiosAnteriores.json`.
   No publica menos noches de las que ya había.
 - **Las páginas nuevas** (`npm run caja`, `scripts/actualizar-caja.mjs`, con la lógica en `scripts/caja.mjs`):
-  `public/data/caja/*.json`, con las cuarenta y una páginas que no tenían datos en esta web (barómetros del CIS, aguas de baño, comida, precios semanales
+  `public/data/caja/*.json`, con las cuarenta y dos páginas que no tenían datos en esta web (barómetros del CIS, violencia de género, aguas de baño, comida, precios semanales
   de alimentos frescos, avances mensuales de cosechas, inventario de emisiones de gases de efecto invernadero, vivienda por comunidades, compraventas, precio del suelo y construcción de viviendas, alquiler en
   Cataluña y Euskadi, listas de espera, delitos en Cataluña, tráfico en Navarra, viajeros de FGC, taquilla del cine español, contratos, empleo público, deuda pública, comercio exterior, impuestos,
   alojamiento turístico de Canarias, población presente en Baleares, pensiones, ingreso mínimo vital, dependencia, aire de Cataluña y de Euskadi, recetas, abortos, hospitales, gasto
@@ -195,6 +195,20 @@ grabado, y se usan los ficheros ya publicados.
   de 2026 con las fechas de campo del catálogo. Los meses sin dato quedan en blanco y las etiquetas con distinta
   redacción o marca de recodificación se muestran con sus propios valores. Origen de los datos: Centro de Investigaciones
   Sociológicas. La ficha y su fecha de actualización se conservan con cada mes, según el [aviso legal](https://www.cis.es/es/aviso-legal).
+- **Violencia de género en cifras (OD-126)** (`scripts/caja-igualdad.mjs`, `grabador/igualdad.mjs`): lee en memoria
+  el resumen mensual `Principales_datos_<Mes>_<año>.pdf` que enlaza el Ministerio de Igualdad en sus
+  [boletines mensuales](https://violenciagenero.igualdad.gob.es/violenciaencifras/boletines/mensuales/), permitido por su
+  [robots.txt](https://violenciagenero.igualdad.gob.es/robots.txt) y reutilizable citando la fuente y mencionando la fecha
+  de la última actualización según su [aviso legal](https://violenciagenero.igualdad.gob.es/avisoLegal/home.htm). El PDF
+  original lleva el nombre de una persona en sus propiedades: el grabador lo lee en memoria y solo guarda un extracto
+  agregado con las cifras, sin conservar el archivo original ni sus propiedades. Separa las tres series: llamadas
+  pertinentes al 016 (mes y total desde septiembre de 2007), mujeres víctimas mortales por violencia de género
+  (feminicidios en la pareja o expareja confirmados: mes, acumulado del año y total desde 2003) y usuarias de ATENPRO
+  (activas a fin de mes, altas y bajas del mes y total de altas desde 2005). No resta acumulados para inventar meses.
+  La serie empieza en diciembre de 2024 porque se trajeron una vez los últimos 24 resúmenes enlazados, con pausas de
+  10 segundos; la web enlaza más. Las cifras de víctimas pueden cambiar cuando se confirma un caso posterior. El 016
+  atiende las 24 horas según la página del Ministerio sobre el
+  [teléfono 016](https://violenciagenero.igualdad.gob.es/informacion-3/recursos/telefono016/).
 - **Tráfico en carreteras de Navarra** (`scripts/caja-navarra.mjs`, `grabador/dbf.mjs`, OD-142): lee el ZIP oficial
   de IDENA (`INFRAE_Sym_AforoTrafico_DT.zip`, CC BY 4.0) con el DBF de estaciones de aforo y sus metadatos XML. Muestra
   la intensidad media diaria (total, pesados y ligeros) por tramo y carretera, y compara la evolución anual solo sobre
@@ -251,7 +265,7 @@ grabado, y se usan los ficheros ya publicados.
   del cociente entre las columnas CO2EQ y EM de cada edición: si cambian entre dos ediciones, lo avisa y no presenta la
   diferencia como una revisión real. El avance anual del año siguiente se guarda aparte como fuente propia y solo se enseña
   marcado como avance si sus totales de referencia coinciden con la edición.
-- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 89. Solo
+- **Las fuentes** (`src/data/fuentes.json`): nombre, organismo, cada cuánto sale, licencia y página de las 90. Solo
   se publican cifras de las que permiten reutilizarlas.
 - **Feed**: `cambios.xml`, un RSS con las cifras que cambiaron, sale del build.
 - **Cuándo**: la tarea `caja-negra` del servidor, a las 9:20 y a las 11:20. No tiene acción en GitHub (`soloServidor`).
@@ -1722,11 +1736,11 @@ debajo la ficha técnica de datos.gob.es, que se pide en directo.
 
 | Ruta | Descripción |
 | --- | --- |
-| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 89 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
+| `/` | Qué cifras ya publicadas cambiaron anoche, con la primera en grande («Antes X, ahora Y»), las 90 fuentes en una fila, lo que se movió, los temas con una cifra de cada uno y los últimos cambios |
 | `/datos` | La lista de todos los datos con su última cifra, por temas, con buscador (`?q=`), filtro por tema (`?tema=`) y los que se movieron anoche |
 | `/cambios`, `/cambios/:noche/:fuente` | Todas las cifras publicadas que después cambiaron, por meses, y cada una con el detalle, qué ponía y qué pone. Con RSS (`/cambios.xml`) |
 | `/como-se-hace` | Cómo se graba, cómo se compara y qué cuenta como cambio |
-| `/problemas-espana`, `/aguas-de-bano`, `/comida`, `/precios-alimentos`, `/cosechas`, `/emisiones`, `/vivienda-comunidades`, `/compraventas-vivienda`, `/precio-suelo`, `/construccion-vivienda`, `/alquiler-cataluna`, `/alquiler-euskadi`, `/valencia-viviendas-turisticas`, `/andalucia-viviendas-turisticas`, `/contratos`, `/empleo-publico`, `/deuda-publica`, `/comercio-exterior`, `/impuestos`, `/canarias-alojamiento`, `/baleares-poblacion`, `/pensiones`, `/ingreso-minimo-vital`, `/dependencia`, `/delitos-cataluna`, `/trafico-navarra`, `/fgc-viajeros`, `/cine-espanol`, `/traspasos-comunidades`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/universidades`, `/nacimientos`, `/matrimonios`, `/nacionalidades` | Las cuarenta y una páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
+| `/problemas-espana`, `/violencia-genero`, `/aguas-de-bano`, `/comida`, `/precios-alimentos`, `/cosechas`, `/emisiones`, `/vivienda-comunidades`, `/compraventas-vivienda`, `/precio-suelo`, `/construccion-vivienda`, `/alquiler-cataluna`, `/alquiler-euskadi`, `/valencia-viviendas-turisticas`, `/andalucia-viviendas-turisticas`, `/contratos`, `/empleo-publico`, `/deuda-publica`, `/comercio-exterior`, `/impuestos`, `/canarias-alojamiento`, `/baleares-poblacion`, `/pensiones`, `/ingreso-minimo-vital`, `/dependencia`, `/delitos-cataluna`, `/trafico-navarra`, `/fgc-viajeros`, `/cine-espanol`, `/traspasos-comunidades`, `/lista-de-espera`, `/lista-de-espera-comunidades`, `/aire-cataluna`, `/aire-euskadi`, `/recetas`, `/abortos`, `/hospitales`, `/gasto-sanitario`, `/universidades`, `/nacimientos`, `/matrimonios`, `/nacionalidades` | Las cuarenta y dos páginas hechas con lo grabado cada noche: cifras, gráfico, tabla ordenable, cómo leerlo y de dónde sale |
 | `/lluvia`, `/temperatura`, `/rios`, `/aviones`, `/terremotos` | Lo que eran capas del mapa, cada una con sus cifras y su tabla. La de los terremotos consulta el IGN en directo |
 | `/embalses` | Agua embalsada en España y por cuencas: histórico desde 1988, años superpuestos con el récord de la semana, lluvia desde octubre frente a lo normal, los que más suben y bajan, uso, electricidad hidráulica producida y buscador. Las aguas subterráneas de cada cuenca, del último mes publicado, y el escenario de escasez de cada unidad territorial del último informe de sequía, por demarcación. Aparte, fuera de los totales, las islas y ciudades autónomas |
 | `/embalses/cuenca/:slug` | Los embalses de una cuenca, con su histórico, la lluvia desde octubre, la temperatura de la semana en sus capitales y, en las que gestiona el Estado, el escenario de escasez de cada unidad territorial. Para las islas, Ceuta y Melilla (p. ej. `gran-canaria`, `islas-baleares`, `ceuta`): por qué sus embalses no están en el boletín, de dónde sale su agua, en las canarias cuánta se desala y se regenera, en Tenerife el nivel del agua subterránea en cuatro puntos, la lluvia desde octubre frente a lo normal (la estación de la isla o, si no tiene, la media de Canarias), la temperatura de la semana y quién publica sus reservas. Ceuta y Melilla, además, su escenario de escasez y el agua de sus embalses del día, del SAIH Guadalquivir. Gran Canaria, el agua de sus siete presas a fin de cada mes, del Consejo Insular de Aguas. En Tenerife, además, el caudal de sus galerías y pozos desde 1985 y un mapa con galerías, pozos y manantiales |
@@ -2015,7 +2029,7 @@ npm run lint     # comprobación de tipos (tsc -b, el mismo tipado que el build)
 npm run check    # lint + tests
 npm run build:pages  # tests + build: el comando de build de Cloudflare Pages
 npm run cambios  # lo que cambió cada noche, de la caja negra (solo en el servidor de los datos)
-npm run caja     # las cuarenta y una páginas de la caja negra y la copia de los terremotos (igual)
+npm run caja     # las cuarenta y dos páginas de la caja negra y la copia de los terremotos (igual)
 npm run pasado   # los años de antes, de lo que se trajo una vez (igual; a mano, no es una tarea)
 npm run fuentes  # regenerar las fuentes (src/assets/fonts y src/fonts.css)
 npm run mcp:dev     # servidor MCP en local, con los datos de public/data (puerto 8787)

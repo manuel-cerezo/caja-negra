@@ -5,7 +5,7 @@
     ["Economía",["ine-pib","eurostat-pib","eurostat-paro","eurostat-inflacion","eurostat-deficit-deuda","aeat-recaudacion","aeat-comercio-39","aeat-comercio-79","aeat-comercio-99","mapa-cosechas","istac-alojamiento","ine-turistas","eurostat-aeropuertos","cat-fgc","icaa-taquilla","cnmc-banda-ancha","ss-imv","mpt-traspasos"]],
     ["Población y muertes",["ine-poblacion","ine-poblacion-provincias","ine-tablas-padron","ibestat-iph","ine-defunciones"]],
     ["Registro Civil",["justicia-nacimientos","justicia-matrimonios","justicia-nacionalidades"]],
-    ["Carretera y delitos",["dgt-24h","dgt-24h-provincias","dgt-anuario","navarra-trafico","interior-delitos","cat-delitos"]],
+    ["Carretera y delitos",["dgt-24h","dgt-24h-provincias","dgt-anuario","navarra-trafico","interior-delitos","cat-delitos","igualdad-violencia-genero"]],
     ["Sanidad",["sanidad-espera","sanidad-espera-comunidades","sanidad-recetas","sanidad-abortos","sanidad-hospitales","sanidad-gasto","imserso-dependencia"]],
     ["Educación",["siiu-matriculados","siiu-egresados"]],
     ["Agua",["miteco-embalses","miteco-embalses-historico","miteco-lluvia","miteco-rios","miteco-subterraneas","miteco-escasez","baleares-reservas","chg-ceuta-melilla","gran-canaria-presas","sanidad-aguas-bano"]],
@@ -14,6 +14,7 @@
     ["Catálogo",["catalogo-organismos","catalogo-estado"]]
   ],
   "fuentes": [
+    {"id":"igualdad-violencia-genero","desde":"2027-01-02","nombre":"Violencia contra las mujeres (extracto agregado)","que":"Llamadas al 016, mujeres víctimas mortales por violencia de género y usuarias de ATENPRO cada mes","quien":"Ministerio de Igualdad","sale":"cada mes","ruta":"/violencia-genero","unidad":"","peso":5,"licencia":"cita","condiciones":"https://violenciagenero.igualdad.gob.es/avisoLegal/home.htm","enlace":"https://violenciagenero.igualdad.gob.es/violenciaencifras/boletines/mensuales/"},
     {"id":"cis-problemas","desde":"2027-01-01","nombre":"Principales problemas de España","que":"Porcentaje que menciona cada problema entre sus tres respuestas en el barómetro del CIS","quien":"CIS","sale":"cada mes con barómetro","ruta":"/problemas-espana","unidad":"%","peso":5,"licencia":"rd","condiciones":"https://www.cis.es/es/aviso-legal","enlace":"https://www.cis.es/es/estudios/catalogo?catalogo=estudio"},
     {"id":"euskadi-alquiler-municipios","desde":"2026-12-30","nombre":"Alquiler en Euskadi por municipio","que":"Renta mensual media y contratos iniciados por municipio","quien":"Gobierno Vasco","sale":"cada trimestre","ruta":"/alquiler-euskadi","unidad":"","peso":5,"licencia":"by","condiciones":"https://creativecommons.org/licenses/by/4.0/deed.es","enlace":"https://opendata.euskadi.eus/contenidos/estadistica/122417_emal_tablas_estad/opendata/EMAL.-Barrios-Municipios.-2016-2026_es.xlsx"},
     {"id":"euskadi-alquiler-territorios","desde":"2026-12-30","nombre":"Alquiler en Euskadi por territorio","que":"Renta mensual media y contratos iniciados por territorio","quien":"Gobierno Vasco","sale":"cada trimestre","ruta":"/alquiler-euskadi","unidad":"","peso":5,"licencia":"by","condiciones":"https://creativecommons.org/licenses/by/4.0/deed.es","enlace":"https://opendata.euskadi.eus/contenidos/estadistica/122417_emal_tablas_estad/opendata/EMAL-2016-2026_es.xlsx"},
